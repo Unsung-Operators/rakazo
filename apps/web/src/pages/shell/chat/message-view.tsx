@@ -72,6 +72,7 @@ import {
   McpApprovalCard,
 } from "./message-cards";
 import { MessageHoverActions } from "./message-hover-actions";
+import { SubThreadMarker } from "./message-threads";
 import { ProductsBlockView } from "./products-block";
 import { RoutineEventRow } from "./routine-event-row";
 
@@ -838,6 +839,7 @@ export const MessageView = memo(function MessageView({
         })}
         {hoverAnchorIndex === -1 && !quotesOnly ? hoverActions : null}
       </div>
+      <SubThreadMarker message={message} />
       {pageCards}
     </>
   );
