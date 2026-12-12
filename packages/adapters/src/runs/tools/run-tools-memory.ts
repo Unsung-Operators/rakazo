@@ -150,7 +150,7 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
   const searched = typeof given.scope === "string" ? given.scope : undefined;
   return call.finish(
     name === "search_history" && (searched === "bot" || searched === "my_chats")
-      ? { ...redacted, scope: searched }
+      ? { ...(redacted as Record<string, unknown>), scope: searched }
       : redacted,
   );
 }
