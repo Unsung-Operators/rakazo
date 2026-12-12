@@ -150,7 +150,9 @@ export async function prepareChildBotUpdate(
       ([key, value]) =>
         stableStringify(current[key as keyof typeof current] ?? null) !==
         stableStringify(
-          key === "historyControls" ? normalizeHistoryControls(value as Parameters<typeof normalizeHistoryControls>[0]) : (value ?? null),
+          key === "historyControls"
+            ? normalizeHistoryControls(value as Parameters<typeof normalizeHistoryControls>[0])
+            : (value ?? null),
         ),
     ),
   );
