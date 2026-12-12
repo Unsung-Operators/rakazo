@@ -85,6 +85,7 @@ function fakeBot(id: string, name: string): Bot {
     archivedAt: null,
     unread: false,
     parentBotId: null,
+    historySearchDefaultScope: null,
     memoryScope: null,
     threadId: `thread-${id}`,
     preview: "",
