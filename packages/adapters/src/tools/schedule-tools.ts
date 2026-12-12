@@ -948,6 +948,7 @@ async function createWatchFromTool(
     schedule: Record<string, unknown>;
     events: RoutineEvents;
     endAt?: string;
+    historyControls?: HistoryControls | null;
   },
 ) {
   const parsed = scheduleWatch(input.schedule);
