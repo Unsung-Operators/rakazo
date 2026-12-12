@@ -25,6 +25,7 @@ function routine(index: number): Routine {
     emailSenders: null,
     eventFilters: {},
     historyControls: null,
+    threadMode: "main",
     modelProvider: null,
     modelId: null,
     thinkingLevel: null,

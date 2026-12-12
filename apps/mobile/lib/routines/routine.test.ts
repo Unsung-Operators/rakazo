@@ -19,6 +19,7 @@ function routine(partial: Partial<Routine>): Routine {
     emailSenders: null,
     eventFilters: {},
     historyControls: null,
+    threadMode: "main",
     modelProvider: null,
     modelId: null,
     thinkingLevel: null,
