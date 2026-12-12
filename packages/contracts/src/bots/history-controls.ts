@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-export const HISTORY_RECENT_MESSAGES_MAX = 50;
-export const HISTORY_EARLIER_TOKENS_MAX = 65_536;
-export const HISTORY_EARLIER_RESULTS_MAX = 10;
+const HISTORY_RECENT_MESSAGES_MAX = 50;
+const HISTORY_EARLIER_TOKENS_MAX = 65_536;
+const HISTORY_EARLIER_RESULTS_MAX = 10;
 
 /**
  * How much earlier chat a run replays. Every field is optional: one left out keeps the built-in
