@@ -2,6 +2,7 @@ import * as z from "zod";
 import { ComputerModeSchema } from "../computers/computer.js";
 import { ConversationModeSchema, Id, ReplyModeSchema, ThinkingLevelSchema } from "../ids.js";
 import { TEAM_CHAT_RULES_MAX_LENGTH } from "../threads/external-conversations.js";
+import { HistoryDefaultScopeSchema } from "../threads/history.js";
 import { BotSettingsValuesSchema } from "../threads/message-blocks.js";
 import { AGENT_SECRET_NAME_PATTERN } from "./agent-secret-name.js";
 import {
@@ -81,6 +82,8 @@ export const BotSchema = z.object({
   dailyCheckIns: z.boolean().optional(),
   fleetManagement: z.boolean().default(true),
   replyMode: ReplyModeSchema.default("chat"),
+  /** Where search_history looks unless a call names a scope; null searches this chat. */
+  historySearchDefaultScope: HistoryDefaultScopeSchema.nullable().default(null),
   conversationMode: ConversationModeSchema.default("shared"),
   /** The viewer may switch conversationMode: the bot's creator or a Space owner. */
   canChangeConversationMode: z.boolean().optional(),
@@ -200,6 +203,7 @@ export const UpdateBotInput = z
     dailyCheckIns: z.boolean().optional(),
     fleetManagement: z.boolean().optional(),
     replyMode: ReplyModeSchema.optional(),
+    historySearchDefaultScope: HistoryDefaultScopeSchema.nullable().optional(),
     conversationMode: ConversationModeSchema.optional(),
     disabledBuiltinTools: DisabledBuiltinToolsSchema.optional(),
     /** Replace the disabled tools only while this set still holds. */

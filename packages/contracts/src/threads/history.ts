@@ -56,6 +56,18 @@ function foldQueryInputs(input: unknown): unknown {
   };
 }
 
+/**
+ * Where history search and read look. this_thread is this chat (this_chat is its older name);
+ * bot is every chat of this bot the requester may read; my_chats is all of the requester's chats.
+ */
+export const HISTORY_SCOPES = ["this_thread", "this_chat", "bot", "my_chats"] as const;
+export const HistoryScopeSchema = z.enum(HISTORY_SCOPES);
+export type HistoryScopeName = z.infer<typeof HistoryScopeSchema>;
+/** What a bot may set as its default: this_chat is only the older spelling of this_thread. */
+export const HISTORY_DEFAULT_SCOPES = ["this_thread", "bot", "my_chats"] as const;
+export const HistoryDefaultScopeSchema = z.enum(HISTORY_DEFAULT_SCOPES);
+export type HistoryDefaultScope = z.infer<typeof HistoryDefaultScopeSchema>;
+
 /** The categories history search can filter by; the bot's tool schema reads the same list. */
 export const HISTORY_SEARCH_KINDS = [
   "bot_messages",
@@ -69,7 +81,7 @@ export const HistorySearchInputSchema = z.preprocess(
   foldQueryInputs,
   z
     .object({
-      scope: z.enum(["this_chat", "my_chats"]).optional(),
+      scope: HistoryScopeSchema.optional(),
       botId: Id.optional(),
       kinds: z
         .array(z.enum(HISTORY_SEARCH_KINDS))
@@ -98,6 +110,7 @@ export const HistorySearchInputSchema = z.preprocess(
  */
 export const HISTORY_ATTACHMENTS_PER_RESPONSE = 20;
 export const HistoryReadInputSchema = z.object({
+  scope: HistoryScopeSchema.optional(),
   messageId: Id,
   threadId: Id.optional(),
   linkedRunId: Id.optional(),

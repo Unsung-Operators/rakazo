@@ -78,9 +78,11 @@ const NO_MATCH_NOTE = "No message matched these words, which does not show it ne
 /** A continued search that ends empty found nothing more; earlier pages may have matched. */
 const NO_MORE_NOTE = "No further matches for these words.";
 /** Only where earlier replies used tools, since tool work described in other words is hard to find. */
-function toolWorkHint(myChats: boolean): string {
+function toolWorkHint(myChats: boolean, botOnly = false): string {
   // A kinds-only search defaults to this chat, so a hint after an all-chats search keeps its scope.
-  const args = myChats ? 'scope "my_chats", kinds ["tool_work"]' : 'kinds ["tool_work"]';
+  const args = myChats
+    ? `scope "${botOnly ? "bot" : "my_chats"}", kinds ["tool_work"]`
+    : 'kinds ["tool_work"]';
   return `Earlier replies that used tools may describe it in other words: list them with ${args} and no query, newest first; nextSearch continues to older ones.`;
 }
 const UNFINISHED_NOTE = "No match in the part searched so far; nextSearch continues the search.";
@@ -169,7 +171,22 @@ const columns = Prisma.sql`m.id, m.seq, m.role, m."runId", m."replyToMessageId",
 
 /** Replies that used tools; matches the predicate of messages_tool_work_idx exactly. */
 const TOOL_WORK = Prisma.sql`m.role = 'bot' AND jsonb_path_exists(m.blocks, '$[*] ? (@.kind == "steps")')`;
-function visible(scope: HistoryScope, myChats = false, targetThreadId?: string): Prisma.Sql {
+/** Threads of one bot: its own chats, a private member chat, or a group it belongs to. */
+function botThreads(spaceId: string, botId: string): Prisma.Sql {
+  return Prisma.sql`(t."botId" = ${botId} OR t."memberBotId" = ${botId} OR EXISTS (
+      SELECT 1 FROM chat_group_members member JOIN bots b ON b.id = member."botId"
+      WHERE member."groupId" = t."groupId" AND b.id = ${botId}
+        AND b."spaceId" = ${spaceId} AND b."archivedAt" IS NULL
+    ))`;
+}
+
+function visible(
+  scope: HistoryScope,
+  myChats = false,
+  targetThreadId?: string,
+  /** Narrows a cross-chat read to this bot's own threads (scope "bot"). */
+  botOnly = false,
+): Prisma.Sql {
   // Match loadRunHistoryMessages: only an unassigned row for this bot means waiting.
   // Cross-chat direct threads use their owning bot; groups retain the reading bot.
   const historyBot = myChats
@@ -185,6 +202,7 @@ function visible(scope: HistoryScope, myChats = false, targetThreadId?: string):
     t."spaceId" = ${scope.spaceId}
     AND ${notWaiting}
     ${targetThreadId ? Prisma.sql`AND t.id = ${targetThreadId}` : Prisma.empty}
+    ${botOnly ? Prisma.sql`AND ${botThreads(scope.spaceId, scope.botId)}` : Prisma.empty}
     AND ((t."groupId" IS NULL AND EXISTS (
       SELECT 1 FROM bots b WHERE b.id = t."botId" AND b."spaceId" = ${scope.spaceId}
         AND b."archivedAt" IS NULL AND b."conversationMode" = 'shared'
@@ -398,10 +416,15 @@ function withAttachments<T extends { messageId: string }>(
 }
 
 /** Whether any reply the search could reach used tools; messages_tool_work_idx keeps this cheap. */
-async function hasToolWork(prisma: PrismaClient, scope: HistoryScope, myChats: boolean) {
+async function hasToolWork(
+  prisma: PrismaClient,
+  scope: HistoryScope,
+  myChats: boolean,
+  botOnly = false,
+) {
   const rows = await prisma.$queryRaw<unknown[]>(Prisma.sql`
     SELECT 1 FROM messages m JOIN threads t ON t.id = m."threadId"
-    WHERE ${visible(scope, myChats)} AND ${TOOL_WORK}
+    WHERE ${visible(scope, myChats, undefined, botOnly)} AND ${TOOL_WORK}
       ${scope.searchBeforeSeq !== undefined ? Prisma.sql`AND (t.id <> ${scope.threadId} OR m.seq < ${scope.searchBeforeSeq})` : Prisma.empty}
       ${myChats && scope.searchAt ? Prisma.sql`AND m."createdAt" < ${scope.searchAt}` : Prisma.empty}
     LIMIT 1`);
@@ -432,9 +455,13 @@ export async function searchHistory(
   )
     throw new Error("History query must contain 1 to 500 characters");
   const query = queries[0];
-  const myChats = input.scope === "my_chats";
+  // this_thread is this_chat by another name until threads exist; bot narrows my_chats to this bot.
+  const botOnly = input.scope === "bot";
+  const myChats = input.scope === "my_chats" || botOnly;
   if (myChats && (!scope.allowMyChats || scope.channelId))
-    throw new Error("my_chats is available only in direct human app runs; use this_chat.");
+    throw new Error(`${input.scope} is available only in direct human app runs; use this_thread.`);
+  if (botOnly && input.botId !== undefined && input.botId !== scope.botId)
+    throw new Error("scope bot searches this bot's chats; botId may only name this bot.");
   const byOffset = myChats || input.queries !== undefined;
   const limit = Math.min(
     pageSize(input.limit),
@@ -477,7 +504,7 @@ export async function searchHistory(
       )})`
     : Prisma.empty;
   const filters = Prisma.sql`
-    ${visible(scope, myChats)}
+    ${visible(scope, myChats, undefined, botOnly)}
     ${matches.length ? Prisma.sql`AND (${Prisma.join(matches, " OR ")})` : Prisma.empty}
     ${
       input.botId
@@ -546,7 +573,7 @@ export async function searchHistory(
     !input.botId &&
     input.beforeSeq === undefined &&
     !offset &&
-    (await hasToolWork(prisma, scope, myChats));
+    (await hasToolWork(prisma, scope, myChats, botOnly));
   const response = (size: number) => {
     const page = rows.slice(0, size);
     const hasMore = rows.length > size || unscanned;
@@ -568,7 +595,7 @@ export async function searchHistory(
       page.length || browsing
         ? undefined
         : mayHint
-          ? `${coverageNote} ${toolWorkHint(myChats)}`
+          ? `${coverageNote} ${toolWorkHint(myChats, botOnly)}`
           : coverageNote;
     const nextBeforeSeq =
       byOffset || !hasMore ? null : rows.length > size ? page.at(-1)!.seq : (cursor as number);
@@ -635,7 +662,13 @@ export async function readHistory(
   const crossThread = input.threadId !== undefined && input.threadId !== scope.threadId;
   const permitted = !crossThread || (scope.allowMyChats === true && !scope.channelId);
   const targetThreadId = input.threadId ?? scope.threadId;
-  const authorized = permitted ? visible(scope, crossThread, targetThreadId) : Prisma.sql`FALSE`;
+  // An explicit scope narrows the read: this_thread and this_chat stay in the run's chat, bot in this bot's.
+  const narrowed =
+    input.scope === "this_thread" || input.scope === "this_chat" ? crossThread : false;
+  const authorized =
+    permitted && !narrowed
+      ? visible(scope, crossThread, targetThreadId, input.scope === "bot")
+      : Prisma.sql`FALSE`;
   const limit = Math.min(pageSize(input.limit), 5);
   const direction = input.direction ?? "around";
   if (

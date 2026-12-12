@@ -49,6 +49,7 @@ import {
 import { readStateFor, snoozedUntilFor, unreadFor } from "../threads/thread-reads.js";
 import { chooseBotAvatar } from "./bot-avatar-choice.js";
 import { botThreadPreviews } from "./bot-previews.js";
+import { readHistoryDefaultScope } from "./history-search-scope.js";
 import {
   assertCanChangeLockedBot,
   conversationModeOf,
@@ -122,6 +123,7 @@ function mapBot(
     dailyCheckIns?: boolean;
     fleetManagement?: boolean;
     replyMode?: string;
+    historySearchDefaultScope?: string | null;
     disabledBuiltinTools?: string[];
     webhookSecretId?: string | null;
     spawnKey?: string | null;
@@ -173,6 +175,7 @@ function mapBot(
     dailyCheckIns: bot.dailyCheckIns ?? true,
     fleetManagement: bot.fleetManagement ?? true,
     replyMode: bot.replyMode === "messages" ? "messages" : "chat",
+    historySearchDefaultScope: readHistoryDefaultScope(bot.historySearchDefaultScope),
     // Stored lists may name a tool that no longer exists; settings resend what they read.
     disabledBuiltinTools: [...disabledBuiltinToolSet(bot.disabledBuiltinTools)],
     webhookConfigured: Boolean(bot.webhookSecretId),
@@ -599,6 +602,7 @@ export function createRepos(
         dailyCheckIns?: boolean;
         fleetManagement?: boolean;
         replyMode?: string;
+        historySearchDefaultScope?: string | null;
         conversationMode?: ConversationMode;
         color?: string;
         avatarSet?: BotAvatarSet;
@@ -723,6 +727,7 @@ export function createRepos(
               dailyCheckIns: input.dailyCheckIns,
               fleetManagement: input.fleetManagement,
               replyMode: input.replyMode,
+              historySearchDefaultScope: input.historySearchDefaultScope,
               conversationMode: input.conversationMode,
               color: avatar.color,
               avatarSet,

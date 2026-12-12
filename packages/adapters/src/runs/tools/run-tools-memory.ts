@@ -14,6 +14,7 @@ import {
   isPrivateBot,
   isSpaceOwner,
   readHistory,
+  readHistoryDefaultScope,
   searchHistory,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
@@ -73,12 +74,27 @@ export function withoutBlankFields(args: Record<string, unknown>): Record<string
   );
 }
 
+/** The bot's default search scope, or undefined to search this chat as built in. */
+async function defaultSearchScope(ctx: RunContext): Promise<string | undefined> {
+  const bot = await ctx.deps.prisma.bot.findUnique({
+    where: { id: ctx.run.botId },
+    select: { historySearchDefaultScope: true },
+  });
+  return readHistoryDefaultScope(bot?.historySearchDefaultScope) ?? undefined;
+}
+
 async function readHistoryTool(ctx: RunContext, call: ToolCall) {
   const { deps, run } = ctx;
-  const { name, args } = call;
+  const { name } = call;
+  // A search that names no scope uses the bot's default; the built-in default is this chat.
+  const named = typeof call.args.scope === "string" && call.args.scope.trim() !== "";
+  const args =
+    name === "search_history" && !named
+      ? { ...call.args, scope: await defaultSearchScope(ctx) }
+      : call.args;
   const crossChat =
     name === "search_history"
-      ? args.scope === "my_chats"
+      ? args.scope === "my_chats" || args.scope === "bot"
       : typeof args.threadId === "string" &&
         args.threadId !== (ctx.source.conversationThreadId ?? run.threadId);
   // Channel or webhook text claimed mid-turn revokes the grant for the rest of the run.
@@ -97,6 +113,8 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
     ...(run.trigger === "routine" ? { ownerOnly: run.userId } : {}),
   };
   const given = withoutBlankFields(args);
+  // A default that needs a grant this run lacks falls back to this chat; a named scope still fails.
+  if (name === "search_history" && !named && crossChat && !allowMyChats) delete given.scope;
   let response: Awaited<ReturnType<typeof searchHistory | typeof readHistory>>;
   if (name === "search_history") {
     const parsed = HistorySearchInputSchema.safeParse(given);
@@ -128,7 +146,13 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
       })),
     ),
   );
-  return call.finish(redacted);
+  // The agent learns a widened scope from the result, since the tool list is the same for every run.
+  const searched = typeof given.scope === "string" ? given.scope : undefined;
+  return call.finish(
+    name === "search_history" && (searched === "bot" || searched === "my_chats")
+      ? { ...redacted, scope: searched }
+      : redacted,
+  );
 }
 
 /**

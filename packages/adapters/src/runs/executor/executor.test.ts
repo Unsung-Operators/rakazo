@@ -85,7 +85,7 @@ describe("bot tool permissions", () => {
     expect(search.description).toContain("2–4 keyword variants");
     expect(search.description).toContain("direct human app run");
     expect(search.inputSchema).toMatchObject({
-      properties: { queries: { maxItems: 5 }, scope: { enum: ["this_chat", "my_chats"] } },
+      properties: { queries: { maxItems: 5 }, scope: { enum: ["this_thread", "bot", "my_chats"] } },
       oneOf: [{ required: ["query"] }, { required: ["queries"] }, { required: ["kinds"] }],
     });
     expect(tools.find((tool) => tool.name === "read_history")?.inputSchema).toMatchObject({

@@ -723,3 +723,61 @@ describe("history search index", () => {
     expect(predicates).toEqual(predicates.map(() => index));
   });
 });
+
+describe("history search scopes", () => {
+  const allowed = { ...scope, allowMyChats: true, requesterUserId: "user" };
+  const flat = (query: Prisma.Sql) => query.sql.replace(/\s+/g, " ");
+
+  it("searches only this thread by default and for this_thread", async () => {
+    for (const input of [{ query: "x" }, { query: "x", scope: "this_thread" as const }]) {
+      const { mock, prisma } = db();
+      mock.$queryRaw.mockResolvedValue([]);
+      await searchHistory(prisma, allowed, input);
+      expect(flat(sql(mock))).toContain("t.id = ");
+    }
+  });
+
+  it("limits the bot scope to this bot's threads and my_chats to none in particular", async () => {
+    const bot = db();
+    bot.mock.$queryRaw.mockResolvedValue([]);
+    await searchHistory(bot.prisma, allowed, { query: "x", scope: "bot" });
+    const botSql = sql(bot.mock);
+    expect(flat(botSql)).toContain('t."memberBotId" = ');
+    expect(flat(botSql)).toContain("chat_group_members");
+    expect(botSql.values).toContain("bot");
+    const all = db();
+    all.mock.$queryRaw.mockResolvedValue([]);
+    await searchHistory(all.prisma, allowed, { query: "x", scope: "my_chats" });
+    expect(flat(sql(all.mock))).not.toContain('t."memberBotId" = ');
+  });
+
+  it("gives bot the same authorization as my_chats", async () => {
+    const { prisma } = db();
+    for (const denied of [{ ...scope }, { ...allowed, channelId: "channel" }])
+      await expect(searchHistory(prisma, denied, { query: "x", scope: "bot" })).rejects.toThrow(
+        /only in direct human app runs/,
+      );
+  });
+
+  it("refuses a botId for another bot under the bot scope", async () => {
+    const { prisma } = db();
+    await expect(
+      searchHistory(prisma, allowed, { query: "x", scope: "bot", botId: "other" }),
+    ).rejects.toThrow(/may only name this bot/);
+  });
+
+  it("keeps a read of another thread out of this_thread, and bot reads bot-owned ones only", async () => {
+    const { mock, prisma } = db();
+    mock.$queryRaw.mockResolvedValue([]);
+    await readHistory(prisma, allowed, {
+      messageId: "m",
+      threadId: "other",
+      scope: "this_thread",
+    });
+    expect(flat(sql(mock))).toContain("FALSE");
+    const bot = db();
+    bot.mock.$queryRaw.mockResolvedValue([]);
+    await readHistory(bot.prisma, allowed, { messageId: "m", threadId: "other", scope: "bot" });
+    expect(flat(sql(bot.mock))).toContain('t."memberBotId" = ');
+  });
+});

@@ -1393,6 +1393,8 @@ model Bot {
   dailyCheckIns Boolean @default(true)
   fleetManagement        Boolean @default(true)
   replyMode              String  @default("chat")
+  /// Where search_history looks by default: this_thread, bot or my_chats; null searches this chat.
+  historySearchDefaultScope String?
   /// "shared": one chat every member sees. "private": each member gets their own chat and memory.
   conversationMode       String  @default("shared")
   memberThreads     Thread[]          @relation("BotMemberThreads")
