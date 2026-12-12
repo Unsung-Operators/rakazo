@@ -11,6 +11,7 @@ import {
 } from "./bot-avatar.js";
 import { MemoryScopeSchema } from "./bot-memory.js";
 import { DisabledBuiltinToolsSchema } from "./builtin-tools.js";
+import { HistoryControlsSchema } from "./history-controls.js";
 
 /** The spawn key of the bot a new account starts with. */
 export const FIRST_BOT_SPAWN_KEY = "onboarding:first";
@@ -81,6 +82,8 @@ export const BotSchema = z.object({
   dailyCheckIns: z.boolean().optional(),
   fleetManagement: z.boolean().default(true),
   replyMode: ReplyModeSchema.default("chat"),
+  /** Null replays history as built in. */
+  historyControls: HistoryControlsSchema.nullable().default(null),
   conversationMode: ConversationModeSchema.default("shared"),
   /** The viewer may switch conversationMode: the bot's creator or a Space owner. */
   canChangeConversationMode: z.boolean().optional(),
@@ -200,6 +203,8 @@ export const UpdateBotInput = z
     dailyCheckIns: z.boolean().optional(),
     fleetManagement: z.boolean().optional(),
     replyMode: ReplyModeSchema.optional(),
+    /** Replaces the bot's controls; null restores the built-in replay. */
+    historyControls: HistoryControlsSchema.nullable().optional(),
     conversationMode: ConversationModeSchema.optional(),
     disabledBuiltinTools: DisabledBuiltinToolsSchema.optional(),
     /** Replace the disabled tools only while this set still holds. */

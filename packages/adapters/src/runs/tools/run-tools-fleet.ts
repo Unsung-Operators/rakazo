@@ -336,6 +336,7 @@ export const fleetTools: ToolHandlers = {
       teamChatAmbientEnabled,
       teamChatRules,
       memoryScope,
+      historyControls,
       disableTools,
       ...profile
     } = args;
@@ -358,6 +359,7 @@ export const fleetTools: ToolHandlers = {
         teamChatAmbientEnabled: true,
         teamChatRules: true,
         memoryScope: true,
+        historyControls: true,
         disabledBuiltinTools: true,
       },
     });
@@ -397,7 +399,14 @@ export const fleetTools: ToolHandlers = {
     );
     if ("error" in settings) return call.finish(settings);
     const workSettings = parseBotSettingsPatch(
-      { replyMode, teamChatAmbientEnabled, teamChatRules, memoryScope, disableTools },
+      {
+        replyMode,
+        teamChatAmbientEnabled,
+        teamChatRules,
+        memoryScope,
+        historyControls,
+        disableTools,
+      },
       { id: bot.id, disabledBuiltinTools: live.disabledBuiltinTools },
     );
     if ("error" in workSettings) return call.finish(workSettings);

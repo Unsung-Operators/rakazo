@@ -396,6 +396,11 @@ function scheduleUpdateInput(args: Record<string, unknown>) {
     prompt: isScheduleValueProvided(args.prompt) ? String(args.prompt) : undefined,
     promptEdits: textEditsGiven(args.promptEdits) ? args.promptEdits : undefined,
     inChat: typeof args.inChat === "boolean" ? args.inChat : undefined,
+    // Null makes the routine follow its bot's controls again.
+    historyControls:
+      args.historyControls === null || isScheduleValueProvided(args.historyControls)
+        ? args.historyControls
+        : undefined,
     active: typeof args.active === "boolean" ? args.active : undefined,
     timezone: isScheduleValueProvided(args.timezone) ? String(args.timezone) : undefined,
     schedule: compactScheduleInput(scheduleTimingArgs(args)),

@@ -12,6 +12,10 @@ import {
   ThinkingLevelSchema,
 } from "@rakazo/contracts";
 import { scheduleCreateBranch } from "./builtin-work.tool-definition.js";
+import { historyControlsSpec } from "./history-controls.tool-definition.js";
+
+export const UPDATE_BOT_HISTORY_CONTROLS_DESCRIPTION =
+  "Earlier chat each run reads: replay full|recent|none, recentMessages 0-50, earlierTokens 0-65536, summary on|off, earlierRoutineResults 0-10. {} restores the built-in amounts.";
 
 const childRoutineTargetProperties = {
   bot_id: { type: "string", description: "Id of a bot in this space." },
@@ -265,6 +269,7 @@ export const fleetTools: ConnectorTool[] = [
         },
         teamChatRules: { type: "string", maxLength: TEAM_CHAT_RULES_MAX_LENGTH },
         memoryScope: { type: "string", enum: [...MemoryScopeSchema.options] },
+        historyControls: historyControlsSpec(UPDATE_BOT_HISTORY_CONTROLS_DESCRIPTION),
         disableTools: {
           type: "array",
           items: { type: "string" },
