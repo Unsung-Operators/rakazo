@@ -6,7 +6,7 @@ export const SUB_THREAD_KEY_MAX_LENGTH = 200;
 export const SUB_THREAD_TITLE_MAX_LENGTH = 200;
 
 /** A thread that branches from a bot's chat and keeps its own history and summary. */
-export const SubThreadSchema = z.object({
+const SubThreadSchema = z.object({
   threadId: Id,
   botId: Id,
   parentThreadId: Id,
