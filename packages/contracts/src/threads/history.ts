@@ -60,11 +60,11 @@ function foldQueryInputs(input: unknown): unknown {
  * Where history search and read look. this_thread is this chat (this_chat is its older name);
  * bot is every chat of this bot the requester may read; my_chats is all of the requester's chats.
  */
-export const HISTORY_SCOPES = ["this_thread", "this_chat", "bot", "my_chats"] as const;
-export const HistoryScopeSchema = z.enum(HISTORY_SCOPES);
-export type HistoryScopeName = z.infer<typeof HistoryScopeSchema>;
+const HISTORY_SCOPES = ["this_thread", "this_chat", "bot", "my_chats"] as const;
+const HistoryScopeSchema = z.enum(HISTORY_SCOPES);
+type HistoryScopeName = z.infer<typeof HistoryScopeSchema>;
 /** What a bot may set as its default: this_chat is only the older spelling of this_thread. */
-export const HISTORY_DEFAULT_SCOPES = ["this_thread", "bot", "my_chats"] as const;
+const HISTORY_DEFAULT_SCOPES = ["this_thread", "bot", "my_chats"] as const;
 export const HistoryDefaultScopeSchema = z.enum(HISTORY_DEFAULT_SCOPES);
 export type HistoryDefaultScope = z.infer<typeof HistoryDefaultScopeSchema>;
 
