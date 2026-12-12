@@ -21,6 +21,7 @@ import {
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
+  ClientError,
   callIdFromClientNonce,
   isConversationalRun,
   isQuestionAskBlock,
@@ -47,6 +48,8 @@ import {
   IsolationError,
   loadMessageAuthor,
   lockSpaceGroup,
+  memberVisibleWhere,
+  reopenClosedThreadInTransaction,
   retireWaitingQuestionInTransaction,
   runHoldsChat,
   SpaceDeletionInProgressError,
@@ -73,6 +76,8 @@ export type ThreadTarget =
       botId: string;
       threadId: string;
       bot: Awaited<ReturnType<ReturnType<typeof createRepos>["getBot"]>>;
+      /** The thread is a sub-thread of the bot's chat, not the chat itself. */
+      subThread?: true;
     }
   | {
       kind: "group";
@@ -402,14 +407,34 @@ export function sendTargetBotIds(
 export async function resolveThreadTarget(
   prisma: PrismaClient,
   actor: Actor,
-  input: { botId?: string; groupId?: string },
-  options: { includeArchived?: boolean } = {},
+  input: { botId?: string; groupId?: string; subThreadId?: string },
+  options: {
+    includeArchived?: boolean;
+    /** The call works on a thread of the bot's chat as well as on the chat itself. */
+    allowSubThread?: boolean;
+  } = {},
 ): Promise<ThreadTarget> {
   const repos = createRepos(prisma);
   const groupRepos = createGroupRepos(prisma);
+  if (input.subThreadId && !options.allowSubThread)
+    throw new ClientError("BAD_REQUEST", "This is not available in a thread");
   if (input.botId) {
     const bot = await repos.getBot(actor, input.botId, options);
     if (!bot.thread) throw new IsolationError();
+    if (input.subThreadId) {
+      // Only a thread of the caller's own chat with this bot; any other id is not found.
+      const sub = await prisma.thread.findFirst({
+        where: {
+          id: input.subThreadId,
+          spaceId: actor.spaceId,
+          parentThreadId: bot.thread.id,
+          ...memberVisibleWhere(actor.userId),
+        },
+        select: { id: true },
+      });
+      if (!sub) throw new ClientError("NOT_FOUND", "Thread not found");
+      return { kind: "bot", botId: bot.id, threadId: sub.id, bot, subThread: true };
+    }
     return {
       kind: "bot",
       botId: bot.id,
@@ -727,6 +752,13 @@ export async function sendThreadMessage(
           nativeCalendarSessionId: input.nativeCalendarSessionId,
           nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
         });
+        // A message on a closed thread brings it back; on any other chat this changes nothing.
+        if (target.kind === "bot" && target.subThread)
+          await reopenClosedThreadInTransaction(tx, {
+            spaceId: actor.spaceId,
+            threadId: target.threadId,
+            botId: target.botId,
+          });
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping =
           activeRuns.length > 0 &&

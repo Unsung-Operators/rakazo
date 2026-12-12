@@ -20,6 +20,7 @@ import {
 export type UserSendInput = Parameters<typeof sendThreadMessage>[3] & {
   botId?: string;
   groupId?: string;
+  subThreadId?: string;
   nativeCalendarDeviceKey?: string;
   expectedThreadId?: string;
 };
@@ -36,7 +37,7 @@ export async function sendAsUser(
   nativeSessionId?: string,
 ) {
   const setup = await modelSetup(deps, actor);
-  const target = await resolveThreadTarget(deps.prisma, actor, input);
+  const target = await resolveThreadTarget(deps.prisma, actor, input, { allowSubThread: true });
   assertShownThread(target, input.expectedThreadId);
   // A bot with its own runnable model needs no main model, and stopping work needs none.
   const replied =

@@ -222,12 +222,14 @@ export function threadsRoutes(ctx: RouterContext) {
       head: authed.threads.head.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
+          allowSubThread: true,
         });
         return threadHead(deps.prisma, target);
       }),
       get: authed.threads.get.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
+          allowSubThread: true,
         });
         return {
           ...(await threadSnapshot(deps, target, context.actor.userId)),
@@ -248,6 +250,7 @@ export function threadsRoutes(ctx: RouterContext) {
       messages: authed.threads.messages.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
+          allowSubThread: true,
         });
         return loadMessagePage(
           deps.prisma,
@@ -266,7 +269,9 @@ export function threadsRoutes(ctx: RouterContext) {
         return exportChat(deps.prisma, context.actor.spaceId, target);
       }),
       subscribe: authed.threads.subscribe.handler(async function* ({ context, input }) {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         const classifyRun = createThreadRunClassifier(deps.prisma);
         // Filter before the event becomes a frame. A dropped peer or background event still
         // re-checks the session, and it must not restart the silence window.
