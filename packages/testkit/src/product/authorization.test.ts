@@ -592,6 +592,12 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["threads/stopHelper", { botId: "missing-bot", messageId: "missing-message" }],
       ["threads/retry", { botId: "missing-bot", runId: "missing-run" }],
       ["threads/clear", { botId: "missing-bot" }],
+      ["subThreads/create", { botId: "missing-bot" }],
+      ["subThreads/list", { botId: "missing-bot" }],
+      ["subThreads/get", { threadId: "missing-thread" }],
+      ["subThreads/rename", { threadId: "missing-thread", title: "Nope" }],
+      ["subThreads/close", { threadId: "missing-thread" }],
+      ["subThreads/reopen", { threadId: "missing-thread" }],
       ["threads/followUp", { botId: "missing-bot", text: "Nope" }],
       [
         "threads/answer",
