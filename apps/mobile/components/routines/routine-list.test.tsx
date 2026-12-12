@@ -150,6 +150,7 @@ const routine = (id: string, name: string, partial: Partial<Routine> = {}): Rout
   emailSenders: null,
   eventFilters: {},
   historyControls: null,
+  threadMode: "main",
   modelProvider: null,
   modelId: null,
   thinkingLevel: null,
