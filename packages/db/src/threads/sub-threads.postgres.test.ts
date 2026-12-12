@@ -68,7 +68,14 @@ describePostgres("sub-threads (PostgreSQL)", () => {
         data: { id: randomUUID(), organizationId: organization, userId, role, createdAt: now },
       });
       await fixture.spaceMember.create({
-        data: { id: randomUUID(), organizationId: organization, spaceId: space, userId, role, createdAt: now },
+        data: {
+          id: randomUUID(),
+          organizationId: organization,
+          spaceId: space,
+          userId,
+          role,
+          createdAt: now,
+        },
       });
     }
     const shared = await fixture.bot.create({
