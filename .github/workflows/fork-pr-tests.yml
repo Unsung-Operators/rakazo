@@ -1,0 +1,19 @@
+name: Fork PR tests
+# This fork has no Depot runners, so the unit, Postgres and typecheck suites
+# never ran on pull requests. Run the shared suites on GitHub runners instead.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-pr-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (fork)
+    uses: ./.github/workflows/test-suites.yml
+    with:
+      runner: ubuntu-latest
