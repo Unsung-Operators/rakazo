@@ -126,6 +126,7 @@ it("reads whether a routine runs in the chat", () => {
     emailSenders: null,
     eventFilters: {},
     historyControls: null,
+    threadMode: "main",
     modelProvider: null,
     modelId: null,
     thinkingLevel: null,
