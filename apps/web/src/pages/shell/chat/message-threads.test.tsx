@@ -61,7 +61,9 @@ it("lists open threads and keeps closed ones collapsed", async () => {
   );
   const rows = [...container.querySelectorAll<HTMLElement>('[data-testid="sub-thread-row"]')];
   expect(rows.map((row) => row.textContent)).toEqual(["Login bug3", "PROJ-1" + "0"]);
-  expect(container.querySelector<HTMLDetailsElement>("details")?.open).toBe(false);
+  expect(
+    container.querySelector("[data-slot=disclosure] button")?.getAttribute("aria-expanded"),
+  ).toBe("false");
   await act(async () => rows[0]?.click());
   expect(onOpen).toHaveBeenCalledWith("a");
 });

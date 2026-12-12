@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView } from "@rakazo/contracts";
 import { splitSubThreads, subThreadName } from "@rakazo/core";
+import { Disclosure } from "@rakazo/ui-web";
 import { MessagesSquare } from "lucide-react";
 
 function Row({ thread, onOpen }: { thread: SubThreadView; onOpen: (threadId: string) => void }) {
@@ -52,16 +53,17 @@ export function SubThreadListView({
         </ul>
       ) : null}
       {closed.length > 0 ? (
-        <details data-testid="closed-sub-threads">
-          <summary className="cursor-pointer px-3 py-2 text-body-sm text-muted-foreground">
-            <Trans>Closed ({closed.length})</Trans>
-          </summary>
+        <Disclosure
+          data-testid="closed-sub-threads"
+          summary={<Trans>Closed ({closed.length})</Trans>}
+          summaryClassName="px-3 py-2 text-body-sm text-muted-foreground"
+        >
           <ul>
             {closed.map((thread) => (
               <Row key={thread.threadId} thread={thread} onOpen={onOpen} />
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : null}
     </div>
   );

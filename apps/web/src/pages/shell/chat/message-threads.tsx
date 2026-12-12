@@ -31,7 +31,7 @@ export type SubThreadsModel = {
 
 export const SubThreadsContext = createContext<SubThreadsModel | null>(null);
 
-export function useSubThreads() {
+function useSubThreads() {
   return useContext(SubThreadsContext);
 }
 
@@ -174,7 +174,7 @@ export function SubThreadMarker({ message }: { message: ThreadMessage }) {
     >
       <MessagesSquare size={13} aria-hidden />
       {thread.messageCount > 0 ? (
-        <Trans>Thread · {thread.messageCount} messages</Trans>
+        <Trans>Thread: {thread.messageCount} messages</Trans>
       ) : (
         <Trans>Thread started</Trans>
       )}
