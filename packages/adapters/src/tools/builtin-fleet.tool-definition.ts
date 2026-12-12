@@ -431,6 +431,10 @@ export const fleetTools: ConnectorTool[] = [
           enum: ["request", "result", "question", "status", "fyi"],
           description: "What the recipient should do with it. Defaults to request.",
         },
+        thread_key: {
+          type: "string",
+          description: "Recipient thread to use; default your own thread's key, if any.",
+        },
       },
       required: ["message"],
     },

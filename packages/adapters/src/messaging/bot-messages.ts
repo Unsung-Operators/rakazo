@@ -24,8 +24,10 @@ import {
   ensureMemberThread,
   isPrivateBot,
   isUniqueViolation,
+  openSubThreadForWork,
   privateMemberOfRun,
   readMessageBlocks,
+  reopenClosedThreadInTransaction,
   spaceTakesWork,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -164,6 +166,58 @@ async function botMessageRoute(
   return { threadId: target.thread.id, memberUserId: null };
 }
 
+/**
+ * The thread of the recipient's chat a message lands in. An explicit key names a sub-thread
+ * (created if missing); an empty one names the main chat. Without one, a reply to the bot that
+ * messaged this run goes back into the thread its message came from, and any other message
+ * carries the sender's own thread key, so a coordination keyed to an issue stays in that issue's
+ * thread on both sides. A sender with neither lands in the main chat, as before.
+ */
+async function botMessageThread(
+  prisma: PrismaClient,
+  run: { spaceId: string; threadId: string; userId: string },
+  route: { threadId: string },
+  sourceContext: { fromBotId: string; returnToMessageId?: string } | undefined,
+  targetBotId: string,
+  input: { threadKey: string | undefined; title: string },
+): Promise<{ error: string } | { threadId: string }> {
+  const explicit = input.threadKey?.trim();
+  if (input.threadKey !== undefined && !explicit) return { threadId: route.threadId };
+  if (explicit === undefined) {
+    // A reply goes back to the thread of the message it answers, in that sender's chat.
+    if (sourceContext?.fromBotId === targetBotId && sourceContext.returnToMessageId) {
+      const asked = await prisma.thread.findFirst({
+        where: {
+          parentThreadId: route.threadId,
+          messages: { some: { id: sourceContext.returnToMessageId } },
+        },
+        select: { id: true },
+      });
+      if (asked) return { threadId: asked.id };
+    }
+  }
+  const own = await prisma.thread.findUnique({
+    where: { id: run.threadId },
+    select: { key: true, parentThreadId: true },
+  });
+  const key = explicit ?? (own?.parentThreadId ? own.key : null);
+  if (!key) return { threadId: route.threadId };
+  try {
+    const opened = await openSubThreadForWork(prisma, {
+      spaceId: run.spaceId,
+      userId: run.userId,
+      parentThreadId: route.threadId,
+      key,
+      title: input.title,
+    });
+    return { threadId: opened.id };
+  } catch (error) {
+    if (error instanceof Error && /key|not found/i.test(error.message))
+      return { error: `thread_key: ${error.message}` };
+    throw error;
+  }
+}
+
 function quietReplyNonce(runId: string): string {
   return `bot-quiet-reply:${runId}`;
 }
@@ -189,6 +243,12 @@ export async function messageBot(
     files?: Array<Extract<MessageBlock, { kind: "image" | "file" }>>;
     /** Validated shared-computer paths listed in the message rather than attached as blocks. */
     hasSharedFiles?: boolean;
+    /**
+     * The recipient's thread, by key, made if missing. Left out, a sender running in a keyed
+     * thread passes its own key and a reply goes back to the thread that asked; an empty key
+     * means the recipient's main chat.
+     */
+    thread_key?: string;
   },
   /** An automatic return to the requester, with the sender's expected run status. */
   options?: { returnFrom?: "running" | "ended" | "waiting"; forceUnread?: boolean },
@@ -233,7 +293,12 @@ export async function messageBot(
     };
   }
 
-  const targetThreadId = route.threadId;
+  const placed = await botMessageThread(deps.prisma, run, route, sourceContext, target.id, {
+    threadKey: input.thread_key,
+    title: `${sanitizeMessagingLabel(sender.name)}${message ? `: ${message.slice(0, 60)}` : ""}`,
+  });
+  if ("error" in placed) return { ok: false as const, error: placed.error };
+  const targetThreadId = placed.threadId;
 
   // A tool call can be re-executed after a lease expiry, so a delivery has to be
   // replayable: without this the recipient is messaged twice and woken twice.
@@ -294,6 +359,12 @@ export async function messageBot(
         for (const threadId of [run.threadId, targetThreadId].sort()) {
           await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
         }
+        // A message to a closed thread brings it back, and says so in the thread.
+        await reopenClosedThreadInTransaction(tx, {
+          spaceId: run.spaceId,
+          threadId: targetThreadId,
+          botId: target.id,
+        });
         // Claim the delivery key inside the transaction so a concurrent retry
         // either sees the winner or loses on the unique (threadId, clientNonce).
         if (deliveryKey) {
