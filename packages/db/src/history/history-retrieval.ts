@@ -194,12 +194,24 @@ function visible(scope: HistoryScope, myChats = false, targetThreadId?: string):
     )) OR (t."botId" IS NULL AND t."memberBotId" IS NULL AND EXISTS (
       SELECT 1 FROM chat_groups g WHERE g.id = t."groupId" AND g."spaceId" = ${scope.spaceId}
         AND g."archivedAt" IS NULL
+    ))
+    OR (t."parentThreadId" IS NOT NULL
+      ${targetThreadId ? Prisma.empty : Prisma.sql`AND t."closedAt" IS NULL`}
+      AND EXISTS (
+      SELECT 1 FROM threads p JOIN bots b ON b.id = COALESCE(p."botId", p."memberBotId")
+      WHERE p.id = t."parentThreadId" AND b."spaceId" = ${scope.spaceId}
+        AND b."archivedAt" IS NULL
+        AND ((p."botId" IS NOT NULL AND b."conversationMode" = 'shared')
+          OR (p."memberUserId" = ${scope.requesterUserId ?? null} AND b."conversationMode" = 'private'))
     )))`;
   const channel = scope.channelId;
   return Prisma.sql`
     t.id = ${scope.threadId} AND t."spaceId" = ${scope.spaceId}
     AND ${notWaiting}
-    AND (t."botId" = ${scope.botId} OR t."memberBotId" = ${scope.botId} OR (t."botId" IS NULL AND EXISTS (
+    AND (t."botId" = ${scope.botId} OR t."memberBotId" = ${scope.botId} OR EXISTS (
+      SELECT 1 FROM threads p WHERE p.id = t."parentThreadId"
+        AND (p."botId" = ${scope.botId} OR p."memberBotId" = ${scope.botId})
+    ) OR (t."botId" IS NULL AND t."parentThreadId" IS NULL AND EXISTS (
       SELECT 1 FROM chat_groups g JOIN chat_group_members member ON member."groupId" = g.id
       WHERE g.id = t."groupId" AND g."spaceId" = ${scope.spaceId}
         AND g."archivedAt" IS NULL AND member."botId" = ${scope.botId}

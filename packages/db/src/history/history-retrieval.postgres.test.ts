@@ -37,7 +37,7 @@ postgres("history retrieval (PostgreSQL)", () => {
       CREATE TEMP TABLE bots (id text PRIMARY KEY, "spaceId" text, "userId" text, "archivedAt" timestamptz,
         "conversationMode" text NOT NULL DEFAULT 'shared');
       CREATE TEMP TABLE threads (id text PRIMARY KEY, "spaceId" text, "userId" text, "botId" text, "groupId" text,
-        "memberBotId" text, "memberUserId" text);
+        "memberBotId" text, "memberUserId" text, "parentThreadId" text, "closedAt" timestamptz);
       CREATE TEMP TABLE chat_groups (id text PRIMARY KEY, "spaceId" text, "userId" text, "archivedAt" timestamptz);
       CREATE TEMP TABLE chat_group_members ("groupId" text, "botId" text);
       CREATE TEMP TABLE messages (id text PRIMARY KEY, "threadId" text, seq integer, role text, "runId" text,
@@ -1082,5 +1082,47 @@ postgres("history retrieval (PostgreSQL)", () => {
       "msg-member-b-own",
     ]);
     expect((await fromChat()).messages).toEqual([]);
+  });
+
+  it("keeps a sub-thread's history its own, and searches only its open ones from other chats", async () => {
+    await pool.query(`
+      INSERT INTO bots VALUES ('sub-bot','synthetic-space','synthetic-user',NULL);
+      INSERT INTO threads (id, "spaceId", "userId", "botId") VALUES ('sub-main','synthetic-space','synthetic-user','sub-bot');
+      INSERT INTO threads (id, "spaceId", "userId", "parentThreadId", "closedAt") VALUES
+        ('sub-open','synthetic-space','synthetic-user','sub-main',NULL),
+        ('sub-closed','synthetic-space','synthetic-user','sub-main','2026-01-01');
+      INSERT INTO messages VALUES
+        ('sub-main-m','sub-main',1,'user',NULL,NULL,'2026-01-01','[{"kind":"text","text":"subprobe main"}]'),
+        ('sub-open-m','sub-open',1,'user',NULL,NULL,'2026-01-01','[{"kind":"text","text":"subprobe open"}]'),
+        ('sub-closed-m','sub-closed',1,'user',NULL,NULL,'2026-01-01','[{"kind":"text","text":"subprobe closed"}]');
+    `);
+    const ids = (result: Awaited<ReturnType<typeof searchHistory>>) =>
+      result.messages.map((message) => message.messageId).sort();
+    const run = (threadId: string) => ({
+      ...scope,
+      botId: "sub-bot",
+      threadId,
+      allowMyChats: true,
+      requesterUserId: scope.userId,
+    });
+    // A run in a sub-thread, or in the main chat, searches only its own thread by default.
+    expect(ids(await searchHistory(prisma, run("sub-open"), { query: "subprobe" }))).toEqual([
+      "sub-open-m",
+    ]);
+    expect(ids(await searchHistory(prisma, run("sub-main"), { query: "subprobe" }))).toEqual([
+      "sub-main-m",
+    ]);
+    // Widening reaches the open sub-thread through its parent; the closed one only by id.
+    expect(
+      ids(await searchHistory(prisma, run("sub-main"), { scope: "my_chats", query: "subprobe" })),
+    ).toEqual(["sub-main-m", "sub-open-m"]);
+    expect(
+      (
+        await readHistory(prisma, run("sub-main"), {
+          threadId: "sub-closed",
+          messageId: "sub-closed-m",
+        })
+      ).messages.length,
+    ).toBeGreaterThan(0);
   });
 });

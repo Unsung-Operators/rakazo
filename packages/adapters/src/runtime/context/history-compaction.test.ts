@@ -280,6 +280,8 @@ function compactionHarness(
     botId?: string | null;
     memberBotId?: string | null;
     memberUserId?: string | null;
+    /** The chat a sub-thread branched from. */
+    parentThread?: { botId: string | null; memberBotId: string | null };
     withMemoryProvider?: boolean;
     memoryConfig?: {
       defaultMemoryScope: string;
@@ -298,6 +300,7 @@ function compactionHarness(
     botId: options.botId === undefined ? "bot-1" : options.botId,
     memberBotId: options.memberBotId ?? null,
     memberUserId: options.memberUserId ?? null,
+    parentThread: options.parentThread ?? null,
     spaceId: "workspace-1",
     userId: options.memberUserId ?? "user-1",
     nextEventSeq: 0,
@@ -1642,5 +1645,22 @@ describe("compactHistory", () => {
     expect(harness.thread.historyCompactedUpToSeq).toBe(49);
     expect(harness.thread.historyCompactionSummary).toBe("Summary of 50 messages.");
     expect(harness.saveMemory).not.toHaveBeenCalled();
+  });
+
+  it("summarizes a sub-thread for its parent chat's bot, into its own summary", async () => {
+    const harness = compactionHarness({
+      botId: null,
+      parentThread: { botId: "bot-1", memberBotId: null },
+      resolveModel: vi.fn(async () => ({ provider: "openrouter", id: "m", apiKey: "k" })),
+      withMemoryProvider: true,
+    });
+
+    await compactHistory(harness.deps, "thread-1");
+
+    expect(harness.runtime.run).toHaveBeenCalledWith(
+      expect.objectContaining({ botId: "bot-1", threadId: "thread-1" }),
+      expect.anything(),
+    );
+    expect(harness.thread.historyCompactionSummary).toBe("Summary of 50 messages.");
   });
 });

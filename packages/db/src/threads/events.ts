@@ -535,6 +535,7 @@ export async function sendUserMessage(
       ) {
         throw new CrossSpaceCommunicationBlockedError();
       }
+      await reopenClosedThreadInTransaction(tx, input);
       const author = await loadMessageAuthor(tx, input.authorUserId);
       const createRun = input.createRun !== false;
       // Include the creation intro. It has no tools, so it must not absorb the message, and a
@@ -1083,6 +1084,28 @@ export async function appendEventInTransaction(
       ).count === 1,
   );
   return { ...event, firstResponse };
+}
+
+/**
+ * Opens a closed sub-thread again and records that in its event log. Work that reaches a closed
+ * thread (a message, a webhook, a bot's message) calls this, so closing never drops it. Returns
+ * whether the thread was closed.
+ */
+export async function reopenClosedThreadInTransaction(
+  tx: Prisma.TransactionClient,
+  input: { spaceId: string; threadId: string; botId: string },
+): Promise<boolean> {
+  const { count } = await tx.thread.updateMany({
+    where: { id: input.threadId, spaceId: input.spaceId, closedAt: { not: null } },
+    data: { closedAt: null },
+  });
+  if (count === 0) return false;
+  await appendEventInTransaction(tx, {
+    ...input,
+    type: "thread.meta",
+    payload: { reopened: true },
+  });
+  return true;
 }
 
 /** Thinking markers come only from the run's current lease holder. */
