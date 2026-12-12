@@ -10,6 +10,7 @@ import {
   linkedChatThread,
   OwnerChatMovedError,
   ownerChatThreadId,
+  routineRunTitle,
   wakeRun,
 } from "@rakazo/adapters";
 import type { MessageBlock } from "@rakazo/contracts";
@@ -20,6 +21,7 @@ import {
   accountDeactivated,
   ChatMovedError,
   isPrivateBot,
+  openSubThreadForWork,
   SpaceDeletionInProgressError,
 } from "@rakazo/db";
 import type { Context } from "hono";
@@ -337,6 +339,8 @@ export async function deliverWebhookEvent(
       modelProvider: string | null;
       modelId: string | null;
       thinkingLevel: string | null;
+      /** Where this routine's delivery runs; left out, the owner's chat. */
+      threadMode?: "main" | "new" | "keyed";
     }>;
     source: InboundSource;
     idempotencyKey?: string;
@@ -349,13 +353,16 @@ export async function deliverWebhookEvent(
   },
 ) {
   const owner = { botId: target.bot.id, spaceId: target.bot.spaceId, userId: target.bot.userId };
-  const send = async (threadId: string, memberUserId?: string | null) => {
-    const routines = input.routines.filter(
-      (routine) =>
-        routine.memberUserId == null ||
-        (routine.memberUserId === memberUserId && memberUserId === owner.userId),
-    );
-    if (input.routines.length && !routines.length) return null;
+  /**
+   * One message into `runThreadId`: the owner's chat, or a sub-thread of it. The owner chat check
+   * always runs against `ownerThreadId`, so a thread under a chat the bot has left is refused too.
+   */
+  const sendTo = async (
+    runThreadId: string,
+    ownerThreadId: string,
+    routines: typeof input.routines,
+    idempotencyKey: string | undefined,
+  ) => {
     const promptText =
       routines.length > 0
         ? [
@@ -372,8 +379,8 @@ export async function deliverWebhookEvent(
           ].join("\n")
         : input.prompt;
 
-    const clientNonce = input.idempotencyKey
-      ? inboundDeliveryClientNonce(input.source, target.bot.id, input.idempotencyKey)
+    const clientNonce = idempotencyKey
+      ? inboundDeliveryClientNonce(input.source, target.bot.id, idempotencyKey)
       : undefined;
     const pin = inboundRoutineModelPin(routines);
 
@@ -405,12 +412,64 @@ export async function deliverWebhookEvent(
       input.ownerChat || privateOnly
         ? async (tx, sent) => {
             const matches = input.ownerChat ? isOwnerChat : isLinkedChat;
-            if (!(await matches(tx, { ...owner, threadId, privateOnly })))
+            if (!(await matches(tx, { ...owner, threadId: ownerThreadId, privateOnly })))
               throw new OwnerChatMovedError();
             return input.claim ? input.claim(tx, sent) : true;
           }
         : input.claim;
-    return deps.events.sendUserMessage({ ...message, threadId, ...(claim ? { claim } : {}) });
+    return deps.events.sendUserMessage({
+      ...message,
+      threadId: runThreadId,
+      ...(claim ? { claim } : {}),
+    });
+  };
+  /**
+   * A routine whose mode is not `main` runs in a sub-thread of the owner's chat: a fresh one for
+   * `new`. A retry of the same delivery finds the thread its first try opened by the message's
+   * nonce, so it never opens a second.
+   */
+  const sendInOwnThread = async (threadId: string, routine: (typeof input.routines)[number]) => {
+    if (!deps.prisma) return sendTo(threadId, threadId, [routine], input.idempotencyKey);
+    const idempotencyKey = input.idempotencyKey
+      ? `${input.idempotencyKey}\nroutine:${routine.name}`
+      : undefined;
+    if (idempotencyKey) {
+      const landed = await deps.prisma.message.findFirst({
+        where: {
+          clientNonce: inboundDeliveryClientNonce(input.source, owner.botId, idempotencyKey),
+          thread: { parentThreadId: threadId },
+        },
+        select: { id: true },
+      });
+      if (landed) return null;
+    }
+    const opened = await openSubThreadForWork(deps.prisma, {
+      spaceId: owner.spaceId,
+      userId: owner.userId,
+      parentThreadId: threadId,
+      title: routineRunTitle(routine.name, new Date()),
+    });
+    return sendTo(opened.id, threadId, [routine], idempotencyKey);
+  };
+  const send = async (threadId: string, memberUserId?: string | null) => {
+    const routines = input.routines.filter(
+      (routine) =>
+        routine.memberUserId == null ||
+        (routine.memberUserId === memberUserId && memberUserId === owner.userId),
+    );
+    if (input.routines.length && !routines.length) return null;
+    const own = routines.filter((routine) => routine.threadMode && routine.threadMode !== "main");
+    const inChat = routines.filter((routine) => !own.includes(routine));
+    // A delivery that starts no routine, or only chat ones, is the one message it always was.
+    let first =
+      inChat.length > 0 || own.length === 0
+        ? await sendTo(threadId, threadId, inChat, input.idempotencyKey)
+        : null;
+    for (const routine of own) {
+      const sent = await sendInOwnThread(threadId, routine);
+      first ??= sent;
+    }
+    return first;
   };
   // A retry after a mode switch reaches the owner's other chat, where its nonce is new.
   if (input.idempotencyKey && deps.prisma) {

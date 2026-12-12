@@ -15,6 +15,7 @@ import {
 import type { Actor, CreateRoutineInput, Routine } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  defaultRoutineThreadMode,
   normalizeHistoryControls,
   RoutineEmailSendersSchema,
   RoutineEventFiltersSchema,
@@ -84,6 +85,12 @@ export function routineRowData(
     // What a watch read is not the owner's words, so it never runs as a turn in the chat.
     inChat: input.inChat && !input.watch,
     historyControls: normalizeHistoryControls(input.historyControls) ?? Prisma.DbNull,
+    threadMode:
+      input.threadMode ??
+      defaultRoutineThreadMode({
+        webhookEnabled: input.webhookEnabled,
+        githubEnabled: input.githubEnabled,
+      }),
     rememberItems: input.rememberItems,
     active: input.active,
     webhookEnabled: input.webhookEnabled,
@@ -123,6 +130,7 @@ export function mapRoutine(row: {
   notify: boolean;
   inChat: boolean;
   historyControls?: unknown;
+  threadMode?: "main" | "new" | "keyed";
   rememberItems?: boolean;
   webhookEnabled: boolean;
   githubEnabled: boolean;
@@ -150,6 +158,7 @@ export function mapRoutine(row: {
     notify: row.notify,
     inChat: row.inChat,
     historyControls: readHistoryControls(row.historyControls, { table: "routines", id: row.id }),
+    threadMode: row.threadMode ?? "main",
     rememberItems: row.rememberItems ?? false,
     webhookEnabled: row.webhookEnabled,
     githubEnabled: row.githubEnabled,

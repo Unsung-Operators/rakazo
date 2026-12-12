@@ -86,4 +86,16 @@ describe("historyPlan", () => {
       ownerMessages: 0,
     });
   });
+
+  it("reads no earlier routine results for a routine that runs in its own threads", () => {
+    const own = (threadMode: string, historyControls?: unknown) => ({
+      trigger: "routine",
+      routine: { inChat: false, threadMode, historyControls },
+    });
+    expect(historyPlan(own("main"), null).earlierResults).toBe(2);
+    expect(historyPlan(own("new"), null).earlierResults).toBe(0);
+    expect(historyPlan(own("keyed"), null).earlierResults).toBe(0);
+    // An explicit control still wins.
+    expect(historyPlan(own("new", { earlierRoutineResults: 3 }), null).earlierResults).toBe(3);
+  });
 });

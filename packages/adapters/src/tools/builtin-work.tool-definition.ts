@@ -26,6 +26,7 @@ const scheduleCreateProperties = {
     description: "Run as a turn in this chat.",
   },
   historyControls: historyControlsSpec("History controls; fields as in update_bot."),
+  threadMode: { type: "string", description: "main, new (thread per run) or keyed." },
 };
 
 const scheduleTimingNames = [...SCHEDULE_TIMING_FIELDS, "watch"] as const;

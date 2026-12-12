@@ -99,6 +99,63 @@ function pendingTimerFixture(reuse = true, patch: Record<string, unknown> = {}) 
   return { executor, prisma, routine, tx, enqueue, append, scheduledAt };
 }
 
+describe("routine thread mode", () => {
+  const own = (extra: Record<string, unknown> = {}) =>
+    pendingTimerFixture(false, { name: "Triage", threadMode: "new", ...extra });
+
+  it("runs a new-mode tick in a fresh sub-thread of the bot's chat", async () => {
+    const { executor, tx, append, scheduledAt } = own();
+    const create = vi.fn(async () => ({ id: "sub-1" }));
+    tx.run.create.mockImplementation(async (args: unknown) => ({
+      id: "new-1",
+      taskId: "task-1",
+      ...(args as { data: object }).data,
+    }));
+    Object.assign(tx, {
+      thread: {
+        findUnique: vi.fn(async () => null),
+        findFirst: vi.fn(async () => ({ id: "thread-1", memberUserId: null })),
+        create,
+      },
+    });
+    await executor.wakeRoutine("routine-1", scheduledAt.toISOString());
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
+      parentThreadId: "thread-1",
+      key: null,
+      spaceId: "space-1",
+    });
+    expect(tx.task.create.mock.calls[0]?.[0].data.threadId).toBe("sub-1");
+    expect(tx.run.create.mock.calls[0]?.[0].data.threadId).toBe("sub-1");
+    expect(append.mock.calls[0]?.[0]).toMatchObject({ threadId: "sub-1", type: "routine.fired" });
+  });
+
+  it("treats a keyed routine with no event key as new, and a main one as before", async () => {
+    const keyed = own({ threadMode: "keyed" });
+    const create = vi.fn(async () => ({ id: "sub-2" }));
+    Object.assign(keyed.tx, {
+      thread: {
+        findUnique: vi.fn(async () => null),
+        findFirst: vi.fn(async () => ({ id: "thread-1", memberUserId: null })),
+        create,
+      },
+    });
+    await keyed.executor.wakeRoutine("routine-1", keyed.scheduledAt.toISOString());
+    expect(keyed.tx.run.create.mock.calls[0]?.[0].data.threadId).toBe("sub-2");
+
+    const main = own({ threadMode: "main" });
+    await main.executor.wakeRoutine("routine-1", main.scheduledAt.toISOString());
+    expect(main.tx.run.create.mock.calls[0]?.[0].data.threadId).toBe("thread-1");
+  });
+
+  it("skips a tick while an earlier one is active in any of its threads", async () => {
+    const { executor, tx, scheduledAt } = own();
+    tx.run.findFirst.mockResolvedValueOnce({ id: "active-1" });
+    await executor.wakeRoutine("routine-1", scheduledAt.toISOString());
+    expect(tx.run.findFirst.mock.calls[0]?.[0].where).not.toHaveProperty("threadId");
+    expect(tx.run.create).not.toHaveBeenCalled();
+  });
+});
+
 describe("recurring routine catch-up", () => {
   it("skips a scheduled tick while an earlier run from the same timer is active", async () => {
     const { executor, tx, enqueue, append, scheduledAt } = pendingTimerFixture(false);

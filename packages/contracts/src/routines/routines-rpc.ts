@@ -16,6 +16,7 @@ import {
   RoutineEmailSendersSchema,
   RoutineEventFiltersSchema,
   RoutineSchema,
+  RoutineThreadModeSchema,
 } from "./routine.js";
 import { McpRoutineEventTypeSchema, RoutineWatchSchema } from "./routine-watch.js";
 
@@ -58,6 +59,7 @@ export const routinesRpc = {
             inChat: z.boolean().optional(),
             /** Null makes the routine follow its bot's controls again. */
             historyControls: HistoryControlsSchema.nullable().optional(),
+            threadMode: RoutineThreadModeSchema.optional(),
             rememberItems: z.boolean().optional(),
             /**
              * Only the owner of the routine and its bot, with a computer paired, may send it. Turning

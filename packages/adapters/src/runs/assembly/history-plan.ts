@@ -52,7 +52,10 @@ export type HistoryPlan = {
  * controls and then its routine's. With no controls set the plan is the built-in one.
  */
 export function historyPlan(
-  run: { trigger: string; routine?: { inChat: boolean; historyControls?: unknown } | null },
+  run: {
+    trigger: string;
+    routine?: { inChat: boolean; historyControls?: unknown; threadMode?: string } | null;
+  },
   botControls: unknown,
   ownerComputerRoutine = false,
 ): HistoryPlan {
@@ -86,7 +89,13 @@ export function historyPlan(
             ? recentExchanges * 2
             : LEGACY_HISTORY_WINDOW_SIZE,
     ownerMessages: bounded ? (set.recentMessages ?? ROUTINE_RECENT_MESSAGES) : 0,
-    earlierResults: bounded ? (set.earlierRoutineResults ?? ROUTINE_EARLIER_RESULTS) : 0,
+    // A routine in its own threads has no earlier results to tell from: its thread is its own.
+    earlierResults: bounded
+      ? (set.earlierRoutineResults ??
+        (run.routine?.threadMode && run.routine.threadMode !== "main"
+          ? 0
+          : ROUTINE_EARLIER_RESULTS))
+      : 0,
     summary: set.summary !== "off",
     recentExchanges,
     earlierTokens: chatRecent ? 0 : set.earlierTokens,

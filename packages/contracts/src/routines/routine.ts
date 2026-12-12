@@ -35,6 +35,26 @@ export function routineModelIssues(
   }
 }
 
+/**
+ * Where a routine's runs happen. `main` is its bot's chat; `new` opens a fresh sub-thread for each
+ * run; `keyed` runs in the sub-thread for the key an event supplies, falling back to `new` when it
+ * supplies none.
+ */
+export const RoutineThreadModeSchema = z.enum(["main", "new", "keyed"]);
+export type RoutineThreadMode = z.infer<typeof RoutineThreadModeSchema>;
+
+/**
+ * The mode a new routine gets when none is named: a webhook or Git event starts in its own thread,
+ * anything else in the chat. Chat-app and email deliveries continue their conversation's chat, so
+ * they do not take a mode.
+ */
+export function defaultRoutineThreadMode(events: {
+  webhookEnabled?: boolean;
+  githubEnabled?: boolean;
+}): RoutineThreadMode {
+  return events.webhookEnabled || events.githubEnabled ? "new" : "main";
+}
+
 export const ROUTINE_MENTION_BATCH_MAX = 100;
 
 export const ROUTINE_TRIGGER_REQUIRED =
@@ -211,6 +231,8 @@ export const RoutineSchema = z.object({
   inChat: z.boolean().default(false),
   /** Replaces the bot's history controls field by field; null follows the bot. */
   historyControls: HistoryControlsSchema.nullable().default(null),
+  /** Where its runs happen. Absent on older servers, which run everything in the chat. */
+  threadMode: RoutineThreadModeSchema.default("main"),
   rememberItems: z.boolean().optional(),
   webhookEnabled: z.boolean(),
   githubEnabled: z.boolean(),
@@ -272,6 +294,8 @@ export const CreateRoutineInput = z
     notify: z.boolean().default(true),
     inChat: z.boolean().default(false),
     historyControls: HistoryControlsSchema.nullable().default(null),
+    /** Left out, a routine started by events gets `new` and any other `main`. */
+    threadMode: RoutineThreadModeSchema.optional(),
     rememberItems: z.boolean().optional(),
     active: z.boolean().default(false),
     webhookEnabled: z.boolean().default(false),

@@ -20,6 +20,7 @@ import {
   assertBotChatOpen,
   isPrivateBot,
   isUniqueViolation,
+  openSubThreadForWork,
   SpaceDeletionInProgressError,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -34,7 +35,7 @@ import {
   endRoutinePastItsEnd,
   runBeforeEnd,
 } from "../../routines/routine-end.js";
-import { routineHomeThreadId } from "../../routines/routine-thread.js";
+import { routineHomeThreadId, routineRunTitle } from "../../routines/routine-thread.js";
 import {
   nextRoutineWatchAt,
   parseRoutineWatch,
@@ -287,16 +288,21 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     const routinePrompt =
       expandSkillReferencesInPrompt(current.prompt, skillRecords) +
       (watchTick?.run ? watchTick.note : "");
+    // A routine in its own threads has no chat queue to fold a tick into: a tick still unfinished
+    // anywhere skips the next one, as it does in the chat.
+    const ownThreads = routine.threadMode === "new" || routine.threadMode === "keyed";
     if (timerNonce) {
-      const pending = await findPendingRoutineTick(tx, {
-        routineId: routine.id,
-        spaceId: routine.spaceId,
-        botId: bot.id,
-        userId: routine.userId,
-        threadId: thread.id,
-        prompt: routinePrompt,
-        ...routineRunModelPin(current),
-      });
+      const pending = ownThreads
+        ? null
+        : await findPendingRoutineTick(tx, {
+            routineId: routine.id,
+            spaceId: routine.spaceId,
+            botId: bot.id,
+            userId: routine.userId,
+            threadId: thread.id,
+            prompt: routinePrompt,
+            ...routineRunModelPin(current),
+          });
       if (pending) return { ...pending, coalesced: true };
       // Check after coalescing: a queued tick can be claimed while the lookup tries to reuse it.
       // It still owns this timer's work until it finishes or its question is answered and resumed.
@@ -305,7 +311,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
           routineId: routine.id,
           userId: routine.userId,
           // A tick waiting in a chat a mode switch hid can't be answered, so it holds no timer.
-          threadId: thread.id,
+          ...(ownThreads ? {} : { threadId: thread.id }),
           trigger: "routine",
           status: { in: [...ACTIVE_RUN_STATUSES] },
           clientNonce: { startsWith: routineTimerNonce(routine.id, "") },
@@ -320,11 +326,22 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       });
       if (fired) return "skipped" as const;
     }
+    // `keyed` has no key from a timer, so it opens a thread like `new`.
+    const runThreadId = ownThreads
+      ? (
+          await openSubThreadForWork(tx, {
+            spaceId: routine.spaceId,
+            userId: routine.userId,
+            parentThreadId: thread.id,
+            title: routineRunTitle(routine.name, scheduledAt),
+          })
+        ).id
+      : thread.id;
     const task = await tx.task.create({
       data: {
         spaceId: routine.spaceId,
         botId: bot.id,
-        threadId: thread.id,
+        threadId: runThreadId,
         userId: routine.userId,
         prompt: routinePrompt,
         status: "queued",
@@ -336,7 +353,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       data: {
         spaceId: routine.spaceId,
         botId: bot.id,
-        threadId: thread.id,
+        threadId: runThreadId,
         taskId: task.id,
         userId: routine.userId,
         status: "queued",
@@ -381,7 +398,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     if (!claimed.coalesced)
       await deps.events.append({
         spaceId: routine.spaceId,
-        threadId: thread.id,
+        threadId: "threadId" in claimed ? claimed.threadId : thread.id,
         botId: bot.id,
         type: "routine.fired",
         runId: claimed.id,
@@ -508,6 +525,8 @@ export async function retryRoutineRun(deps: ExecutorDeps, runId: string) {
           spaceId: failed.spaceId,
           OR: [
             { botId: failed.botId },
+            // A routine that runs in its own threads retries in the same one.
+            { parentThread: { OR: [{ botId: failed.botId }, { memberBotId: failed.botId }] } },
             {
               group: {
                 archivedAt: null,

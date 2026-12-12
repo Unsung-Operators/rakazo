@@ -292,11 +292,19 @@ export async function assertBotChatOpen(
     select: {
       bot: { select: { conversationMode: true } },
       memberBot: { select: { conversationMode: true } },
+      // A sub-thread follows its parent: a private bot's shared chat and its sub-threads go together.
+      parentThread: {
+        select: {
+          bot: { select: { conversationMode: true } },
+          memberBot: { select: { conversationMode: true } },
+        },
+      },
     },
   });
+  const owner = thread?.parentThread ?? thread;
   if (
-    (thread?.bot && isPrivateBot(thread.bot)) ||
-    (thread?.memberBot && !isPrivateBot(thread.memberBot))
+    (owner?.bot && isPrivateBot(owner.bot)) ||
+    (owner?.memberBot && !isPrivateBot(owner.memberBot))
   )
     throw new ChatMovedError();
 }

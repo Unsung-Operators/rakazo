@@ -65,3 +65,8 @@ export async function routineHomeThreadId(
   if (routine.memberUserId) return null;
   return (await routineGroupThreadId(prisma, routine, botId)) ?? bot.thread?.id ?? null;
 }
+
+/** The title of the thread a routine run opens: the routine and the occurrence it answers. */
+export function routineRunTitle(name: string, at: Date): string {
+  return `${name.slice(0, 120)} · ${at.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}

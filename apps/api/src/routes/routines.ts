@@ -575,6 +575,7 @@ export function routinesRoutes(ctx: RouterContext) {
                       normalizeHistoryControls(input.historyControls) ?? Prisma.DbNull,
                   }
                 : {}),
+              ...(input.threadMode !== undefined ? { threadMode: input.threadMode } : {}),
               rememberItems: input.rememberItems,
               // Changing the prompt without this clears it (see the routines table's trigger).
               ...(computerPromptHash === undefined ? {} : { computerPromptHash }),
