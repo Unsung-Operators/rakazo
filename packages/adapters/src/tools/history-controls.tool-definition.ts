@@ -1,9 +1,4 @@
 import type { HistoryControls } from "@rakazo/contracts";
-import {
-  HISTORY_EARLIER_RESULTS_MAX,
-  HISTORY_EARLIER_TOKENS_MAX,
-  HISTORY_RECENT_MESSAGES_MAX,
-} from "@rakazo/contracts";
 
 /**
  * The `historyControls` argument of the tools that set how much earlier chat a run reads. The
