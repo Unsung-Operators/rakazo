@@ -4,11 +4,11 @@ import { LEGACY_HISTORY_WINDOW_SIZE } from "../../runtime/context/history-compac
 import type { HistoryReach } from "./run-instructions.prompt.js";
 
 /** Messages a routine running alongside its chat reads: the chat's latest, as people saw them. */
-export const ROUTINE_RECENT_MESSAGES = 10;
+const ROUTINE_RECENT_MESSAGES = 10;
 /** Replies of the routine's own earlier runs it also reads, so it can tell what is new. */
-export const ROUTINE_EARLIER_RESULTS = 2;
+const ROUTINE_EARLIER_RESULTS = 2;
 /** Exchanges a chat run always replays whole. */
-export const CHAT_RECENT_EXCHANGES = 8;
+const CHAT_RECENT_EXCHANGES = 8;
 
 /** A stored controls value; one that no longer parses changes nothing. */
 function storedControls(value: unknown): HistoryControls | null {
@@ -21,7 +21,7 @@ function storedControls(value: unknown): HistoryControls | null {
  * alongside reads its latest messages and its own earlier results. A creation intro and a check-in
  * read none.
  */
-export function runHistoryReach(run: {
+function runHistoryReach(run: {
   trigger: string;
   routine?: { inChat: boolean } | null;
 }): HistoryReach {
@@ -31,7 +31,7 @@ export function runHistoryReach(run: {
   return run.routine.inChat ? "all" : "recent";
 }
 
-export type HistoryPlan = {
+type HistoryPlan = {
   reach: HistoryReach;
   /** Messages read from the chat, before the routine's own owner messages and results. */
   loadLimit: number;
