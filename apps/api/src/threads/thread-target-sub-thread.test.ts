@@ -2,20 +2,16 @@ import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@rakazo/db", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/db")>()),
-  createRepos: () => ({
-    getBot: vi.fn(async () => ({ id: "bot-1", thread: { id: "main-1" } })),
-  }),
-}));
-
-const { resolveThreadTarget } = await import("./thread-target.js");
+import { resolveThreadTarget } from "./thread-target.js";
 
 const actor = { spaceId: "sp-1", userId: "u-1" } as Actor;
 
 function prismaWith(found: { id: string } | null) {
   const findFirst = vi.fn(async () => found);
-  return { prisma: { thread: { findFirst } } as unknown as PrismaClient, findFirst };
+  const bot = {
+    findFirst: vi.fn(async () => ({ id: "bot-1", spaceId: "sp-1", thread: { id: "main-1" } })),
+  };
+  return { prisma: { thread: { findFirst }, bot } as unknown as PrismaClient, findFirst };
 }
 
 describe("resolveThreadTarget with a sub-thread", () => {
