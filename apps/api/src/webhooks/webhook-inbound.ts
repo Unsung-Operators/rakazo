@@ -20,11 +20,14 @@ import type { Prisma, PrismaClient, SendUserMessageInput } from "@rakazo/db";
 import {
   accountDeactivated,
   ChatMovedError,
+  closeSubThreadForWork,
   isPrivateBot,
   openSubThreadForWork,
   SpaceDeletionInProgressError,
 } from "@rakazo/db";
 import type { Context } from "hono";
+import type { WebhookThreadDirective } from "./webhook-thread.js";
+import { assertDirectedThread, WebhookThreadError } from "./webhook-thread.js";
 
 export const WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
 export const WEBHOOK_SECRET_KIND = "webhook";
@@ -303,6 +306,7 @@ export async function webhookDeliveryResponse(
   } catch (error) {
     if (error instanceof SpaceDeletionInProgressError)
       return c.json({ error: "Space deletion in progress" }, 409);
+    if (error instanceof WebhookThreadError) return c.json({ error: error.message }, error.status);
     throw error;
   }
 }
@@ -350,6 +354,8 @@ export async function deliverWebhookEvent(
     claim?: SendUserMessageInput["claim"];
     /** The target is the owner's own chat, checked again as the delivery commits. */
     ownerChat?: boolean;
+    /** The sender's own choice of thread, which replaces every routine's mode for this delivery. */
+    thread?: WebhookThreadDirective | null;
   },
 ) {
   const owner = { botId: target.bot.id, spaceId: target.bot.spaceId, userId: target.bot.userId };
@@ -451,6 +457,44 @@ export async function deliverWebhookEvent(
     });
     return sendTo(opened.id, threadId, [routine], idempotencyKey);
   };
+  /**
+   * The thread the sender named: one message for every routine this delivery starts, into the
+   * sub-thread for its key (made if missing, found if closed) or the existing thread it names.
+   */
+  const sendDirected = async (
+    threadId: string,
+    routines: typeof input.routines,
+    directive: WebhookThreadDirective,
+  ) => {
+    if (!deps.prisma) throw new Error("A thread directive needs the database");
+    let runThreadId: string;
+    if (directive.id) {
+      await assertDirectedThread(deps.prisma, {
+        spaceId: owner.spaceId,
+        ownerThreadId: threadId,
+        threadId: directive.id,
+      });
+      runThreadId = directive.id;
+    } else {
+      runThreadId = (
+        await openSubThreadForWork(deps.prisma, {
+          spaceId: owner.spaceId,
+          userId: owner.userId,
+          parentThreadId: threadId,
+          key: directive.key,
+          title: directive.title ?? directive.key,
+        })
+      ).id;
+    }
+    const sent = await sendTo(runThreadId, threadId, routines, input.idempotencyKey);
+    // Closing hides the thread from the default list; a later event on it reopens it.
+    if (directive.close && runThreadId !== threadId)
+      await closeSubThreadForWork(deps.prisma, {
+        spaceId: owner.spaceId,
+        threadId: runThreadId,
+      });
+    return sent;
+  };
   const send = async (threadId: string, memberUserId?: string | null) => {
     const routines = input.routines.filter(
       (routine) =>
@@ -458,6 +502,7 @@ export async function deliverWebhookEvent(
         (routine.memberUserId === memberUserId && memberUserId === owner.userId),
     );
     if (input.routines.length && !routines.length) return null;
+    if (input.thread) return sendDirected(threadId, routines, input.thread);
     const own = routines.filter((routine) => routine.threadMode && routine.threadMode !== "main");
     const inChat = routines.filter((routine) => !own.includes(routine));
     // A delivery that starts no routine, or only chat ones, is the one message it always was.

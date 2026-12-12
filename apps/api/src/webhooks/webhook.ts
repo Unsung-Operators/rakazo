@@ -18,6 +18,11 @@ import {
   webhookRoutineEvent,
 } from "./webhook-inbound.js";
 import { hasValidWebhookSignature } from "./webhook-signature.js";
+import {
+  assertDirectedThread,
+  parseWebhookThreadDirective,
+  WebhookThreadError,
+} from "./webhook-thread.js";
 
 export {
   formatUntrustedDeliveryPayload,
@@ -124,6 +129,22 @@ export function mountWebhookHttpRoutes(app: Hono, deps: WebhookDeps) {
       return c.json({ ok: true, ignored: true });
     }
     const eventPrompt = formatWebhookPrompt(payload);
+    // Checked once a routine will run, and before anything is sent, so a bad id or key starts
+    // nothing, in the owner's chat least of all.
+    let thread: ReturnType<typeof parseWebhookThreadDirective>;
+    try {
+      thread = parseWebhookThreadDirective(payload, (name) => c.req.header(name));
+      if (thread?.id)
+        await assertDirectedThread(deps.prisma, {
+          spaceId: target.bot.spaceId,
+          ownerThreadId: target.threadId,
+          threadId: thread.id,
+        });
+    } catch (error) {
+      if (error instanceof WebhookThreadError)
+        return c.json({ error: error.message }, error.status);
+      throw error;
+    }
 
     // A payload id often names the resource, not the delivery, so only byte-identical retries collapse.
     // A signed delivery is deduplicated on the id its signature covers, never on a header a replay could change.
@@ -144,6 +165,7 @@ export function mountWebhookHttpRoutes(app: Hono, deps: WebhookDeps) {
         source: "webhook",
         idempotencyKey,
         ownerChat: true,
+        thread,
       }),
     );
   });

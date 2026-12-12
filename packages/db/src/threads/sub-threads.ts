@@ -272,3 +272,24 @@ export async function openSubThreadForWork(
     return { id: winner.id, created: false };
   }
 }
+
+/**
+ * Closes a sub-thread for work that has finished with it (a webhook's `rakazo_thread_close`). The
+ * thread stays readable by id and reopens when anything new arrives on it. A main chat is never
+ * closed. Returns whether this call closed it.
+ */
+export async function closeSubThreadForWork(
+  prisma: Pick<PrismaClient, "thread">,
+  input: { spaceId: string; threadId: string },
+): Promise<boolean> {
+  const { count } = await prisma.thread.updateMany({
+    where: {
+      id: input.threadId,
+      spaceId: input.spaceId,
+      parentThreadId: { not: null },
+      closedAt: null,
+    },
+    data: { closedAt: new Date() },
+  });
+  return count > 0;
+}
