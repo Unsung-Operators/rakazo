@@ -80,6 +80,7 @@ function inboxBot(): Bot {
     archivedAt: null,
     unread: false,
     parentBotId: null,
+    historyControls: null,
     memoryScope: null,
     threadId: "thread-demo",
     preview: "",

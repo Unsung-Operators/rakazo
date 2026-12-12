@@ -28,6 +28,7 @@ function bot(id = "bot-1"): Bot {
     description: "",
     instructions: "",
     parentBotId: null,
+    historyControls: null,
     memoryScope: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     voiceId: null,
