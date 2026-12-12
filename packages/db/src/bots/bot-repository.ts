@@ -49,6 +49,7 @@ import {
 import { readStateFor, snoozedUntilFor, unreadFor } from "../threads/thread-reads.js";
 import { chooseBotAvatar } from "./bot-avatar-choice.js";
 import { botThreadPreviews } from "./bot-previews.js";
+import { readHistoryControls } from "./history-controls.js";
 import {
   assertCanChangeLockedBot,
   conversationModeOf,
@@ -122,6 +123,7 @@ function mapBot(
     dailyCheckIns?: boolean;
     fleetManagement?: boolean;
     replyMode?: string;
+    historyControls?: unknown;
     disabledBuiltinTools?: string[];
     webhookSecretId?: string | null;
     spawnKey?: string | null;
@@ -173,6 +175,7 @@ function mapBot(
     dailyCheckIns: bot.dailyCheckIns ?? true,
     fleetManagement: bot.fleetManagement ?? true,
     replyMode: bot.replyMode === "messages" ? "messages" : "chat",
+    historyControls: readHistoryControls(bot.historyControls, { table: "bots", id: bot.id }),
     // Stored lists may name a tool that no longer exists; settings resend what they read.
     disabledBuiltinTools: [...disabledBuiltinToolSet(bot.disabledBuiltinTools)],
     webhookConfigured: Boolean(bot.webhookSecretId),

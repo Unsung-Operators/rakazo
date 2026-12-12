@@ -68,7 +68,7 @@ export async function runModelTurn(
       .then(() =>
         deps.prisma.run.updateMany({
           where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
-          data: { promptVersion: promptVersion() },
+          data: { promptVersion: promptVersion(turn.records.historyPlan.controls) },
         }),
       )
       .catch((error: unknown) => getLogger().warn("run.prompt_version_failed", { error }));
@@ -211,6 +211,14 @@ function modelTurnRequest(
     contextStrategy: deps.contextStrategy,
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
+    ...(turn.records.historyPlan.controls
+      ? {
+          historyRecentExchanges: turn.records.historyPlan.recentExchanges,
+          ...(turn.records.historyPlan.earlierTokens !== undefined
+            ? { historyEarlierTokens: turn.records.historyPlan.earlierTokens }
+            : {}),
+        }
+      : {}),
     instructions: userTurnInstructions({
       botInstructions: [
         runIdentityInstruction(bot, run.trigger),

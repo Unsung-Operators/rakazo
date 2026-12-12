@@ -29,6 +29,7 @@ import {
 import type { Actor, RoutineWatch } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  normalizeHistoryControls,
   ROUTINE_TRIGGER_REQUIRED,
   RoutineEventFiltersSchema,
   routineEventFiltersIssue,
@@ -568,6 +569,12 @@ export function routinesRoutes(ctx: RouterContext) {
               ...(input.active !== undefined ? { resumeOnRestore: false } : {}),
               notify: input.notify,
               inChat,
+              ...(input.historyControls !== undefined
+                ? {
+                    historyControls:
+                      normalizeHistoryControls(input.historyControls) ?? Prisma.DbNull,
+                  }
+                : {}),
               rememberItems: input.rememberItems,
               // Changing the prompt without this clears it (see the routines table's trigger).
               ...(computerPromptHash === undefined ? {} : { computerPromptHash }),

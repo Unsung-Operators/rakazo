@@ -1,7 +1,13 @@
 import type { ConnectorProvider, JobPublisher, SecretStore } from "@rakazo/adapter-kit";
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
-import type { ChatPreferencesPatch, RoutineWatch } from "@rakazo/contracts";
-import { ROUTINE_NAME_MAX_LENGTH, RoutineWatchSchema, TimeZoneSchema } from "@rakazo/contracts";
+import type { ChatPreferencesPatch, HistoryControls, RoutineWatch } from "@rakazo/contracts";
+import {
+  HistoryControlsSchema,
+  normalizeHistoryControls,
+  ROUTINE_NAME_MAX_LENGTH,
+  RoutineWatchSchema,
+  TimeZoneSchema,
+} from "@rakazo/contracts";
 import {
   cronFromPreset,
   isOneShotRoutineCron,
@@ -654,6 +660,8 @@ export async function createScheduleFromTool(
     name: string;
     prompt: string;
     inChat?: boolean;
+    /** The tool's `historyControls`, checked here. */
+    historyControls?: unknown;
     timezone?: string;
     schedule: Record<string, unknown>;
     /** The tool's `on`: events that start the routine besides its timing, or instead of it. */
@@ -668,6 +676,8 @@ export async function createScheduleFromTool(
   const prompt = input.prompt.trim();
   if (!name) return { error: "name is required." };
   if (!prompt) return { error: "prompt is required." };
+  const controls = parseHistoryControlsArg(input.historyControls);
+  if ("error" in controls) return controls;
 
   const conflict = await activeRoutineConflict(deps.prisma, {
     spaceId: input.spaceId,
@@ -694,7 +704,13 @@ export async function createScheduleFromTool(
   if ("error" in resolvedEvents) return { error: resolvedEvents.error };
   const { events } = resolvedEvents;
   if (input.schedule.watch !== undefined) {
-    return createWatchFromTool(deps, { ...input, name, prompt, events });
+    return createWatchFromTool(deps, {
+      ...input,
+      name,
+      prompt,
+      events,
+      historyControls: controls.value,
+    });
   }
   // Only events start it: no timing, so nothing to wake.
   const eventsOnly = hasRoutineEvents(events) && !hasScheduleTiming(input.schedule);
@@ -755,6 +771,7 @@ export async function createScheduleFromTool(
         timezone,
         notify: true,
         inChat: input.inChat ?? false,
+        ...historyControlsData(controls.value),
         active: true,
         ...events,
         nextRunAt: eventsOnly ? null : resolved.nextRunAt,
@@ -817,12 +834,41 @@ export async function createScheduleFromTool(
   };
 }
 
+/** A tool's history controls, checked as the routines API checks them; null clears them. */
+function parseHistoryControlsArg(
+  value: unknown,
+): { value: HistoryControls | null } | { error: string } {
+  if (value === undefined || value === null) return { value: null };
+  const parsed = HistoryControlsSchema.safeParse(value);
+  if (!parsed.success) {
+    const [issue] = parsed.error.issues;
+    return {
+      error: `historyControls.${issue?.path.join(".") ?? ""}: ${issue?.message ?? "invalid"}`,
+    };
+  }
+  return { value: normalizeHistoryControls(parsed.data) };
+}
+
+function storedHistoryControls(value: unknown): HistoryControls | null {
+  const parsed = HistoryControlsSchema.safeParse(value);
+  return parsed.success ? normalizeHistoryControls(parsed.data) : null;
+}
+
+/** The row field for controls a routine is made with; none is left unset. */
+function historyControlsData(controls: unknown) {
+  const value = parseHistoryControlsArg(controls);
+  return "value" in value && value.value ? { historyControls: value.value } : {};
+}
+
 /** `schedule_create` tool arguments as createScheduleFromTool takes them. */
 export function scheduleCreateFields(args: Record<string, unknown>) {
   return {
     name: String(args.name ?? ""),
     prompt: String(args.prompt ?? ""),
     inChat: args.inChat === true,
+    historyControls: isScheduleValueProvided(args.historyControls)
+      ? args.historyControls
+      : undefined,
     timezone: args.timezone ? String(args.timezone) : undefined,
     schedule: compactScheduleInput({ ...scheduleTimingArgs(args), watch: args.watch }),
     on: isScheduleValueProvided(args.on) ? args.on : undefined,
@@ -955,6 +1001,7 @@ async function createWatchFromTool(
         timezone,
         notify: true,
         active: true,
+        ...historyControlsData(input.historyControls),
         watch: parsed.data as Prisma.InputJsonValue,
         ...input.events,
         eventFilters: {
@@ -1126,6 +1173,8 @@ export async function updateScheduleFromTool(
     /** Changes to the stored prompt, in place of a whole new one. */
     promptEdits?: unknown;
     inChat?: boolean;
+    /** Replaces the routine's history controls; null makes it follow its bot's. */
+    historyControls?: unknown;
     active?: boolean;
     timezone?: string;
     schedule: Record<string, unknown>;
@@ -1193,6 +1242,7 @@ export async function updateScheduleFromTool(
       input.prompt !== undefined ||
       editsPrompt ||
       input.inChat !== undefined ||
+      input.historyControls !== undefined ||
       input.timezone !== undefined ||
       input.on !== undefined ||
       input.endAt !== undefined ||
@@ -1235,6 +1285,17 @@ export async function updateScheduleFromTool(
   const retime =
     hasTiming || isScheduleValueProvided(input.schedule.startAt) || timezone !== existing.timezone;
   const inChat = input.inChat === existing.inChat ? undefined : input.inChat;
+  const controls =
+    input.historyControls === undefined
+      ? undefined
+      : parseHistoryControlsArg(input.historyControls);
+  if (controls && "error" in controls) return controls;
+  const historyControls =
+    controls === undefined ||
+    stableStringify(controls.value) ===
+      stableStringify(storedHistoryControls(existing.historyControls))
+      ? undefined
+      : controls;
   const existingWatch = parseRoutineWatch(existing.watch);
   let watch = existingWatch;
   if (input.everyMinutes !== undefined) {
@@ -1254,6 +1315,7 @@ export async function updateScheduleFromTool(
     name === undefined &&
     prompt === undefined &&
     inChat === undefined &&
+    historyControls === undefined &&
     input.active === undefined &&
     input.on === undefined &&
     input.endAt === undefined
@@ -1373,6 +1435,7 @@ export async function updateScheduleFromTool(
         name: existing.name,
         prompt: existing.prompt,
         inChat: existing.inChat,
+        historyControls: storedHistoryControls(existing.historyControls),
         active: existing.active,
         ...describeRoutineTiming(existing),
         everyMinutes: existingWatch?.everyMinutes,
@@ -1382,6 +1445,9 @@ export async function updateScheduleFromTool(
         name: name ?? existing.name,
         prompt: prompt ?? existing.prompt,
         inChat: inChat ?? existing.inChat,
+        historyControls: historyControls
+          ? historyControls.value
+          : storedHistoryControls(existing.historyControls),
         active,
         ...timing,
         everyMinutes: watch?.everyMinutes,
@@ -1450,6 +1516,7 @@ export async function updateScheduleFromTool(
       ...(name === undefined ? {} : { name }),
       ...(prompt === undefined ? {} : { prompt }),
       ...(inChat === undefined ? {} : { inChat }),
+      ...(historyControls ? { historyControls: historyControls.value ?? Prisma.DbNull } : {}),
       ...(timingChanged ? { crons, timezone, active, nextRunAt } : {}),
       ...(watchChanged && watch ? { watch: watch as Prisma.InputJsonValue } : {}),
       ...(edit.eventChanged ? { watchState: Prisma.DbNull } : {}),
@@ -1487,6 +1554,7 @@ export async function updateScheduleFromTool(
     ...(name === undefined ? {} : { name }),
     ...(prompt === undefined ? {} : { prompt }),
     ...(inChat === undefined ? {} : { inChat }),
+    ...(historyControls ? { historyControls: historyControls.value } : {}),
     ...(timingChanged ? { crons, timezone, active, nextRunAt } : {}),
     ...(watchChanged ? { watch } : {}),
     ...(eventsChanged ? events : {}),

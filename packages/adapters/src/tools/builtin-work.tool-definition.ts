@@ -10,6 +10,7 @@ import {
   SCRATCHPAD_NOTES_MAX_LENGTH,
   SCRATCHPAD_TITLE_MAX_LENGTH,
 } from "../tasks/scratchpad-tools.js";
+import { historyControlsSpec } from "./history-controls.tool-definition.js";
 import { SCHEDULE_TIMING_FIELDS } from "./schedule-tools.js";
 
 const scheduleCreateProperties = {
@@ -24,6 +25,7 @@ const scheduleCreateProperties = {
     type: "boolean",
     description: "Run as a turn in this chat.",
   },
+  historyControls: historyControlsSpec("History controls; fields as in update_bot."),
 };
 
 const scheduleTimingNames = [...SCHEDULE_TIMING_FIELDS, "watch"] as const;

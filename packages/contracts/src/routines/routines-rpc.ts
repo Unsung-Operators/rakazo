@@ -1,6 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { TimeZoneSchema } from "../account/preferences.js";
+import { HistoryControlsSchema } from "../bots/history-controls.js";
 import { Id, IsoDate, ThinkingLevelSchema } from "../ids.js";
 import { botId } from "../rpc/inputs.js";
 import {
@@ -55,6 +56,8 @@ export const routinesRpc = {
             active: z.boolean().optional(),
             notify: z.boolean().optional(),
             inChat: z.boolean().optional(),
+            /** Null makes the routine follow its bot's controls again. */
+            historyControls: HistoryControlsSchema.nullable().optional(),
             rememberItems: z.boolean().optional(),
             /**
              * Only the owner of the routine and its bot, with a computer paired, may send it. Turning

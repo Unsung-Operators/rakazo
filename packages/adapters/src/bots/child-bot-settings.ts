@@ -1,6 +1,6 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { VoiceInfo } from "@rakazo/contracts";
-import { ComputerModeSchema } from "@rakazo/contracts";
+import { ComputerModeSchema, normalizeHistoryControls } from "@rakazo/contracts";
 import { ClientError, redactSecrets } from "@rakazo/core";
 import type { ThreadEvents } from "@rakazo/db";
 import { commitBotUpdate, createRepos } from "@rakazo/db";
@@ -8,6 +8,7 @@ import type { FleetCardSummary } from "../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../approvals/approval-ask.js";
 import type { BotComputerSwitchDeps } from "../computers/bot-computer-switch.js";
 import { switchBotComputer } from "../computers/bot-computer-switch.js";
+import { stableStringify } from "../routines/routine-watch-reading.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import type { FleetDeps, FleetPrepareDeps, FleetRun } from "../tools/fleet-tools.js";
 import {
@@ -20,6 +21,7 @@ import {
   spaceImageLoader,
   unmanagedBotRefusal,
 } from "../tools/fleet-tools.js";
+import { describeHistoryControls } from "../tools/history-controls.tool-definition.js";
 import { resolveUpdateBotAvatar } from "./bot-avatar.js";
 import { prepareOwnBotSettings } from "./own-bot-settings.js";
 import type { ChildBotSettings, UpdateBotPatch } from "./update-bot-patch.js";
@@ -120,6 +122,7 @@ export async function prepareChildBotUpdate(
       teamChatAmbientEnabled: true,
       teamChatRules: true,
       memoryScope: true,
+      historyControls: true,
       autoSpeak: true,
       voiceId: true,
     },
@@ -144,7 +147,11 @@ export async function prepareChildBotUpdate(
   // A setting the bot already has is no change, so a call repeating one stays a profile edit.
   const settings: ChildBotSettings = Object.fromEntries(
     Object.entries({ ...work.patch, ...voice.data }).filter(
-      ([key, value]) => current[key as keyof typeof current] !== value,
+      ([key, value]) =>
+        stableStringify(current[key as keyof typeof current] ?? null) !==
+        stableStringify(
+          key === "historyControls" ? normalizeHistoryControls(value) : (value ?? null),
+        ),
     ),
   );
   if (computer?.success) {
@@ -178,6 +185,8 @@ export async function prepareChildBotUpdate(
         ? "Team chat: reads every message"
         : "Team chat: only when mentioned",
     );
+  if (settings.historyControls !== undefined)
+    lines.push(`Chat history: ${describeHistoryControls(settings.historyControls)}`);
   if (settings.memoryScope)
     lines.push(settings.memoryScope === "shared" ? "Memory: shared" : "Memory: its own");
   if (settings.disableTools) lines.push(`Turn off: ${settings.disableTools.join(", ")}`);

@@ -514,7 +514,7 @@ export function createRuntimeContextPolicy(
     const historical = messages.slice(0, currentIndex);
     const historicalContent = historical.filter((message) => message.role !== "system");
     const shortHistoryAllowance = Math.min(
-      SHORT_HISTORY_MAX_TOKENS,
+      request.historyEarlierTokens ?? SHORT_HISTORY_MAX_TOKENS,
       Math.max(0, Math.floor((contextWindow - reserve - fixed) / 4)),
     );
     // Short originals can cost less than another lookup. Retain them when their
@@ -684,7 +684,7 @@ export function createRuntimeContextPolicy(
       recentExchanges:
         recentRoutineHistory || retainShortHistory || standaloneHistoryFallback
           ? messages.length
-          : 8 + laterUserMessages,
+          : (request.historyRecentExchanges ?? 8) + laterUserMessages,
       notAnExchange: (message: ContextMessage) =>
         message === restoredNavigation ||
         text(message as Message).startsWith(`${RECALLED_MEMORY_LEAD} `),

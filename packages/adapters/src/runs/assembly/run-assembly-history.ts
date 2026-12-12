@@ -47,8 +47,15 @@ function clipRoutineReplay(text: string): string {
 
 export async function readThreadHistory(hold: RunHold, parts: { records: RunRecords }) {
   const { deps, run } = hold;
-  const { bot, historyReach, messages, nonOwnerChatRun, replaysToolHistory, thread } =
-    parts.records;
+  const {
+    bot,
+    historyReach,
+    historySummaryOff,
+    messages,
+    nonOwnerChatRun,
+    replaysToolHistory,
+    thread,
+  } = parts.records;
   // Compaction can advance while the routine's history and thread records are loading.
   const cursor =
     run.trigger === "routine" && messages.length > 0
@@ -148,6 +155,8 @@ export async function readThreadHistory(hold: RunHold, parts: { records: RunReco
     summary: threadContext.summary,
     historyCompactedUpToSeq: threadContext.historyCompactedUpToSeq,
   });
+  // Without the summary the messages after it still replay, as they would with it.
+  if (historySummaryOff) compactedHistory.summary = null;
   if (boundedReplay) {
     const earlierIds = new Set(
       readable.filter((message) => message.earlierRoutineResult).map((message) => message.id),
