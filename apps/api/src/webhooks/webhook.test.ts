@@ -1814,6 +1814,17 @@ describe("webhook thread routing", () => {
     });
   });
 
+  it("closes only after the delivery's own message and run are created", async () => {
+    // The send reopens a closed thread, so a close issued before it would be undone by the very
+    // delivery that asked for it. The close must follow the send.
+    const deps = createDeps({ routines: [routine], threads: { existing: ["sub-9"] } });
+    await post(deps, { rakazo_thread_id: "sub-9", rakazo_thread_close: true });
+    const prisma = deps.prisma as unknown as { thread: { updateMany: ReturnType<typeof vi.fn> } };
+    const sent = deps.sendUserMessage.mock.invocationCallOrder[0] ?? Infinity;
+    const closed = prisma.thread.updateMany.mock.invocationCallOrder[0] ?? 0;
+    expect(closed).toBeGreaterThan(sent);
+  });
+
   it("answers a foreign id with 404 and starts nothing", async () => {
     const deps = createDeps({ routines: [routine], threads: { existing: [] } });
     const res = await post(deps, { rakazo_thread_id: "someone-elses" });
