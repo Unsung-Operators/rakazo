@@ -10209,6 +10209,10 @@ msgstr "새 스페이스"
 msgid "New task"
 msgstr "새 작업"
 
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "New thread"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
 msgstr "새 변수"

@@ -11,7 +11,7 @@ import {
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -30,6 +30,8 @@ export type SubThreadsModel = {
   openId?: string | undefined;
   /** Switches back to the main chat. */
   openMain: () => void;
+  /** Starts an empty thread, tied to no message, and opens it. */
+  newThread: () => void;
   /** Remembers a main-chat message's text so the thread it started can quote it. */
   rememberQuote?: (messageId: string, text: string) => void;
   /** The thread shown in place of the main chat, with the actions its bar offers. */
@@ -76,8 +78,12 @@ export function SubThreadsProvider({
   });
   const { data } = useQuery(read);
   const setOpenId = (id: string | undefined) => onOpenChange?.(id);
-  const create = useSave<string, { threadId: string }>({
-    save: (parentMessageId, rpc) => rpc.subThreads.create({ botId: botId ?? "", parentMessageId }),
+  const create = useSave<string | undefined, { threadId: string }>({
+    save: (parentMessageId, rpc) =>
+      rpc.subThreads.create({
+        botId: botId ?? "",
+        ...(parentMessageId ? { parentMessageId } : {}),
+      }),
     stale: [read.queryKey],
     onSaved: (created) => setOpenId(created.threadId),
     onFailed: (error) => toast.error(errorText(error, t`Could not start a thread`)),
@@ -108,6 +114,7 @@ export function SubThreadsProvider({
       open: setOpenId,
       openId,
       openMain: () => setOpenId(undefined),
+      newThread: () => createRun.current(undefined),
       rememberQuote: (messageId, text) => quotes.current.set(messageId, text),
       replyInThread: (message) => {
         const text = copyableMessageText(message);
@@ -151,12 +158,26 @@ export function SubThreadBarSlot() {
   );
 }
 
+/**
+ * The thread shown in place of the main chat sits below the floating header, so the bar is
+ * not covered; the transcript under the bar then needs only a small gap of its own.
+ */
+export function SubThreadBody({ children }: { children: ReactNode }) {
+  const opened = useSubThreads()?.opened;
+  if (!opened) return <>{children}</>;
+  return (
+    <div className="contents" style={{ "--chat-top-clearance": "0.75rem" } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
 /** Header menu: the bot's threads, and the way back to a closed one. */
 export function SubThreadsMenu() {
   const { t } = useLingui();
   const model = useSubThreads();
   const [menuOpen, setMenuOpen] = useState(false);
-  if (!model || (model.threads.length === 0 && !model.openId)) return null;
+  if (!model) return null;
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger
@@ -173,6 +194,10 @@ export function SubThreadsMenu() {
             model.open(threadId);
           }}
           activeId={model.openId}
+          onNew={() => {
+            setMenuOpen(false);
+            model.newThread();
+          }}
           onMain={() => {
             setMenuOpen(false);
             model.openMain();

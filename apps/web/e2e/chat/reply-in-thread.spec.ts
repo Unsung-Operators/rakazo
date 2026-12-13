@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import {
   activeBotId,
@@ -24,6 +25,10 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await page.getByRole("button", { name: "Send", exact: true }).click();
   const parentRow = transcript.locator("[data-message-id]").filter({ hasText: parentText }).first();
   await expect(parentRow).toBeVisible({ timeout: 20_000 });
+  // Let the main chat's own answer land first, so the later count is stable.
+  await expect(transcript.getByTestId("message-bot-bubble")).not.toHaveCount(0, {
+    timeout: 45_000,
+  });
   const mainBotBubbles = await transcript.getByTestId("message-bot-bubble").count();
 
   await parentRow.hover();
@@ -60,7 +65,9 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   // The marker opens the thread in place again.
   await parentRow.getByTestId("sub-thread-marker").click();
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
-  await expect(transcript.getByText(inThread)).toBeVisible();
+  await expect(
+    transcript.getByTestId("message-user-bubble").filter({ hasText: inThread }),
+  ).toBeVisible();
 
   // The open thread's title is visible (an unnamed thread shows the start of its first
   // message), and the selector lists the main chat, marks the open thread, and switches back.
@@ -74,14 +81,52 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await expect(parentRow.getByTestId("sub-thread-marker")).toBeVisible();
   await expect(transcript.getByText(inThread)).toHaveCount(0);
 
-  const threads = await rpc<{ threadId: string }[]>(page, "subThreads/list", {
-    botId,
-    state: "all",
+  // "New thread" starts an empty thread tied to no message and opens it. At a phone width the
+  // bar sits below the floating header, so its buttons are not covered.
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "Threads" }).click();
+  await page.getByTestId("sub-thread-new").click();
+  await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
+  await expect(page.getByTestId("sub-thread-quote")).toHaveCount(0);
+  const header = await page.getByTestId("chat-header").boundingBox();
+  const back = await page.getByTestId("sub-thread-back").boundingBox();
+  expect(back?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);
+  await captureScreenshot(page, testInfo, "new-thread-mobile");
+  await page.screenshot({
+    path: path.resolve(
+      import.meta.dirname,
+      "../../test-results/e2e-screenshots/new-thread-mobile.png",
+    ),
   });
-  expect(threads).toHaveLength(1);
+
+  // The same open thread at desktop width: the bar still sits below the header.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
+  const desktopHeader = await page.getByTestId("chat-header").boundingBox();
+  const desktopBack = await page.getByTestId("sub-thread-back").boundingBox();
+  expect(desktopBack?.y ?? 0).toBeGreaterThanOrEqual(
+    (desktopHeader?.y ?? 0) + (desktopHeader?.height ?? 0) - 1,
+  );
+  await captureScreenshot(page, testInfo, "new-thread-desktop");
+  await page.screenshot({
+    path: path.resolve(
+      import.meta.dirname,
+      "../../test-results/e2e-screenshots/new-thread-desktop.png",
+    ),
+  });
+  await page.getByTestId("sub-thread-back").click();
+  await expect(page.getByTestId("sub-thread-bar")).toHaveCount(0);
+
+  const threads = await rpc<{ threadId: string; parentMessageId: string | null }[]>(
+    page,
+    "subThreads/list",
+    { botId, state: "all" },
+  );
+  expect(threads).toHaveLength(2);
+  expect(threads.filter((thread) => thread.parentMessageId === null)).toHaveLength(1);
   const read = await rpc<ThreadRead>(page, "threads/get", {
     botId,
-    subThreadId: threads[0]?.threadId,
+    subThreadId: threads.find((thread) => thread.parentMessageId)?.threadId,
   });
   expect(read.messages.some((message) => message.role === "bot")).toBe(true);
 });

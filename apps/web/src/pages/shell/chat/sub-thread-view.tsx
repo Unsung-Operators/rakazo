@@ -75,7 +75,7 @@ export function SubThreadBar({
   return (
     <div
       data-testid="sub-thread-bar"
-      className={`flex flex-col gap-2 border-b border-border pb-2 ${TRANSCRIPT_CONTENT_PADDING}`}
+      className={`relative z-[6] flex flex-col gap-2 border-b border-border pt-(--chat-top-clearance) pb-2 ${TRANSCRIPT_CONTENT_PADDING}`}
     >
       <div className="flex items-center gap-2">
         <Button variant="outline" data-testid="sub-thread-back" onClick={onBack}>
