@@ -3651,7 +3651,7 @@ msgstr "Zamknij tabelę"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Close thread"
-msgstr ""
+msgstr "Zamknij wątek"
 
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
@@ -3664,12 +3664,12 @@ msgstr "Zamknij ustawienia głosu"
 
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Closed"
-msgstr ""
+msgstr "Zamknięte"
 
 #. placeholder {0}: closed.length
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Closed ({0})"
-msgstr ""
+msgstr "Zamknięte ({0})"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5144,11 +5144,11 @@ msgstr "Nie udało się wczytać tej strony."
 
 #: apps/mobile/app/sub-threads/thread.tsx
 msgid "Could not load thread"
-msgstr ""
+msgstr "Nie można wczytać wątku"
 
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Could not load threads"
-msgstr ""
+msgstr "Nie można wczytać wątków"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -5380,7 +5380,7 @@ msgstr "Nie udało się usunąć serwera"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
-msgstr ""
+msgstr "Nie można zmienić nazwy"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -5725,7 +5725,7 @@ msgstr "Nie udało się tego odczytać na głos."
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not start a thread"
-msgstr ""
+msgstr "Nie można rozpocząć wątku"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/use-connection-actions.ts
@@ -5906,7 +5906,7 @@ msgstr "Nie udało się zaktualizować domyślnego zakresu pamięci"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
-msgstr ""
+msgstr "Nie można zaktualizować wątku"
 
 #: apps/mobile/app/(settings)/wallet.tsx
 msgid "Could not update wallet"
@@ -9611,7 +9611,7 @@ msgstr "Wiadomość od innego agenta"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
-msgstr ""
+msgstr "Wiadomość w tym wątku"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -10547,11 +10547,11 @@ msgstr "Brak zadań."
 
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "No threads yet"
-msgstr ""
+msgstr "Brak wątków"
 
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "No threads yet. Use \"Reply in thread\" on a message to start one."
-msgstr ""
+msgstr "Brak wątków. Użyj „Odpowiedz w wątku” przy wiadomości, aby go rozpocząć."
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
@@ -11087,7 +11087,7 @@ msgstr "Otwórz link konfiguracyjny ze swojego serwera."
 
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Open thread"
-msgstr ""
+msgstr "Otwórz wątek"
 
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -12621,7 +12621,7 @@ msgstr "Otwórz ponownie"
 
 #: apps/mobile/app/sub-threads/thread.tsx
 msgid "Reopen thread"
-msgstr ""
+msgstr "Otwórz wątek ponownie"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -12694,7 +12694,7 @@ msgstr "Odpowiadaj krótkimi wiadomościami"
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Reply in thread"
-msgstr ""
+msgstr "Odpowiedz w wątku"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -15660,23 +15660,23 @@ msgstr "Wątek"
 
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"
-msgstr ""
+msgstr "Wątek rozpoczęty"
 
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Thread title"
-msgstr ""
+msgstr "Tytuł wątku"
 
 #. placeholder {0}: thread.messageCount
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread: {0} messages"
-msgstr ""
+msgstr "Wątek: wiadomości: {0}"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Threads"
-msgstr ""
+msgstr "Wątki"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -16155,7 +16155,7 @@ msgstr "Spotkanie bez tytułu"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Untitled thread"
-msgstr ""
+msgstr "Wątek bez tytułu"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"
