@@ -9224,6 +9224,8 @@ msgstr "Поштові папки"
 msgid "Mailbox"
 msgstr "Поштова скринька"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Main chat"
 msgstr ""
@@ -15663,6 +15665,7 @@ msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Threads"
 msgstr ""
@@ -16142,6 +16145,7 @@ msgstr "Зустріч без назви"
 #: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Untitled thread"
 msgstr ""
 

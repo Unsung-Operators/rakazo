@@ -729,6 +729,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         <SubThreadBar
           botId={botId}
           subThreadId={subThreadId}
+          name={typeof name === "string" ? name : undefined}
           top={headerHeight}
           onHeight={setBarHeight}
         />

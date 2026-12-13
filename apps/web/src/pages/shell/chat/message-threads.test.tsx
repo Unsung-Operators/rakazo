@@ -83,6 +83,7 @@ it("marks the message that started a thread and opens it on click", async () => 
     startedBy: new Map([["m1", started]]),
     replyInThread: vi.fn(),
     open,
+    openMain: vi.fn(),
     rememberQuote,
   };
   await act(async () =>
@@ -112,6 +113,7 @@ it("shows a bar only while a thread is open in place of the main chat", async ()
     startedBy: new Map(),
     replyInThread: vi.fn(),
     open: vi.fn(),
+    openMain: vi.fn(),
   };
   await act(async () =>
     root.render(
@@ -168,4 +170,67 @@ it("offers the way back, a rename and close or reopen above an open thread", asy
   const buttons = [...container.querySelectorAll<HTMLButtonElement>("button")];
   await act(async () => buttons.find((button) => button.textContent === "Close thread")?.click());
   expect(onToggleClosed).toHaveBeenCalledTimes(1);
+});
+
+it("shows an unnamed thread by the start of its first message", async () => {
+  await act(async () =>
+    root.render(
+      <SubThreadBar
+        thread={thread("t1")}
+        quote={"Where is the invoice?\nsecond line"}
+        pending={false}
+        onBack={vi.fn()}
+        onRename={vi.fn()}
+        onToggleClosed={vi.fn()}
+      />,
+    ),
+  );
+  const title = container.querySelector<HTMLInputElement>('[data-testid="sub-thread-title"]');
+  expect(title?.value).toBe("Where is the invoice?");
+  await act(async () =>
+    root.render(
+      <SubThreadBar
+        thread={thread("t1")}
+        pending={false}
+        onBack={vi.fn()}
+        onRename={vi.fn()}
+        onToggleClosed={vi.fn()}
+      />,
+    ),
+  );
+  expect(container.querySelector<HTMLInputElement>('[data-testid="sub-thread-title"]')?.value).toBe(
+    "Untitled thread",
+  );
+});
+
+it("lists the main chat first, marks the active entry and switches back", async () => {
+  const onMain = vi.fn();
+  const onOpen = vi.fn();
+  const threads = [thread("a", { title: "Login bug" })];
+  const render = (activeId?: string) =>
+    root.render(
+      <SubThreadListView threads={threads} onOpen={onOpen} onMain={onMain} activeId={activeId} />,
+    );
+  await act(async () => render("a"));
+  const main = container.querySelector<HTMLElement>('[data-testid="sub-thread-main-row"]');
+  const row = container.querySelector<HTMLElement>('[data-testid="sub-thread-row"]');
+  expect(container.querySelector("button")).toBe(main);
+  expect(main?.getAttribute("aria-current")).toBeNull();
+  expect(row?.getAttribute("aria-current")).toBe("true");
+  await act(async () => main?.click());
+  expect(onMain).toHaveBeenCalledTimes(1);
+  await act(async () => render(undefined));
+  expect(
+    container.querySelector('[data-testid="sub-thread-main-row"]')?.getAttribute("aria-current"),
+  ).toBe("true");
+  expect(
+    container.querySelector('[data-testid="sub-thread-row"]')?.getAttribute("aria-current"),
+  ).toBeNull();
+});
+
+it("offers the main chat even when the bot has no other thread", async () => {
+  await act(async () =>
+    root.render(<SubThreadListView threads={[]} onOpen={vi.fn()} onMain={vi.fn()} />),
+  );
+  expect(container.querySelector('[data-testid="sub-thread-main-row"]')).not.toBeNull();
 });

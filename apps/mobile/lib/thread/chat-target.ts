@@ -29,3 +29,15 @@ export function chatCapabilities({ subThreadId }: ChatTarget) {
     showMainChatBar: inThread,
   };
 }
+
+/**
+ * Route params of the chat screen for a bot's main chat (no `subThreadId`) or one of its
+ * threads. The thread selector and the "← Main chat" bar switch between them with these.
+ */
+export function chatScreenParams(botId: string, name?: string, subThreadId?: string) {
+  return {
+    botId,
+    ...(name ? { name } : {}),
+    ...(subThreadId ? { subThreadId } : {}),
+  };
+}

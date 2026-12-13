@@ -4,7 +4,15 @@ import { splitSubThreads, subThreadName } from "@rakazo/core";
 import { Disclosure } from "@rakazo/ui-web";
 import { MessagesSquare } from "lucide-react";
 
-function Row({ thread, onOpen }: { thread: SubThreadView; onOpen: (threadId: string) => void }) {
+function Row({
+  thread,
+  onOpen,
+  active,
+}: {
+  thread: SubThreadView;
+  onOpen: (threadId: string) => void;
+  active: boolean;
+}) {
   const { t } = useLingui();
   const name = subThreadName(thread) ?? t`Untitled thread`;
   return (
@@ -12,8 +20,9 @@ function Row({ thread, onOpen }: { thread: SubThreadView; onOpen: (threadId: str
       <button
         type="button"
         data-testid="sub-thread-row"
+        aria-current={active ? "true" : undefined}
         onClick={() => onOpen(thread.threadId)}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-start text-body hover:bg-muted"
+        className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-start text-body hover:bg-muted ${active ? "bg-muted font-medium" : ""}`}
       >
         <span className="truncate" dir="auto">
           {name}
@@ -28,12 +37,19 @@ function Row({ thread, onOpen }: { thread: SubThreadView; onOpen: (threadId: str
 export function SubThreadListView({
   threads,
   onOpen,
+  activeId,
+  onMain,
 }: {
   threads: readonly SubThreadView[];
   onOpen: (threadId: string) => void;
+  /** The thread shown now; none means the main chat is. */
+  activeId?: string | undefined;
+  /** Switches back to the main chat. When given, the list starts with a "Main chat" entry. */
+  onMain?: () => void;
 }) {
   const { open, closed } = splitSubThreads(threads);
-  if (open.length === 0 && closed.length === 0) {
+  const empty = open.length === 0 && closed.length === 0;
+  if (empty && !onMain) {
     return (
       <div className="flex flex-col items-center gap-2 p-6 text-center text-muted-foreground">
         <MessagesSquare size={20} aria-hidden />
@@ -45,10 +61,26 @@ export function SubThreadListView({
   }
   return (
     <div className="flex flex-col gap-2">
+      {onMain ? (
+        <button
+          type="button"
+          data-testid="sub-thread-main-row"
+          aria-current={activeId ? undefined : "true"}
+          onClick={onMain}
+          className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start text-body hover:bg-muted ${activeId ? "" : "bg-muted font-medium"}`}
+        >
+          <Trans>Main chat</Trans>
+        </button>
+      ) : null}{" "}
       {open.length > 0 ? (
         <ul>
           {open.map((thread) => (
-            <Row key={thread.threadId} thread={thread} onOpen={onOpen} />
+            <Row
+              key={thread.threadId}
+              thread={thread}
+              onOpen={onOpen}
+              active={thread.threadId === activeId}
+            />
           ))}
         </ul>
       ) : null}
@@ -60,7 +92,12 @@ export function SubThreadListView({
         >
           <ul>
             {closed.map((thread) => (
-              <Row key={thread.threadId} thread={thread} onOpen={onOpen} />
+              <Row
+                key={thread.threadId}
+                thread={thread}
+                onOpen={onOpen}
+                active={thread.threadId === activeId}
+              />
             ))}
           </ul>
         </Disclosure>

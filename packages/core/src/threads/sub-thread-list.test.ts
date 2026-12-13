@@ -1,6 +1,11 @@
 import type { SubThreadView } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { splitSubThreads, subThreadName, threadsByParentMessage } from "./sub-thread-list.js";
+import {
+  splitSubThreads,
+  subThreadLabel,
+  subThreadName,
+  threadsByParentMessage,
+} from "./sub-thread-list.js";
 
 const thread = (id: string, over: Partial<SubThreadView> = {}): SubThreadView => ({
   threadId: id,
@@ -44,5 +49,15 @@ describe("threadsByParentMessage", () => {
     ]);
     expect(map.get("m1")?.threadId).toBe("new");
     expect(map.size).toBe(1);
+  });
+});
+
+describe("subThreadLabel", () => {
+  it("prefers the name, then the first line of the starting message, else null", () => {
+    expect(subThreadLabel({ title: "Login bug", key: null }, "hello")).toBe("Login bug");
+    expect(subThreadLabel({ title: null, key: null }, "  First line\nsecond")).toBe("First line");
+    expect(subThreadLabel({ title: null, key: null }, "x".repeat(100))).toBe(`${"x".repeat(59)}…`);
+    expect(subThreadLabel({ title: null, key: null }, "  ")).toBeNull();
+    expect(subThreadLabel({ title: null, key: null })).toBeNull();
   });
 });
