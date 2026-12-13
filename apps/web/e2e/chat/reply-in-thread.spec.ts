@@ -65,7 +65,9 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   // The marker opens the thread in place again.
   await parentRow.getByTestId("sub-thread-marker").click();
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
-  await expect(transcript.getByText(inThread)).toBeVisible();
+  await expect(
+    transcript.getByTestId("message-user-bubble").filter({ hasText: inThread }),
+  ).toBeVisible();
 
   // The open thread's title is visible (an unnamed thread shows the start of its first
   // message), and the selector lists the main chat, marks the open thread, and switches back.
