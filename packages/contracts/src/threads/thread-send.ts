@@ -24,8 +24,17 @@ export const threadTarget = z
   .object({
     botId: Id.optional(),
     groupId: Id.optional(),
+    /** A thread of the bot's chat (see `subThreads`); only with `botId`, and only where a call says so. */
+    subThreadId: Id.optional(),
   })
   .superRefine((input, ctx) => {
+    if (input.subThreadId && !input.botId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "subThreadId needs botId",
+        path: ["subThreadId"],
+      });
+    }
     const hasBot = Boolean(input.botId);
     const hasGroup = Boolean(input.groupId);
     if (hasBot === hasGroup) {
