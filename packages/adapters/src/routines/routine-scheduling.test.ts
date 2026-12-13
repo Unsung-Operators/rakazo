@@ -64,7 +64,9 @@ function pendingTimerFixture(reuse = true, patch: Record<string, unknown> = {}) 
       })),
     },
     run: {
-      findFirst: vi.fn(async (): Promise<{ id: string } | null> => null),
+      findFirst: vi.fn(
+        async (_args?: { where?: Record<string, unknown> }): Promise<{ id: string } | null> => null,
+      ),
       findMany: vi.fn(async () => (reuse ? [pending] : [])),
       updateMany: vi.fn(async () => ({ count: 1 })),
       findUnique: vi.fn(async (): Promise<{ id: string } | null> => null),
@@ -154,7 +156,7 @@ describe("routine thread mode", () => {
     const { executor, tx, scheduledAt } = own();
     tx.run.findFirst.mockResolvedValueOnce({ id: "active-1" });
     await executor.wakeRoutine("routine-1", scheduledAt.toISOString());
-    expect(tx.run.findFirst.mock.calls[0]?.[0].where).not.toHaveProperty("threadId");
+    expect(tx.run.findFirst.mock.calls[0]?.[0]?.where).not.toHaveProperty("threadId");
     expect(tx.run.create).not.toHaveBeenCalled();
   });
 });
