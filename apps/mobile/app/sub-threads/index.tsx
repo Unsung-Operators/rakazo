@@ -23,8 +23,8 @@ export default function SubThreads() {
   const { threads, failed, retry } = useSubThreads(botId);
   const open = (thread: SubThreadView) =>
     router.push({
-      pathname: "/sub-threads/thread",
-      params: { botId, threadId: thread.threadId, ...(name ? { name } : {}) },
+      pathname: "/thread",
+      params: { botId, subThreadId: thread.threadId, ...(name ? { name } : {}) },
     });
   const row = (thread: SubThreadView) => (
     <SettingsRow

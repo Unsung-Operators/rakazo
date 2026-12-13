@@ -12,6 +12,7 @@ import type { MobileSnapshot } from "../api/mobile-types";
 import { isVerifiedScopeCurrent } from "../api/verified-scope";
 import type { SavedChatsScope } from "../inbox/saved-chats";
 import { liveSavedChatsScope } from "../inbox/saved-chats";
+import { chatRpcTarget } from "./chat-target";
 import type { ThreadScrollBehavior } from "./scroll/thread-scroll";
 import type { ThreadJumpAnchor } from "./thread-jump";
 
@@ -74,9 +75,9 @@ export function showLatestThread(thread: ThreadWindow) {
 /** Opens the page around a message and pins the chat to it. */
 export async function applyThreadMessageJump(
   jump: ThreadJump,
-  target: { botId?: string; groupId?: string; messageId: string },
+  target: { botId?: string; groupId?: string; subThreadId?: string; messageId: string },
 ) {
-  const threadTarget = target.groupId ? { groupId: target.groupId } : { botId: target.botId! };
+  const threadTarget = chatRpcTarget(target);
   jump.jumpGeneration.current += 1;
   const jumpId = jump.jumpGeneration.current;
   const isCurrent = () =>

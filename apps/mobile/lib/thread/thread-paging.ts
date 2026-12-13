@@ -6,6 +6,7 @@ import { rpc } from "../api/api";
 import type { MobileMessage, MobileSnapshot } from "../api/mobile-types";
 import { prependMobileMessagePage } from "../api/mobile-types";
 import { errorText } from "../api/user-error";
+import { chatRpcTarget } from "./chat-target";
 import type { ThreadListScroll } from "./scroll/thread-list-scroll";
 import type { ThreadHistory } from "./thread-history";
 
@@ -24,6 +25,7 @@ export function useThreadPaging({
   history,
   scroll,
   botId,
+  subThreadId,
   groupId,
   visibleMessages,
   anchor,
@@ -33,6 +35,7 @@ export function useThreadPaging({
   history: ThreadHistory;
   scroll: ThreadListScroll;
   botId?: string;
+  subThreadId?: string;
   groupId?: string;
   visibleMessages: MobileMessage[];
   /** Where a jump target settles below the header. */
@@ -77,7 +80,7 @@ export function useThreadPaging({
     try {
       // Pages come back centered on the seq, so the one after the cursor overlaps what is loaded.
       const page = await rpc("threads/messages", {
-        ...(groupId ? { groupId } : { botId: botId! }),
+        ...chatRpcTarget({ botId, groupId, subThreadId }),
         around: { seq: probe },
       });
       if (epoch !== historyEpoch.current || pinnedAroundRef.current !== pinned || !snapRef.current)
@@ -135,7 +138,7 @@ export function useThreadPaging({
     const pinned = pinnedAroundRef.current;
     try {
       const page = await rpc("threads/messages", {
-        ...(groupId ? { groupId } : { botId: botId! }),
+        ...chatRpcTarget({ botId, groupId, subThreadId }),
         before,
         includePeerReceipts: true,
       });

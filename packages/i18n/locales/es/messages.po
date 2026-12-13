@@ -1094,6 +1094,10 @@ msgstr "**Jueves**\n"
 msgid "/ month"
 msgstr "/ mes"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr ""
+
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
@@ -3648,7 +3652,7 @@ msgstr "Cerrar habilidades"
 msgid "Close table"
 msgstr "Cerrar tabla"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Close thread"
 msgstr ""
@@ -5142,10 +5146,6 @@ msgstr "No se pudo cargar este archivo."
 msgid "Could not load this page."
 msgstr "No se pudo cargar esta página."
 
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Could not load thread"
-msgstr ""
-
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Could not load threads"
 msgstr ""
@@ -5377,7 +5377,7 @@ msgstr "No se pudo quitar el elemento"
 msgid "Could not remove the server"
 msgstr "No se pudo quitar el servidor"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
@@ -5619,7 +5619,6 @@ msgstr "No se pudo buscar en el catálogo"
 msgid "Could not search skills.sh."
 msgstr "No se pudo buscar en skills.sh."
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Could not send"
@@ -5902,7 +5901,7 @@ msgstr "No se pudo actualizar la rutina"
 msgid "Could not update the default memory scope"
 msgstr "No se pudo actualizar el alcance de memoria predeterminado"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
@@ -9560,7 +9559,6 @@ msgstr "Menciona funciones de OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Menciona: {mentions}"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9614,10 +9612,6 @@ msgstr "Mensaje de {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Mensaje de otro agente"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Message in this thread"
-msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -12618,16 +12612,13 @@ msgid "Renews {day}"
 msgstr "Se renueva el {day}"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Reabrir"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Reopen thread"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13619,7 +13610,6 @@ msgid "Self-hosting guide"
 msgstr "Guía de autoalojamiento"
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -15666,7 +15656,7 @@ msgstr "Hilo"
 msgid "Thread started"
 msgstr ""
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Thread title"
 msgstr ""
@@ -15934,7 +15924,6 @@ msgstr "Sitios de confianza"
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16156,7 +16145,7 @@ msgid "Untitled meeting"
 msgstr "Reunión sin título"
 
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Untitled thread"
 msgstr ""

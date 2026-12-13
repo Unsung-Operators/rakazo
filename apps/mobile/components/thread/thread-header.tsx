@@ -35,7 +35,10 @@ export function useThreadHeader({
   composingBots,
   onCleared,
   onShowPins,
+  subThreadId,
 }: {
+  /** A thread shown here: its header offers none of the bot's profile actions. */
+  subThreadId?: string;
   botId?: string;
   groupId?: string;
   inGroup: boolean;
@@ -149,7 +152,7 @@ export function useThreadHeader({
         onInvite: canInvite && botId ? () => openInvite(router) : undefined,
         onShowPins: hasPins ? () => showPins.current?.() : undefined,
         menu:
-          botId && !inGroup && !readOnly
+          botId && !inGroup && !readOnly && !subThreadId
             ? [
                 ...chatMenuLead(router, {
                   botId,
@@ -177,6 +180,7 @@ export function useThreadHeader({
       restoring,
       titleName,
       profileActions,
+      subThreadId,
     ],
   );
 }

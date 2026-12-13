@@ -5,12 +5,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "../query/query";
-import {
-  useReplyInThread,
-  useSubThreadActions,
-  useSubThreadMessages,
-  useSubThreads,
-} from "./sub-threads";
+import { useReplyInThread, useSubThread, useSubThreadActions, useSubThreads } from "./sub-threads";
 
 const scope = vi.hoisted(() => ({ rpc: vi.fn(), changes: vi.fn() }));
 vi.mock("../api/api", () => ({
@@ -27,19 +22,17 @@ vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("../api/roster-signals", () => ({ useSpaceChanges: scope.changes }));
 
 type Lists = ReturnType<typeof useSubThreads>;
-type Messages = ReturnType<typeof useSubThreadMessages>;
+type Messages = ReturnType<typeof useSubThread>;
 type Actions = ReturnType<typeof useSubThreadActions>;
 let list: Lists | undefined;
 let thread: Messages | undefined;
 let actions: Actions | undefined;
 const failed = vi.fn();
-const sent = vi.fn();
 
 function Screen({ closed, botId = "bot-1" }: { closed: boolean; botId?: string }) {
   list = useSubThreads(botId);
-  thread = useSubThreadMessages(botId, "t-1");
-  actions = useSubThreadActions(botId, "t-1", closed, thread.staleKeys, {
-    send: { onSaved: sent, onFailed: failed },
+  thread = useSubThread(botId, "t-1");
+  actions = useSubThreadActions("t-1", closed, thread.staleKeys, {
     rename: { onFailed: failed },
     toggle: { onFailed: failed },
   });
@@ -58,7 +51,6 @@ beforeEach(() => {
   queryClient.clear();
   list = thread = actions = undefined;
   failed.mockReset();
-  sent.mockReset();
   scope.changes.mockReset();
   scope.rpc.mockReset().mockImplementation(async (name: string) => {
     if (name === "subThreads/list") return [{ id: "t-1", title: "Plan" }];
@@ -84,11 +76,10 @@ describe("sub-thread reads", () => {
     expect(list?.failed).toBe(false);
   });
 
-  it("reads a thread and its messages, and follows run changes", async () => {
+  it("reads a thread's title and state, and follows run changes", async () => {
     await render({ closed: false });
-    expect(thread?.loaded).toBe(true);
-    expect(thread?.messages).toEqual([{ id: "m-1" }]);
-    expect(calls()).toContainEqual(["threads/get", { botId: "bot-1", subThreadId: "t-1" }]);
+    expect(thread?.thread).toEqual({ id: "t-1", title: "Plan" });
+    expect(calls()).toContainEqual(["subThreads/get", { threadId: "t-1" }]);
     expect(scope.changes).toHaveBeenCalledWith("runs", expect.any(Function), expect.any(Boolean));
   });
 
@@ -103,22 +94,10 @@ describe("sub-thread reads", () => {
     await render({ closed: false });
     expect(list?.failed).toBe(true);
     expect(thread?.failed).toBe(true);
-    expect(thread?.loaded).toBe(false);
   });
 });
 
 describe("useSubThreadActions", () => {
-  it("sends text into the thread", async () => {
-    await render({ closed: false });
-    await act(async () => actions?.send.run("hello"));
-    await act(flush);
-    expect(calls()).toContainEqual([
-      "threads/send",
-      { botId: "bot-1", subThreadId: "t-1", text: "hello" },
-    ]);
-    expect(sent).toHaveBeenCalled();
-  });
-
   it("renames the thread", async () => {
     await render({ closed: false });
     await act(async () => actions?.rename.run("New"));
@@ -139,10 +118,10 @@ describe("useSubThreadActions", () => {
 
   it("rereads the thread after a save", async () => {
     await render({ closed: false });
-    const before = calls().filter(([name]) => name === "threads/get").length;
-    await act(async () => actions?.send.run("again"));
+    const before = calls().filter(([name]) => name === "subThreads/get").length;
+    await act(async () => actions?.rename.run("again"));
     await act(flush);
-    expect(calls().filter(([name]) => name === "threads/get").length).toBeGreaterThan(before);
+    expect(calls().filter(([name]) => name === "subThreads/get").length).toBeGreaterThan(before);
   });
 
   it("reports a failed save", async () => {

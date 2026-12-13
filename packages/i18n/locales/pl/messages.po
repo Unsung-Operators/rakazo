@@ -1094,6 +1094,10 @@ msgstr "**Czwartek**\n"
 msgid "/ month"
 msgstr "/ miesiąc"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr "← Czat główny"
+
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
@@ -3648,7 +3652,7 @@ msgstr "Zamknij umiejętności"
 msgid "Close table"
 msgstr "Zamknij tabelę"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Close thread"
 msgstr "Zamknij wątek"
@@ -5142,10 +5146,6 @@ msgstr "Nie udało się wczytać tego pliku."
 msgid "Could not load this page."
 msgstr "Nie udało się wczytać tej strony."
 
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Could not load thread"
-msgstr "Nie można wczytać wątku"
-
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Could not load threads"
 msgstr "Nie można wczytać wątków"
@@ -5377,7 +5377,7 @@ msgstr "Nie udało się usunąć elementu"
 msgid "Could not remove the server"
 msgstr "Nie udało się usunąć serwera"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr "Nie można zmienić nazwy"
@@ -5619,7 +5619,6 @@ msgstr "Nie udało się przeszukać katalogu"
 msgid "Could not search skills.sh."
 msgstr "Nie udało się przeszukać skills.sh."
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Could not send"
@@ -5902,7 +5901,7 @@ msgstr "Nie udało się zaktualizować rutyny"
 msgid "Could not update the default memory scope"
 msgstr "Nie udało się zaktualizować domyślnego zakresu pamięci"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr "Nie można zaktualizować wątku"
@@ -9560,7 +9559,6 @@ msgstr "Wspomina o funkcjach OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Wzmianki: {mentions}"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9614,10 +9612,6 @@ msgstr "Wiadomość od {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Wiadomość od innego agenta"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Message in this thread"
-msgstr "Wiadomość w tym wątku"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -12618,16 +12612,13 @@ msgid "Renews {day}"
 msgstr "Odnowienie {day}"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Otwórz ponownie"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Reopen thread"
-msgstr "Otwórz wątek ponownie"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13619,7 +13610,6 @@ msgid "Self-hosting guide"
 msgstr "Przewodnik po samodzielnym hostingu"
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -15666,7 +15656,7 @@ msgstr "Wątek"
 msgid "Thread started"
 msgstr "Wątek rozpoczęty"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Thread title"
 msgstr "Tytuł wątku"
@@ -15934,7 +15924,6 @@ msgstr "Zaufane witryny"
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16156,7 +16145,7 @@ msgid "Untitled meeting"
 msgstr "Spotkanie bez tytułu"
 
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Untitled thread"
 msgstr "Wątek bez tytułu"

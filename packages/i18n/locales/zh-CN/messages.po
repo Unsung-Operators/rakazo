@@ -1094,6 +1094,10 @@ msgstr "**星期四**\n"
 msgid "/ month"
 msgstr "/ 月"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr "← 返回主聊天"
+
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
@@ -3648,7 +3652,7 @@ msgstr "关闭技能"
 msgid "Close table"
 msgstr "关闭表格"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Close thread"
 msgstr "关闭话题"
@@ -5142,10 +5146,6 @@ msgstr "无法加载此文件。"
 msgid "Could not load this page."
 msgstr "无法加载此页面。"
 
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Could not load thread"
-msgstr "无法加载话题"
-
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Could not load threads"
 msgstr "无法加载话题列表"
@@ -5377,7 +5377,7 @@ msgstr "无法移除此项目"
 msgid "Could not remove the server"
 msgstr "无法移除服务器"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr "无法重命名"
@@ -5619,7 +5619,6 @@ msgstr "无法搜索目录"
 msgid "Could not search skills.sh."
 msgstr "无法搜索 skills.sh。"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Could not send"
@@ -5902,7 +5901,7 @@ msgstr "无法更新例行任务"
 msgid "Could not update the default memory scope"
 msgstr "无法更新默认记忆范围"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr "无法更新话题"
@@ -9560,7 +9559,6 @@ msgstr "提到了 OpenClaw 功能"
 msgid "Mentions: {mentions}"
 msgstr "提到：{mentions}"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9614,10 +9612,6 @@ msgstr "来自 {peer} 的消息"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "来自其他智能体的消息"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Message in this thread"
-msgstr "在此话题中发消息"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -12618,16 +12612,13 @@ msgid "Renews {day}"
 msgstr "将于 {day} 续订"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "重新打开"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Reopen thread"
-msgstr "重新打开话题"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13619,7 +13610,6 @@ msgid "Self-hosting guide"
 msgstr "自托管指南"
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -15666,7 +15656,7 @@ msgstr "对话"
 msgid "Thread started"
 msgstr "话题已开始"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Thread title"
 msgstr "话题标题"
@@ -15934,7 +15924,6 @@ msgstr "受信任的网站"
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16156,7 +16145,7 @@ msgid "Untitled meeting"
 msgstr "未命名会议"
 
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Untitled thread"
 msgstr "未命名话题"

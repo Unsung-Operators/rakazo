@@ -1094,6 +1094,10 @@ msgstr "**गुरुवार**\n"
 msgid "/ month"
 msgstr "/ महीना"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr ""
+
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
@@ -3648,7 +3652,7 @@ msgstr "स्किल बंद करें"
 msgid "Close table"
 msgstr "तालिका बंद करें"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Close thread"
 msgstr ""
@@ -5142,10 +5146,6 @@ msgstr "यह फ़ाइल लोड नहीं हो सकी।"
 msgid "Could not load this page."
 msgstr "यह पेज लोड नहीं हो सका।"
 
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Could not load thread"
-msgstr ""
-
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Could not load threads"
 msgstr ""
@@ -5377,7 +5377,7 @@ msgstr "आइटम नहीं हटाया जा सका"
 msgid "Could not remove the server"
 msgstr "सर्वर हटाया नहीं जा सका"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
@@ -5619,7 +5619,6 @@ msgstr "कैटलॉग में खोज नहीं हो सकी"
 msgid "Could not search skills.sh."
 msgstr "skills.sh में खोज नहीं हो सकी।"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Could not send"
@@ -5902,7 +5901,7 @@ msgstr "रूटीन अपडेट नहीं हो सका"
 msgid "Could not update the default memory scope"
 msgstr "डिफ़ॉल्ट मेमोरी स्कोप अपडेट नहीं हो सका"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
@@ -9560,7 +9559,6 @@ msgstr "OpenClaw की सुविधाओं का ज़िक्र ह�
 msgid "Mentions: {mentions}"
 msgstr "ज़िक्र: {mentions}"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9614,10 +9612,6 @@ msgstr "{peer} का संदेश"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "दूसरे एजेंट का संदेश"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Message in this thread"
-msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -12618,16 +12612,13 @@ msgid "Renews {day}"
 msgstr "{day} को नवीनीकरण"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "पुनः खोलें"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Reopen thread"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13619,7 +13610,6 @@ msgid "Self-hosting guide"
 msgstr "सेल्फ़-होस्टिंग गाइड"
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -15666,7 +15656,7 @@ msgstr "थ्रेड"
 msgid "Thread started"
 msgstr ""
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Thread title"
 msgstr ""
@@ -15934,7 +15924,6 @@ msgstr "विश्वसनीय साइटें"
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16156,7 +16145,7 @@ msgid "Untitled meeting"
 msgstr "बिना शीर्षक की मीटिंग"
 
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Untitled thread"
 msgstr ""

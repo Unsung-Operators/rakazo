@@ -32,6 +32,7 @@ import { cancelFocusPrompt } from "../../notifications/focus-prompt";
 import { resumeLiveNotifications } from "../../notifications/live-notifications";
 import { startWorkActivity } from "../../notifications/work-activity";
 import { takePageReply } from "../../pages/pages";
+import { chatKey, chatRpcTarget } from "../chat-target";
 import type { ThreadListScroll } from "../scroll/thread-list-scroll";
 import { answerThreadMessage } from "../thread-answer";
 import type { ThreadHistory } from "../thread-history";
@@ -51,6 +52,7 @@ const NO_QUOTES: readonly ArmedQuote[] = [];
  */
 export function useThreadSend({
   botId,
+  subThreadId,
   groupId,
   readOnly,
   threadKey,
@@ -59,8 +61,6 @@ export function useThreadSend({
   feedback,
   attachments,
   mentionBotsRef,
-  activeBotId,
-  activeGroupId,
   isCurrentTarget,
   refresh,
   showLatest,
@@ -69,6 +69,8 @@ export function useThreadSend({
   shownThreadIdRef,
 }: {
   botId?: string;
+  /** A thread of the bot shown in place of its main chat. */
+  subThreadId?: string;
   groupId?: string;
   readOnly: boolean;
   threadKey: string | undefined;
@@ -77,8 +79,6 @@ export function useThreadSend({
   feedback: ReturnType<typeof useThreadFeedback>;
   attachments: ReturnType<typeof useThreadAttachments>;
   mentionBotsRef: RefObject<MobileBot[]>;
-  activeBotId: RefObject<string | undefined>;
-  activeGroupId: RefObject<string | undefined>;
   isCurrentTarget: (botId: string | undefined, groupId: string | undefined) => boolean;
   refresh: () => Promise<MobileSnapshot | undefined>;
   showLatest: () => void;
@@ -196,7 +196,7 @@ export function useThreadSend({
     const initialBotTarget = botId;
     const initialGroupTarget = groupId;
     if ((!initialBotTarget && !initialGroupTarget) || preparingSend.current) return;
-    const originThreadKey = initialGroupTarget ?? initialBotTarget;
+    const originThreadKey = chatKey({ botId, groupId, subThreadId });
     const submitted = composerRef.current?.snapshot();
     if (!submitted) return;
     // The chat on screen when the person pressed send; a switch between shared and private
@@ -297,6 +297,7 @@ export function useThreadSend({
         ...(sentQuotes.length ? { replyQuotes: sentQuotes } : {}),
         fromPage: pageCard ? true : undefined,
         expectedThreadId: botTarget ? initialThreadId : undefined,
+        ...(subThreadId && botTarget ? { subThreadId } : {}),
       });
     } catch (error) {
       Alert.alert(t`Failed to send message`, errorText(error));
@@ -347,11 +348,7 @@ export function useThreadSend({
           return resumeLiveNotifications(apiBase, token, spaceId ?? "");
       })
       .catch(() => undefined);
-    if (
-      attempt.payload.originThreadKey !== (activeGroupId.current ?? activeBotId.current) ||
-      !navigation.isFocused()
-    )
-      return;
+    if (attempt.payload.originThreadKey !== threadKey || !navigation.isFocused()) return;
     hapticSuccess();
     if (reroutedToGroup && groupTarget) {
       router.push({
@@ -389,6 +386,7 @@ export function useThreadSend({
       answerThreadMessage(
         {
           botId,
+          subThreadId,
           groupId,
           readOnly,
           rpc,
@@ -413,7 +411,7 @@ export function useThreadSend({
     if (!targetBotId && !targetGroupId) return false;
     try {
       const result = await rpc("threads/react", {
-        ...(targetGroupId ? { groupId: targetGroupId } : { botId: targetBotId! }),
+        ...chatRpcTarget({ botId: targetBotId, groupId: targetGroupId, subThreadId }),
         messageId: message.id,
         reaction,
         clientNonce: newClientId(),

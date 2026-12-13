@@ -1,4 +1,4 @@
-import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
+import type { SubThreadView } from "@rakazo/contracts";
 import { threadsByParentMessage } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useIsFocused } from "expo-router";
@@ -25,51 +25,32 @@ export function useSubThreads(botId: string) {
   };
 }
 
-/** One thread and its messages, read on focus and whenever runs change. */
-export function useSubThreadMessages(botId: string, threadId: string) {
+/** One thread's title and state, read on focus and whenever runs change. */
+export function useSubThread(botId: string, threadId: string) {
   const meta = rpcQuery("subThreads/get", { threadId });
-  const messages = rpcQuery("threads/get", { botId, subThreadId: threadId });
   const metaQuery = useQuery({ ...meta, enabled: Boolean(threadId) }, queryClient);
-  const messageQuery = useQuery({ ...messages, enabled: Boolean(threadId && botId) }, queryClient);
-  const refetch = useCallback(() => {
-    void metaQuery.refetch();
-    void messageQuery.refetch();
-  }, [metaQuery.refetch, messageQuery.refetch]);
-  useFocusEffect(useCallback(() => refetch(), [refetch]));
+  const { refetch } = metaQuery;
+  useFocusEffect(useCallback(() => void refetch(), [refetch]));
   useSpaceChanges("runs", refetch, useIsFocused() && Boolean(threadId));
   return {
     thread: metaQuery.data as SubThreadView | undefined,
-    messages: (messageQuery.data?.messages ?? []) as ThreadMessage[],
-    loaded: messageQuery.data !== undefined && metaQuery.data !== undefined,
-    failed: metaQuery.isError || messageQuery.isError,
-    retry: refetch,
-    staleKeys: [
-      meta.queryKey,
-      messages.queryKey,
-      rpcQuery("subThreads/list", { botId, state: "all" }).queryKey,
-    ],
+    failed: metaQuery.isError,
+    staleKeys: [meta.queryKey, rpcQuery("subThreads/list", { botId, state: "all" }).queryKey],
   };
 }
 
 type ThreadAction<T> = { onSaved?: () => void; onFailed: (error: unknown) => void } & { _t?: T };
 
-/** Send into, rename, and close or reopen one thread; each refreshes the thread's reads. */
+/** Rename, and close or reopen, one thread; each refreshes the thread's reads. */
 export function useSubThreadActions(
-  botId: string,
   threadId: string,
   closed: boolean,
-  stale: ReturnType<typeof useSubThreadMessages>["staleKeys"],
+  stale: ReturnType<typeof useSubThread>["staleKeys"],
   handlers: {
-    send: ThreadAction<string>;
     rename: ThreadAction<string>;
     toggle: Pick<ThreadAction<void>, "onFailed">;
   },
 ) {
-  const send = useSave<string>({
-    save: (text, rpc) => rpc("threads/send", { botId, subThreadId: threadId, text }),
-    stale,
-    ...handlers.send,
-  });
   const rename = useSave<string>({
     save: (next, rpc) => rpc("subThreads/rename", { threadId, title: next }),
     stale,
@@ -80,7 +61,7 @@ export function useSubThreadActions(
     stale,
     ...handlers.toggle,
   });
-  return { send, rename, toggle };
+  return { rename, toggle };
 }
 
 /**
