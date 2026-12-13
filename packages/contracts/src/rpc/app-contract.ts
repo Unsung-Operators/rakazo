@@ -19,6 +19,7 @@ import { routinesRpc } from "../routines/routines-rpc.js";
 import { runsRpc } from "../runs/runs-rpc.js";
 import { skillsRpc } from "../skills/skills-rpc.js";
 import { spacesRpc } from "../spaces/spaces-rpc.js";
+import { subThreadsRpc } from "../threads/sub-threads.js";
 import { threadsRpc } from "../threads/threads-rpc.js";
 
 export const appContract = {
@@ -31,6 +32,7 @@ export const appContract = {
   ...modelsRpc,
   ...botsRpc,
   ...threadsRpc,
+  ...subThreadsRpc,
   ...meetingsRpc,
   ...meetingCalendarRpc,
   ...phoneCallsRpc,

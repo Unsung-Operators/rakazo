@@ -219,8 +219,16 @@ export async function compactHistory(
   threadId: string,
   requesterId?: string,
 ): Promise<void> {
-  const thread = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
-  const botId = thread.botId ?? thread.memberBotId;
+  const thread = await deps.prisma.thread.findUniqueOrThrow({
+    where: { id: threadId },
+    include: { parentThread: { select: { botId: true, memberBotId: true } } },
+  });
+  // A sub-thread summarizes for its parent chat's bot, into its own summary.
+  const botId =
+    thread.botId ??
+    thread.memberBotId ??
+    thread.parentThread?.botId ??
+    thread.parentThread?.memberBotId;
   if (!botId) return;
   const isPrivateMemberThread = Boolean(thread.memberUserId || thread.memberBotId);
   // The member whose turn asked for the summary pays for it, as for the turn. One who has since

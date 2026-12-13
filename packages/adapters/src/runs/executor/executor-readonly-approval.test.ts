@@ -475,6 +475,7 @@ function fixture({
       findUniqueOrThrow: vi.fn(async () => ({ id: run.threadId, groupId: null })),
       findUnique: vi.fn(async () => ({ id: run.threadId, groupId: null })),
       update: vi.fn(async () => ({ nextMessageSeq: 2, nextEventSeq: 2 })),
+      updateMany: vi.fn(async () => ({ count: 0 })),
     },
     message: {
       findFirst: vi.fn(
@@ -885,6 +886,7 @@ function fixture({
         space: { findUnique: vi.fn(async () => null), count: vi.fn(async () => 0) },
         thread: {
           findUnique: vi.fn(async () => null),
+          updateMany: vi.fn(async () => ({ count: 0 })),
           update: vi.fn(async () => ({ nextMessageSeq: 2, nextEventSeq: 2 })),
         },
         message: {

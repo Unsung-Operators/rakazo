@@ -1,0 +1,211 @@
+import type { Actor } from "@rakazo/contracts";
+import { SUB_THREAD_KEY_MAX_LENGTH, SUB_THREAD_TITLE_MAX_LENGTH } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
+import { memberVisibleWhere } from "../bots/member-threads.js";
+import type { Prisma, PrismaClient } from "../database/client.js";
+import { isUniqueViolation } from "../database/prisma-errors.js";
+import { reopenClosedThreadInTransaction } from "./events.js";
+
+type Scope = Pick<Actor, "spaceId" | "userId">;
+
+const SUB_THREAD_LIST_LIMIT = 200;
+
+const subThreadSelect = {
+  id: true,
+  parentThreadId: true,
+  parentMessageId: true,
+  key: true,
+  title: true,
+  closedAt: true,
+  createdAt: true,
+  nextMessageSeq: true,
+  parentThread: { select: { botId: true, memberBotId: true } },
+} as const;
+
+type SubThreadRow = Prisma.ThreadGetPayload<{ select: typeof subThreadSelect }>;
+
+export interface SubThread {
+  id: string;
+  parentThreadId: string;
+  parentMessageId: string | null;
+  /** The bot whose chat this branches from. */
+  botId: string;
+  key: string | null;
+  title: string | null;
+  closedAt: Date | null;
+  createdAt: Date;
+  /** Messages written so far, counting any a clear removed. */
+  messageCount: number;
+}
+
+function toSubThread(row: SubThreadRow): SubThread {
+  const botId = row.parentThread?.botId ?? row.parentThread?.memberBotId;
+  if (!row.parentThreadId || !botId) throw new Error("Not a sub-thread of a bot's chat");
+  return {
+    id: row.id,
+    parentThreadId: row.parentThreadId,
+    parentMessageId: row.parentMessageId,
+    botId,
+    key: row.key,
+    title: row.title,
+    closedAt: row.closedAt,
+    createdAt: row.createdAt,
+    messageCount: row.nextMessageSeq,
+  };
+}
+
+const notFound = () => new ClientError("NOT_FOUND", "Thread not found");
+
+function cleanText(value: string | undefined, max: number, label: string): string | null {
+  const text = value?.trim();
+  if (!text) return null;
+  if (text.length > max) throw new ClientError("BAD_REQUEST", `${label} is too long`);
+  return text;
+}
+
+/**
+ * Starts a sub-thread of a bot's chat, optionally from one of its messages. The parent must be a
+ * bot's main chat the actor can read; group chats and outside conversations take no sub-threads.
+ * It copies the parent's member, so a private chat's sub-thread stays that member's alone.
+ */
+export async function createSubThread(
+  prisma: Pick<PrismaClient, "thread" | "message">,
+  actor: Scope,
+  input: { parentThreadId: string; parentMessageId?: string; key?: string; title?: string },
+): Promise<SubThread> {
+  const parent = await prisma.thread.findFirst({
+    where: {
+      id: input.parentThreadId,
+      spaceId: actor.spaceId,
+      parentThreadId: null,
+      groupId: null,
+      externalConversationId: null,
+      AND: [
+        { OR: [{ botId: { not: null } }, { memberBotId: { not: null } }] },
+        memberVisibleWhere(actor.userId),
+      ],
+    },
+    select: { id: true, memberUserId: true },
+  });
+  if (!parent) throw notFound();
+  if (input.parentMessageId) {
+    const message = await prisma.message.findFirst({
+      where: { id: input.parentMessageId, threadId: parent.id },
+      select: { id: true },
+    });
+    if (!message) throw new ClientError("BAD_REQUEST", "That message is not in this chat");
+  }
+  try {
+    const row = await prisma.thread.create({
+      data: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        memberUserId: parent.memberUserId,
+        parentThreadId: parent.id,
+        parentMessageId: input.parentMessageId ?? null,
+        key: cleanText(input.key, SUB_THREAD_KEY_MAX_LENGTH, "Key"),
+        title: cleanText(input.title, SUB_THREAD_TITLE_MAX_LENGTH, "Title"),
+      },
+      select: subThreadSelect,
+    });
+    return toSubThread(row);
+  } catch (error) {
+    if (isUniqueViolation(error))
+      throw new ClientError("CONFLICT", "A thread with this key already exists");
+    throw error;
+  }
+}
+
+async function loadSubThreadRow(prisma: Pick<PrismaClient, "thread">, actor: Scope, id: string) {
+  const row = await prisma.thread.findFirst({
+    where: {
+      id,
+      spaceId: actor.spaceId,
+      parentThreadId: { not: null },
+      ...memberVisibleWhere(actor.userId),
+    },
+    select: subThreadSelect,
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
+/** A sub-thread the actor can read; one they cannot see is not found, as for any thread. */
+export async function getSubThread(
+  prisma: Pick<PrismaClient, "thread">,
+  actor: Scope,
+  id: string,
+): Promise<SubThread> {
+  return toSubThread(await loadSubThreadRow(prisma, actor, id));
+}
+
+/** The sub-threads of one chat, newest first; by default only the open ones. */
+export async function listSubThreads(
+  prisma: Pick<PrismaClient, "thread">,
+  actor: Scope,
+  input: { parentThreadId: string; state?: "open" | "closed" | "all"; key?: string },
+): Promise<SubThread[]> {
+  const state = input.state ?? "open";
+  const closed: Prisma.ThreadWhereInput =
+    state === "open" ? { closedAt: null } : state === "closed" ? { closedAt: { not: null } } : {};
+  const rows = await prisma.thread.findMany({
+    where: {
+      parentThreadId: input.parentThreadId,
+      spaceId: actor.spaceId,
+      ...memberVisibleWhere(actor.userId),
+      ...closed,
+      ...(input.key ? { key: input.key } : {}),
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: SUB_THREAD_LIST_LIMIT,
+    select: subThreadSelect,
+  });
+  return rows.map(toSubThread);
+}
+
+export async function renameSubThread(
+  prisma: Pick<PrismaClient, "thread">,
+  actor: Scope,
+  id: string,
+  title: string,
+): Promise<SubThread> {
+  await loadSubThreadRow(prisma, actor, id);
+  const row = await prisma.thread.update({
+    where: { id },
+    data: { title: cleanText(title, SUB_THREAD_TITLE_MAX_LENGTH, "Title") },
+    select: subThreadSelect,
+  });
+  return toSubThread(row);
+}
+
+/** Closing keeps the thread readable by id; it only leaves the default list. */
+export async function closeSubThread(
+  prisma: Pick<PrismaClient, "thread">,
+  actor: Scope,
+  id: string,
+): Promise<SubThread> {
+  const current = await loadSubThreadRow(prisma, actor, id);
+  if (current.closedAt) return toSubThread(current);
+  const row = await prisma.thread.update({
+    where: { id },
+    data: { closedAt: new Date() },
+    select: subThreadSelect,
+  });
+  return toSubThread(row);
+}
+
+export async function reopenSubThread(
+  prisma: Pick<PrismaClient, "thread" | "$transaction">,
+  actor: Scope,
+  id: string,
+): Promise<SubThread> {
+  const current = toSubThread(await loadSubThreadRow(prisma, actor, id));
+  await prisma.$transaction((tx) =>
+    reopenClosedThreadInTransaction(tx, {
+      spaceId: actor.spaceId,
+      threadId: id,
+      botId: current.botId,
+    }),
+  );
+  return getSubThread(prisma, actor, id);
+}

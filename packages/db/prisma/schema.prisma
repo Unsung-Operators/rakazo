@@ -1525,6 +1525,19 @@ model Thread {
   memberBotId                 String?
   memberBot                   Bot?       @relation("BotMemberThreads", fields: [memberBotId], references: [id], onDelete: Cascade)
   memberUserId                String?
+  /// Set on a sub-thread of a bot's chat; null on every main chat. A sub-thread copies its
+  /// parent's spaceId and memberUserId but leaves botId, memberBotId and groupId null, so queries
+  /// that find "the bot's chat" by those columns never return it.
+  parentThreadId              String?
+  parentThread                Thread?    @relation("SubThreads", fields: [parentThreadId], references: [id], onDelete: Cascade)
+  subThreads                  Thread[]   @relation("SubThreads")
+  /// The message in the parent chat this sub-thread branched from.
+  parentMessageId             String?
+  parentMessage               Message?   @relation("SubThreadsFromMessage", fields: [parentMessageId], references: [id], onDelete: SetNull)
+  /// A caller-defined name for finding the sub-thread again; unique per parent (see migration).
+  key                         String?
+  title                       String?
+  closedAt                    DateTime?
   userId                      String
   createdAt                   DateTime   @default(now())
   nextEventSeq                Int        @default(0)
@@ -1548,6 +1561,7 @@ model Thread {
   @@index([helperBotId])
   @@unique([memberBotId, memberUserId])
   @@index([spaceId, memberUserId])
+  @@index([parentThreadId])
   @@map("threads")
 }
 
@@ -1575,6 +1589,8 @@ model Message {
   id               String    @id @default(cuid())
   threadId         String
   thread           Thread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  /// Sub-threads that branched from this message.
+  branchedThreads  Thread[]  @relation("SubThreadsFromMessage")
   seq              Int
   role             String
   blocks           Json

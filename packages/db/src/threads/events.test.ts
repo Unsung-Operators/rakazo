@@ -4503,6 +4503,7 @@ describe("queue admission beside pending cards", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi.fn().mockResolvedValue({ nextMessageSeq: 3, nextEventSeq: 4 }),
       },
       message: {
@@ -4718,6 +4719,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -4861,6 +4863,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -4924,6 +4927,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -4991,6 +4995,7 @@ describe("sendUserMessage", () => {
         space: { findUnique: vi.fn() },
         thread: {
           findUnique: vi.fn(async () => null),
+          updateMany: vi.fn(async () => ({ count: 0 })),
           update: vi
             .fn()
             .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5078,6 +5083,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5155,6 +5161,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5220,6 +5227,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5276,6 +5284,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5340,6 +5349,7 @@ describe("sendUserMessage", () => {
         space: { findUnique: vi.fn() },
         thread: {
           findUnique: vi.fn(async () => null),
+          updateMany: vi.fn(async () => ({ count: 0 })),
           update: vi
             .fn()
             .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5402,6 +5412,7 @@ describe("sendUserMessage", () => {
       $queryRaw: vi.fn(async () => []),
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5456,6 +5467,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
@@ -5573,6 +5585,7 @@ describe("sendUserMessage", () => {
       space: { findUnique: vi.fn() },
       thread: {
         findUnique: vi.fn(async () => null),
+        updateMany: vi.fn(async () => ({ count: 0 })),
         update: vi
           .fn()
           .mockResolvedValueOnce({ nextMessageSeq: 5 })
