@@ -15,7 +15,9 @@ const routine = (name: string, threadMode?: "main" | "new" | "keyed") => ({
 
 function setup(landed: unknown = null) {
   let next = 0;
-  const create = vi.fn(async () => ({ id: `sub-${++next}` }));
+  const create = vi.fn(async (_args: { data: Record<string, unknown> }) => ({
+    id: `sub-${++next}`,
+  }));
   const prisma = {
     message: { findFirst: vi.fn(async () => landed) },
     thread: {
@@ -23,7 +25,7 @@ function setup(landed: unknown = null) {
       create,
     },
   } as unknown as PrismaClient;
-  const sendUserMessage = vi.fn(async (input: { threadId: string }) => ({
+  const sendUserMessage = vi.fn(async (input: { threadId: string; prompt?: string }) => ({
     messageId: `m-${input.threadId}`,
     runId: `r-${input.threadId}`,
     seq: 1,
