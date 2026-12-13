@@ -380,6 +380,7 @@ export const messagingTools: ToolHandlers = {
         deliveryKey: effectKey,
         files: stored.files,
         hasSharedFiles: stored.sharedPaths.length > 0,
+        thread_key: typeof args.thread_key === "string" ? args.thread_key : undefined,
       },
     );
     if (!sent.ok) return call.finish({ error: sent.error });

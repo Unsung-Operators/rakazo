@@ -67,6 +67,7 @@ function deps(
       },
     );
   const messageFindMany = vi.fn().mockResolvedValue([]);
+  const threadFindFirst = vi.fn().mockResolvedValue(null);
   const steeringMessage = { findFirst: vi.fn().mockResolvedValue(null) };
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "thread" }]),
@@ -103,7 +104,10 @@ function deps(
     },
     steeringMessage,
     event: { create: vi.fn().mockResolvedValue({ seq: 7 }) },
-    thread: { update: vi.fn().mockResolvedValue({}) },
+    thread: {
+      update: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
   };
   /** Each time a chat was marked unread for its Space's members. */
   const unreadMarks = () =>
@@ -128,6 +132,7 @@ function deps(
         .fn()
         .mockResolvedValue({ memberUserId: options.sourceMember ?? null, helperBotId: null }),
       findMany: vi.fn().mockResolvedValue([{ id: "thread-member", memberBotId: "bot-target" }]),
+      findFirst: threadFindFirst,
     },
     run: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     steeringMessage,
@@ -148,6 +153,8 @@ function deps(
       "prisma" | "events" | "jobs"
     >,
     tx,
+    prisma,
+    threadFindFirst,
     unreadMarks,
     enqueue,
     notify,
@@ -2435,5 +2442,113 @@ describe("waiting on the user", () => {
     await reportBotMessageWait(harness.deps, delegated, sender, "Which city?", "attempt-2");
 
     expect(harness.tx.run.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("messaging another bot in a thread", () => {
+  const threadRow = (row: Record<string, unknown>) => ({
+    memberUserId: null,
+    helperBotId: null,
+    userId: "user-1",
+    ...row,
+  });
+  const createCall = (harness: ReturnType<typeof deps>) =>
+    (harness.prisma.thread as unknown as { create: ReturnType<typeof vi.fn> }).create;
+
+  function keyed(
+    options: { own?: Record<string, unknown>; existing?: { id: string } | null } = {},
+  ) {
+    const harness = deps();
+    const thread = harness.prisma.thread as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    thread.findUnique = vi.fn(async (args: { where: { id: string } }) =>
+      args.where.id === run.threadId
+        ? threadRow({ parentThreadId: null, key: null, ...options.own })
+        : threadRow({ userId: "user-1" }),
+    );
+    // The main chat is found for the parent check; a key lookup finds an existing thread or none.
+    thread.findFirst = vi.fn(async (args: { where: { key?: string } }) =>
+      args.where.key ? (options.existing ?? null) : { id: "thread-target", memberUserId: null },
+    );
+    thread.create = vi.fn(async () => ({ id: "thread-key-1" }));
+    return harness;
+  }
+  const delivered = (harness: ReturnType<typeof deps>) =>
+    harness.tx.message.create.mock.calls
+      .map(([call]) => call.data.threadId as string)
+      .filter((id) => id !== run.threadId);
+
+  it("delivers to the main chat when neither side has a key, as before", async () => {
+    const harness = keyed();
+    await messageBot(harness.deps, run, sender, { bot_id: "bot-target", message: "hi" });
+    expect(createCall(harness)).not.toHaveBeenCalled();
+    expect(delivered(harness)).toEqual(["thread-target"]);
+  });
+
+  it("delivers into the recipient's thread for an explicit key, made if missing", async () => {
+    const harness = keyed();
+    await messageBot(harness.deps, run, sender, {
+      bot_id: "bot-target",
+      message: "hi",
+      thread_key: "PROJ-1",
+    });
+    expect(createCall(harness).mock.calls[0]?.[0].data).toMatchObject({
+      parentThreadId: "thread-target",
+      key: "PROJ-1",
+    });
+    expect(delivered(harness)).toEqual(["thread-key-1"]);
+  });
+
+  it("finds the thread a key already names instead of making another", async () => {
+    const harness = keyed({ existing: { id: "thread-old" } });
+    await messageBot(harness.deps, run, sender, {
+      bot_id: "bot-target",
+      message: "hi",
+      thread_key: "PROJ-1",
+    });
+    expect(createCall(harness)).not.toHaveBeenCalled();
+    expect(delivered(harness)).toEqual(["thread-old"]);
+  });
+
+  it("passes the sender's own thread key by default", async () => {
+    const harness = keyed({ own: { parentThreadId: "main-sender", key: "PROJ-7" } });
+    await messageBot(harness.deps, run, sender, { bot_id: "bot-target", message: "hi" });
+    expect(createCall(harness).mock.calls[0]?.[0].data.key).toBe("PROJ-7");
+  });
+
+  it("lets an empty key send to the main chat from a keyed thread", async () => {
+    const harness = keyed({ own: { parentThreadId: "main-sender", key: "PROJ-7" } });
+    await messageBot(harness.deps, run, sender, {
+      bot_id: "bot-target",
+      message: "hi",
+      thread_key: "",
+    });
+    expect(createCall(harness)).not.toHaveBeenCalled();
+    expect(delivered(harness)).toEqual(["thread-target"]);
+  });
+
+  it("answers the thread a request came from when replying to the bot that sent it", async () => {
+    const harness = deps({
+      hopBlocks: [
+        {
+          kind: "bot_message_received",
+          fromBotId: "bot-target",
+          fromBotName: "Analyst",
+          intent: "request",
+          text: "do it",
+          returnToMessageId: "asked-1",
+        },
+      ],
+    });
+    harness.threadFindFirst.mockResolvedValue({ id: "thread-asked" });
+    await messageBot(harness.deps, { ...run, sourceMessageId: "received-1" }, sender, {
+      bot_id: "bot-target",
+      message: "done",
+      intent: "result",
+    });
+    expect(harness.threadFindFirst.mock.calls[0]?.[0].where).toMatchObject({
+      parentThreadId: "thread-target",
+      messages: { some: { id: "asked-1" } },
+    });
+    expect(delivered(harness)).toEqual(["thread-asked"]);
   });
 });
