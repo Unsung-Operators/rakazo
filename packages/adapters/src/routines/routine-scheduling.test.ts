@@ -68,7 +68,10 @@ function pendingTimerFixture(reuse = true, patch: Record<string, unknown> = {}) 
       findMany: vi.fn(async () => (reuse ? [pending] : [])),
       updateMany: vi.fn(async () => ({ count: 1 })),
       findUnique: vi.fn(async (): Promise<{ id: string } | null> => null),
-      create: vi.fn(async (_args: { data: Record<string, unknown> }) => ({ id: "new-1", taskId: "task-1" })),
+      create: vi.fn(async (_args: { data: Record<string, unknown> }) => ({
+        id: "new-1",
+        taskId: "task-1",
+      })),
       deleteMany: vi.fn(async () => ({ count: 1 })),
     },
     task: {
