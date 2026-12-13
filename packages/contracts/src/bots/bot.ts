@@ -2,6 +2,7 @@ import * as z from "zod";
 import { ComputerModeSchema } from "../computers/computer.js";
 import { ConversationModeSchema, Id, ReplyModeSchema, ThinkingLevelSchema } from "../ids.js";
 import { TEAM_CHAT_RULES_MAX_LENGTH } from "../threads/external-conversations.js";
+import { HistoryDefaultScopeSchema } from "../threads/history.js";
 import { BotSettingsValuesSchema } from "../threads/message-blocks.js";
 import { AGENT_SECRET_NAME_PATTERN } from "./agent-secret-name.js";
 import {
@@ -82,6 +83,8 @@ export const BotSchema = z.object({
   dailyCheckIns: z.boolean().optional(),
   fleetManagement: z.boolean().default(true),
   replyMode: ReplyModeSchema.default("chat"),
+  /** Where search_history looks unless a call names a scope; null searches this chat. */
+  historySearchDefaultScope: HistoryDefaultScopeSchema.nullable().default(null),
   /** Null replays history as built in. */
   historyControls: HistoryControlsSchema.nullable().default(null),
   conversationMode: ConversationModeSchema.default("shared"),
@@ -203,6 +206,7 @@ export const UpdateBotInput = z
     dailyCheckIns: z.boolean().optional(),
     fleetManagement: z.boolean().optional(),
     replyMode: ReplyModeSchema.optional(),
+    historySearchDefaultScope: HistoryDefaultScopeSchema.nullable().optional(),
     /** Replaces the bot's controls; null restores the built-in replay. */
     historyControls: HistoryControlsSchema.nullable().optional(),
     conversationMode: ConversationModeSchema.optional(),
