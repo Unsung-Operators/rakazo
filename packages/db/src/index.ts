@@ -31,6 +31,7 @@ export * from "./bots/bot-email-sends.js";
 export * from "./bots/bot-instructions.js";
 export * from "./bots/bot-repository.js";
 export * from "./bots/bot-update.js";
+export * from "./bots/history-controls.js";
 export * from "./bots/history-search-scope.js";
 export * from "./bots/member-threads.js";
 export * from "./bots/memory-config.js";

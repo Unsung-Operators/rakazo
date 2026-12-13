@@ -43,13 +43,13 @@ import {
   botInboundUrl,
   disabledBuiltinToolSet,
   noneSkipped,
+  normalizeHistoryControls,
   resolveBotAvatarSet,
   VaultPolicy,
   vaultImportLogin,
   vaultImportOrigin,
 } from "@rakazo/contracts";
 import { ClientError, displayName } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
 import {
   assertCanChangeBot,
   botProfileLabelsChanged,
@@ -58,6 +58,7 @@ import {
   deploymentModelChangesScope,
   IsolationError,
   isRecordNotFound,
+  Prisma,
   recordSecurityEvent,
   runAsSystem,
   settingsTarget,
@@ -449,6 +450,7 @@ export function botsRoutes(ctx: RouterContext) {
             input.dailyCheckIns !== undefined ||
             input.replyMode !== undefined ||
             input.historySearchDefaultScope !== undefined ||
+            input.historyControls !== undefined ||
             modeChange,
           expectedInstructions: input.expectedInstructions,
           expectedModel,
@@ -490,6 +492,11 @@ export function botsRoutes(ctx: RouterContext) {
             ...(input.replyMode !== undefined ? { replyMode: input.replyMode } : {}),
             ...(input.historySearchDefaultScope !== undefined
               ? { historySearchDefaultScope: input.historySearchDefaultScope }
+              : {}),
+            ...(input.historyControls !== undefined
+              ? {
+                  historyControls: normalizeHistoryControls(input.historyControls) ?? Prisma.DbNull,
+                }
               : {}),
             ...(modeChange ? { conversationMode: input.conversationMode } : {}),
             ...(input.disabledBuiltinTools !== undefined

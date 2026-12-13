@@ -278,6 +278,28 @@ describe("runtime context policy", () => {
     expect(continued.messages.slice(0, initial.messages.length)).toEqual(initial.messages);
     expect(continued.messages).toHaveLength(initial.messages.length + 1);
   });
+  it("changes the assembled context with historyRecentExchanges and historyEarlierTokens", () => {
+    const assembled = (controls: { recent?: number; earlier?: number }) => {
+      const { request, context } = fixture(60);
+      enableHistoryRetrieval(request);
+      request.contextStrategy = "retrieval";
+      if (controls.recent !== undefined) request.historyRecentExchanges = controls.recent;
+      if (controls.earlier !== undefined) request.historyEarlierTokens = controls.earlier;
+      const policy = createRuntimeContextPolicy(request);
+      const prepared = policy.prepareContext(context, model);
+      return prepared.messages.filter(
+        (message) => (message as { rakazoHistory?: boolean }).rakazoHistory,
+      ).length;
+    };
+    const base = assembled({});
+    const fewRecent = assembled({ recent: 1, earlier: 0 });
+    const manyRecent = assembled({ recent: 40, earlier: 0 });
+    const noEarlier = assembled({ recent: 1, earlier: 0 });
+    const moreEarlier = assembled({ recent: 1, earlier: 20_000 });
+    expect(fewRecent).toBeLessThan(manyRecent);
+    expect(moreEarlier).toBeGreaterThan(noEarlier);
+    expect(base).toBeGreaterThan(0);
+  });
   it("honors an explicit retrieval override even with a declared cache window", () => {
     const { request, context } = fixture(30);
     enableHistoryRetrieval(request);

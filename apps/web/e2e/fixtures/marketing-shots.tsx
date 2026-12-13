@@ -81,6 +81,7 @@ function inboxBot(): Bot {
     unread: false,
     parentBotId: null,
     historySearchDefaultScope: null,
+    historyControls: null,
     memoryScope: null,
     threadId: "thread-demo",
     preview: "",
