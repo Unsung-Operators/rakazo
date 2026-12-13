@@ -14,7 +14,7 @@ function fake(opts: { keyed?: { id: string } | null; raceWinner?: { id: string }
     }
     return { id: "main", memberUserId: "member" };
   });
-  const create = vi.fn(async () => {
+  const create = vi.fn(async (_args: { data: Record<string, unknown> }) => {
     if (opts.raceWinner) throw Object.assign(new Error("unique"), { code: "P2002" });
     return { id: "new-1" };
   });
@@ -61,7 +61,7 @@ describe("openSubThreadForWork", () => {
 
 describe("closeSubThreadForWork", () => {
   it("only closes an open sub-thread", async () => {
-    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const updateMany = vi.fn(async (_args: { where: Record<string, unknown> }) => ({ count: 1 }));
     const prisma = { thread: { updateMany } } as unknown as PrismaClient;
     expect(await closeSubThreadForWork(prisma, { spaceId: "sp", threadId: "t" })).toBe(true);
     expect(updateMany.mock.calls[0]?.[0].where).toMatchObject({
