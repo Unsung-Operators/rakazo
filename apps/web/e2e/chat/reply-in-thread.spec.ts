@@ -85,6 +85,16 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   const back = await page.getByTestId("sub-thread-back").boundingBox();
   expect(back?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);
   await captureScreenshot(page, testInfo, "new-thread-mobile");
+
+  // The same open thread at desktop width: the bar still sits below the header.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
+  const desktopHeader = await page.getByTestId("chat-header").boundingBox();
+  const desktopBack = await page.getByTestId("sub-thread-back").boundingBox();
+  expect(desktopBack?.y ?? 0).toBeGreaterThanOrEqual(
+    (desktopHeader?.y ?? 0) + (desktopHeader?.height ?? 0) - 1,
+  );
+  await captureScreenshot(page, testInfo, "new-thread-desktop");
   await page.getByTestId("sub-thread-back").click();
   await expect(page.getByTestId("sub-thread-bar")).toHaveCount(0);
 
