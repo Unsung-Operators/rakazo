@@ -30,7 +30,16 @@ function MessageLine({ message }: { message: ThreadMessage }) {
 }
 
 /** Messages of one thread, oldest first, with the box that sends into it. */
-export function SubThreadConversation({ botId, thread }: { botId: string; thread: SubThreadView }) {
+export function SubThreadConversation({
+  botId,
+  thread,
+  quote,
+}: {
+  botId: string;
+  thread: SubThreadView;
+  /** Text of the main-chat message that started the thread. */
+  quote?: string;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const rpc = useSpaceRpc();
@@ -77,6 +86,15 @@ export function SubThreadConversation({ botId, thread }: { botId: string; thread
         data-testid="sub-thread-transcript"
         className="rk-scroll flex min-h-48 flex-1 flex-col gap-2 overflow-y-auto"
       >
+        {quote ? (
+          <blockquote
+            data-testid="sub-thread-quote"
+            dir="auto"
+            className="line-clamp-4 whitespace-pre-wrap border-s-2 border-border ps-3 text-body-sm text-muted-foreground"
+          >
+            {quote}
+          </blockquote>
+        ) : null}
         {messages.map((message) => (
           <MessageLine key={message.id} message={message} />
         ))}

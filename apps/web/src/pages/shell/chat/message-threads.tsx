@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
-import { subThreadName, threadsByParentMessage } from "@rakazo/core";
+import { copyableMessageText, subThreadName, threadsByParentMessage } from "@rakazo/core";
 import {
   Button,
   DropdownMenu,
@@ -12,7 +12,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { OverlayDialog } from "../../../components/OverlayDialog";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -27,6 +27,8 @@ export type SubThreadsModel = {
   /** Opens the thread a message started, or starts one from it. */
   replyInThread: (message: ThreadMessage) => void;
   open: (threadId: string) => void;
+  /** Remembers a main-chat message's text so the thread it started can quote it. */
+  rememberQuote?: (messageId: string, text: string) => void;
 };
 
 export const SubThreadsContext = createContext<SubThreadsModel | null>(null);
@@ -63,6 +65,7 @@ export function SubThreadsProvider({
     onSaved: (created) => setOpenId(created.threadId),
     onFailed: (error) => toast.error(errorText(error, t`Could not start a thread`)),
   });
+  const quotes = useRef(new Map<string, string>());
   const createRun = useRef(create.run);
   createRun.current = create.run;
   const threads = data ?? [];
@@ -73,7 +76,10 @@ export function SubThreadsProvider({
       threads: data ?? [],
       startedBy,
       open: setOpenId,
+      rememberQuote: (messageId, text) => quotes.current.set(messageId, text),
       replyInThread: (message) => {
+        const text = copyableMessageText(message);
+        if (text) quotes.current.set(message.id, text);
         const existing = startedBy.get(message.id);
         if (existing) setOpenId(existing.threadId);
         else createRun.current(message.id);
@@ -88,6 +94,7 @@ export function SubThreadsProvider({
         <SubThreadDialog
           botId={botId}
           thread={opened}
+          quote={opened.parentMessageId ? quotes.current.get(opened.parentMessageId) : undefined}
           listKey={read.queryKey}
           onClose={() => setOpenId(null)}
         />
@@ -99,11 +106,13 @@ export function SubThreadsProvider({
 function SubThreadDialog({
   botId,
   thread,
+  quote,
   listKey,
   onClose,
 }: {
   botId: string;
   thread: SubThreadView;
+  quote?: string;
   listKey: readonly unknown[];
   onClose: () => void;
 }) {
@@ -135,7 +144,7 @@ function SubThreadDialog({
         onRename={(title) => rename.run(title)}
         onToggleClosed={() => toggle.run()}
       />
-      <SubThreadConversation botId={botId} thread={thread} />
+      <SubThreadConversation botId={botId} thread={thread} quote={quote} />
     </OverlayDialog>
   );
 }
@@ -164,6 +173,11 @@ export function SubThreadsMenu() {
 export function SubThreadMarker({ message }: { message: ThreadMessage }) {
   const model = useSubThreads();
   const thread = model?.startedBy.get(message.id);
+  const remember = model?.rememberQuote;
+  const text = copyableMessageText(message);
+  useEffect(() => {
+    if (thread && text) remember?.(message.id, text);
+  }, [thread, text, remember, message.id]);
   if (!model || !thread) return null;
   return (
     <button

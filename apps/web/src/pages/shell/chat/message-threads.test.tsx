@@ -75,12 +75,14 @@ it("says how to start a thread when there are none", async () => {
 
 it("marks the message that started a thread and opens it on click", async () => {
   const open = vi.fn();
+  const rememberQuote = vi.fn();
   const started = thread("t1", { parentMessageId: "m1", messageCount: 4 });
   const model: SubThreadsModel = {
     threads: [started],
     startedBy: new Map([["m1", started]]),
     replyInThread: vi.fn(),
     open,
+    rememberQuote,
   };
   await act(async () =>
     root.render(
@@ -94,6 +96,7 @@ it("marks the message that started a thread and opens it on click", async () => 
   expect(markers).toHaveLength(1);
   await act(async () => markers[0]?.click());
   expect(open).toHaveBeenCalledWith("t1");
+  expect(rememberQuote).toHaveBeenCalledWith("m1", "hello");
 });
 
 it("renders no marker outside a chat that has threads", async () => {
