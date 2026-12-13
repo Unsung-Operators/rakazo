@@ -74,14 +74,30 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await expect(parentRow.getByTestId("sub-thread-marker")).toBeVisible();
   await expect(transcript.getByText(inThread)).toHaveCount(0);
 
-  const threads = await rpc<{ threadId: string }[]>(page, "subThreads/list", {
-    botId,
-    state: "all",
-  });
-  expect(threads).toHaveLength(1);
+  // "New thread" starts an empty thread tied to no message and opens it. At a phone width the
+  // bar sits below the floating header, so its buttons are not covered.
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.getByRole("button", { name: "Threads" }).click();
+  await page.getByTestId("sub-thread-new").click();
+  await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
+  await expect(page.getByTestId("sub-thread-quote")).toHaveCount(0);
+  const header = await page.getByTestId("chat-header").boundingBox();
+  const back = await page.getByTestId("sub-thread-back").boundingBox();
+  expect(back?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);
+  await captureScreenshot(page, testInfo, "new-thread-mobile");
+  await page.getByTestId("sub-thread-back").click();
+  await expect(page.getByTestId("sub-thread-bar")).toHaveCount(0);
+
+  const threads = await rpc<{ threadId: string; parentMessageId: string | null }[]>(
+    page,
+    "subThreads/list",
+    { botId, state: "all" },
+  );
+  expect(threads).toHaveLength(2);
+  expect(threads.filter((thread) => thread.parentMessageId === null)).toHaveLength(1);
   const read = await rpc<ThreadRead>(page, "threads/get", {
     botId,
-    subThreadId: threads[0]?.threadId,
+    subThreadId: threads.find((thread) => thread.parentMessageId)?.threadId,
   });
   expect(read.messages.some((message) => message.role === "bot")).toBe(true);
 });

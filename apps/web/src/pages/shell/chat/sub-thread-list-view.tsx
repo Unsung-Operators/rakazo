@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView } from "@rakazo/contracts";
 import { splitSubThreads, subThreadName } from "@rakazo/core";
 import { Disclosure } from "@rakazo/ui-web";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, Plus } from "lucide-react";
 
 function Row({
   thread,
@@ -39,6 +39,7 @@ export function SubThreadListView({
   onOpen,
   activeId,
   onMain,
+  onNew,
 }: {
   threads: readonly SubThreadView[];
   onOpen: (threadId: string) => void;
@@ -46,10 +47,12 @@ export function SubThreadListView({
   activeId?: string | undefined;
   /** Switches back to the main chat. When given, the list starts with a "Main chat" entry. */
   onMain?: () => void;
+  /** Starts an empty thread. When given, the list offers a "New thread" entry. */
+  onNew?: () => void;
 }) {
   const { open, closed } = splitSubThreads(threads);
   const empty = open.length === 0 && closed.length === 0;
-  if (empty && !onMain) {
+  if (empty && !onMain && !onNew) {
     return (
       <div className="flex flex-col items-center gap-2 p-6 text-center text-muted-foreground">
         <MessagesSquare size={20} aria-hidden />
@@ -71,7 +74,18 @@ export function SubThreadListView({
         >
           <Trans>Main chat</Trans>
         </button>
-      ) : null}{" "}
+      ) : null}
+      {onNew ? (
+        <button
+          type="button"
+          data-testid="sub-thread-new"
+          onClick={onNew}
+          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start text-body hover:bg-muted"
+        >
+          <Plus size={16} aria-hidden />
+          <Trans>New thread</Trans>
+        </button>
+      ) : null}
       {open.length > 0 ? (
         <ul>
           {open.map((thread) => (

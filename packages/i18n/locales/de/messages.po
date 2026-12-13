@@ -10209,6 +10209,10 @@ msgstr "Neuer Space"
 msgid "New task"
 msgstr "Neue Aufgabe"
 
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "New thread"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
 msgstr "Neue Variable"

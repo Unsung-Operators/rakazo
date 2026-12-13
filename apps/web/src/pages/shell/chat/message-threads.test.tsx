@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SubThreadsModel } from "./message-threads";
 import {
   SubThreadBarSlot,
+  SubThreadBody,
   SubThreadMarker,
   SubThreadsContext,
   SubThreadsMenu,
@@ -89,6 +90,7 @@ it("marks the message that started a thread and opens it on click", async () => 
     replyInThread: vi.fn(),
     open,
     openMain: vi.fn(),
+    newThread: vi.fn(),
     rememberQuote,
   };
   await act(async () =>
@@ -119,6 +121,7 @@ it("shows a bar only while a thread is open in place of the main chat", async ()
     replyInThread: vi.fn(),
     open: vi.fn(),
     openMain: vi.fn(),
+    newThread: vi.fn(),
   };
   await act(async () =>
     root.render(
@@ -243,12 +246,14 @@ it("offers the main chat even when the bot has no other thread", async () => {
 it("closes the threads menu once a thread or the main chat is picked", async () => {
   const open = vi.fn();
   const openMain = vi.fn();
+  const newThread = vi.fn();
   const model: SubThreadsModel = {
     threads: [thread("a", { title: "Login bug" })],
     startedBy: new Map(),
     replyInThread: vi.fn(),
     open,
     openMain,
+    newThread,
     rememberQuote: vi.fn(),
   };
   await act(async () =>
@@ -269,4 +274,63 @@ it("closes the threads menu once a thread or the main chat is picked", async () 
   await act(async () => row("sub-thread-main-row")?.click());
   expect(openMain).toHaveBeenCalledTimes(1);
   await vi.waitFor(() => expect(row("sub-thread-main-row")).toBeNull());
+});
+
+it("starts an empty thread from the menu, which also shows when the bot has no threads", async () => {
+  const newThread = vi.fn();
+  const model: SubThreadsModel = {
+    threads: [],
+    startedBy: new Map(),
+    replyInThread: vi.fn(),
+    open: vi.fn(),
+    openMain: vi.fn(),
+    newThread,
+  };
+  await act(async () =>
+    root.render(
+      <SubThreadsContext value={model}>
+        <SubThreadsMenu />
+      </SubThreadsContext>,
+    ),
+  );
+  await act(async () => container.querySelector<HTMLElement>('[aria-label="Threads"]')?.click());
+  const row = () => document.body.querySelector<HTMLElement>('[data-testid="sub-thread-new"]');
+  expect(row()).not.toBeNull();
+  await act(async () => row()?.click());
+  expect(newThread).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => expect(row()).toBeNull());
+});
+
+it("keeps the thread bar below the floating header and gives the transcript only a small gap", async () => {
+  const model: SubThreadsModel = {
+    threads: [],
+    startedBy: new Map(),
+    replyInThread: vi.fn(),
+    open: vi.fn(),
+    openMain: vi.fn(),
+    newThread: vi.fn(),
+    opened: {
+      thread: thread("t1", { title: "Login bug" }),
+      quote: undefined,
+      pending: false,
+      back: vi.fn(),
+      rename: vi.fn(),
+      toggleClosed: vi.fn(),
+    },
+  };
+  await act(async () =>
+    root.render(
+      <SubThreadsContext value={model}>
+        <SubThreadBarSlot />
+        <SubThreadBody>
+          <p data-testid="body" />
+        </SubThreadBody>
+      </SubThreadsContext>,
+    ),
+  );
+  expect(container.querySelector('[data-testid="sub-thread-bar"]')?.className).toContain(
+    "pt-(--chat-top-clearance)",
+  );
+  const wrapper = container.querySelector('[data-testid="body"]')?.parentElement;
+  expect(wrapper?.style.getPropertyValue("--chat-top-clearance")).toBe("0.75rem");
 });
