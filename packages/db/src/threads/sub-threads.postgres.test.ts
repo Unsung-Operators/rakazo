@@ -161,7 +161,7 @@ describePostgres("sub-threads (PostgreSQL)", () => {
   // column on every row, so the first sub-thread insert failed with a check violation.
   it("lets the owner checks accept a sub-thread and still reject an ownerless main chat", async () => {
     const fixture = asSystem(prisma);
-    const base = { spaceId: space, createdAt: new Date() };
+    const base = { spaceId: space, userId: ada, createdAt: new Date() };
     const parentId = sharedMain;
     const sub = await fixture.thread.create({
       data: { ...base, id: randomUUID(), parentThreadId: parentId, key: `chk-${randomUUID()}` },
