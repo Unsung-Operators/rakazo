@@ -7,7 +7,7 @@ import { resolveThreadTarget } from "./thread-target.js";
 const actor = { spaceId: "sp-1", userId: "u-1" } as Actor;
 
 function prismaWith(found: { id: string } | null) {
-  const findFirst = vi.fn(async () => found);
+  const findFirst = vi.fn(async (_args: { where: Record<string, unknown> }) => found);
   const bot = {
     findFirst: vi.fn(async () => ({ id: "bot-1", spaceId: "sp-1", thread: { id: "main-1" } })),
   };
@@ -29,7 +29,7 @@ describe("resolveThreadTarget with a sub-thread", () => {
       threadId: "sub-1",
       subThread: true,
     });
-    expect(findFirst.mock.calls[0]?.[0].where).toMatchObject({
+    expect(findFirst.mock.calls[0]?.[0]?.where).toMatchObject({
       id: "sub-1",
       spaceId: "sp-1",
       parentThreadId: "main-1",
