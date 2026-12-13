@@ -707,8 +707,14 @@ function LayoutContent() {
                       />
                       <Stack.Screen name="routines" options={glassHeaderOptions(t`Routines`)} />
                       <Stack.Screen name="routine" options={glassHeaderOptions(t`Routine`)} />
-                      <Stack.Screen name="sub-threads" options={glassHeaderOptions(t`Threads`)} />
-                      <Stack.Screen name="sub-thread" options={glassHeaderOptions(t`Thread`)} />
+                      <Stack.Screen
+                        name="sub-threads/index"
+                        options={glassHeaderOptions(t`Threads`)}
+                      />
+                      <Stack.Screen
+                        name="sub-threads/thread"
+                        options={glassHeaderOptions(t`Thread`)}
+                      />
                       <Stack.Screen
                         name="routine-runs"
                         options={glassHeaderOptions(t`Run history`)}

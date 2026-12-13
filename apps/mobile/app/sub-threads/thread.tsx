@@ -3,14 +3,13 @@ import { copyableMessageText, subThreadName } from "@rakazo/core";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, Text, TextInput, View } from "react-native";
-import { NativeActionButton } from "../components/native/native-action-button";
-import { LoadFailure } from "../components/ui/load-failure";
-import { LoadingIndicator } from "../components/ui/loading-indicator";
-import { errorText } from "../lib/api/user-error";
-import { useSideInsets } from "../lib/layout/side-insets";
-import { native, useMobileTokens } from "../lib/native/native";
-import { useSave } from "../lib/query/query";
-import { useSubThreadMessages } from "../lib/threads/sub-threads";
+import { NativeActionButton } from "../../components/native/native-action-button";
+import { LoadFailure } from "../../components/ui/load-failure";
+import { LoadingIndicator } from "../../components/ui/loading-indicator";
+import { errorText } from "../../lib/api/user-error";
+import { useSideInsets } from "../../lib/layout/side-insets";
+import { native, useMobileTokens } from "../../lib/native/native";
+import { useSubThreadActions, useSubThreadMessages } from "../../lib/threads/sub-threads";
 
 /** One thread: its messages, a box to send into it, and rename and close or reopen. */
 export default function SubThread() {
@@ -27,24 +26,25 @@ export default function SubThread() {
   );
   const [draft, setDraft] = useState("");
   const [title, setTitle] = useState<string | null>(null);
-  const send = useSave<string>({
-    save: (text, rpc) => rpc("threads/send", { botId, subThreadId: threadId, text }),
-    stale: staleKeys,
-    onSaved: () => setDraft(""),
-    onFailed: (error) => Alert.alert(t`Could not send`, errorText(error)),
-  });
-  const rename = useSave<string>({
-    save: (next, rpc) => rpc("subThreads/rename", { threadId, title: next }),
-    stale: staleKeys,
-    onSaved: () => setTitle(null),
-    onFailed: (error) => Alert.alert(t`Could not rename`, errorText(error)),
-  });
-  const toggle = useSave<void>({
-    save: (_input, rpc) =>
-      rpc(thread?.closedAt ? "subThreads/reopen" : "subThreads/close", { threadId }),
-    stale: staleKeys,
-    onFailed: (error) => Alert.alert(t`Could not update the thread`, errorText(error)),
-  });
+  const { send, rename, toggle } = useSubThreadActions(
+    botId,
+    threadId,
+    Boolean(thread?.closedAt),
+    staleKeys,
+    {
+      send: {
+        onSaved: () => setDraft(""),
+        onFailed: (error) => Alert.alert(t`Could not send`, errorText(error)),
+      },
+      rename: {
+        onSaved: () => setTitle(null),
+        onFailed: (error) => Alert.alert(t`Could not rename`, errorText(error)),
+      },
+      toggle: {
+        onFailed: (error) => Alert.alert(t`Could not update the thread`, errorText(error)),
+      },
+    },
+  );
   if (!loaded || !thread) {
     return failed ? (
       <LoadFailure message={t`Could not load thread`} actionLabel={t`Try again`} onRetry={retry} />

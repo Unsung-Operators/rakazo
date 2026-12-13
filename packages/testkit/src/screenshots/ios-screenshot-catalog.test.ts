@@ -26,6 +26,9 @@ const UNCOVERED: Record<string, string> = {
   share: "Android only: iOS has no share extension yet",
   "bot-templates/share":
     "opens from a bot's own menu with its id; the catalog flow does not open one yet",
+  "sub-threads/index":
+    "the catalog fixtures have no bot threads; mobile threads are untested on a device",
+  "sub-threads/thread": "opens from a bot thread; the catalog fixtures have none",
   "this-phone": "Android only: iOS has no app usage action yet",
 };
 

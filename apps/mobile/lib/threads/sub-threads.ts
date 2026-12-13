@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback } from "react";
 import { useSpaceChanges } from "../api/roster-signals";
-import { queryClient, rpcQuery } from "../query/query";
+import { queryClient, rpcQuery, useSave } from "../query/query";
 
 /** A bot's threads (open and closed), read on focus and whenever runs change. */
 export function useSubThreads(botId: string) {
@@ -48,4 +48,36 @@ export function useSubThreadMessages(botId: string, threadId: string) {
       rpcQuery("subThreads/list", { botId, state: "all" }).queryKey,
     ],
   };
+}
+
+type ThreadAction<T> = { onSaved?: () => void; onFailed: (error: unknown) => void } & { _t?: T };
+
+/** Send into, rename, and close or reopen one thread; each refreshes the thread's reads. */
+export function useSubThreadActions(
+  botId: string,
+  threadId: string,
+  closed: boolean,
+  stale: ReturnType<typeof useSubThreadMessages>["staleKeys"],
+  handlers: {
+    send: ThreadAction<string>;
+    rename: ThreadAction<string>;
+    toggle: Pick<ThreadAction<void>, "onFailed">;
+  },
+) {
+  const send = useSave<string>({
+    save: (text, rpc) => rpc("threads/send", { botId, subThreadId: threadId, text }),
+    stale,
+    ...handlers.send,
+  });
+  const rename = useSave<string>({
+    save: (next, rpc) => rpc("subThreads/rename", { threadId, title: next }),
+    stale,
+    ...handlers.rename,
+  });
+  const toggle = useSave<void>({
+    save: (_input, rpc) => rpc(closed ? "subThreads/reopen" : "subThreads/close", { threadId }),
+    stale,
+    ...handlers.toggle,
+  });
+  return { send, rename, toggle };
 }

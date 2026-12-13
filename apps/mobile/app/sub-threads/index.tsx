@@ -3,12 +3,16 @@ import type { SubThreadView } from "@rakazo/contracts";
 import { splitSubThreads, subThreadName } from "@rakazo/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView } from "react-native";
-import { SettingsGroup, SettingsLabel, SettingsRow } from "../components/settings/settings-group";
-import { LoadFailure } from "../components/ui/load-failure";
-import { LoadingIndicator } from "../components/ui/loading-indicator";
-import { useSideInsets } from "../lib/layout/side-insets";
-import { native } from "../lib/native/native";
-import { useSubThreads } from "../lib/threads/sub-threads";
+import {
+  SettingsGroup,
+  SettingsLabel,
+  SettingsRow,
+} from "../../components/settings/settings-group";
+import { LoadFailure } from "../../components/ui/load-failure";
+import { LoadingIndicator } from "../../components/ui/loading-indicator";
+import { useSideInsets } from "../../lib/layout/side-insets";
+import { native } from "../../lib/native/native";
+import { useSubThreads } from "../../lib/threads/sub-threads";
 
 /** A bot's threads: open ones first, closed ones below. */
 export default function SubThreads() {
@@ -19,7 +23,7 @@ export default function SubThreads() {
   const { threads, failed, retry } = useSubThreads(botId);
   const open = (thread: SubThreadView) =>
     router.push({
-      pathname: "/sub-thread",
+      pathname: "/sub-threads/thread",
       params: { botId, threadId: thread.threadId, ...(name ? { name } : {}) },
     });
   const row = (thread: SubThreadView) => (
