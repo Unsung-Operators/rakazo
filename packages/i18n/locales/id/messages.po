@@ -5615,7 +5615,6 @@ msgstr "Tidak dapat mencari di skills.sh."
 
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "Tidak dapat mengirim"
 
@@ -7629,6 +7628,10 @@ msgstr "Kolom untuk dibandingkan (opsional)"
 msgid "File"
 msgstr "File"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "File atau folder di komputer"
@@ -9220,6 +9223,10 @@ msgstr "Folder email"
 msgid "Mailbox"
 msgstr "Kotak surat"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9599,10 +9606,6 @@ msgstr "Pesan dari {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Pesan dari agen lain"
-
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
-msgid "Message in this thread"
-msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -13610,7 +13613,6 @@ msgstr "Panduan host mandiri"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15641,7 +15643,6 @@ msgstr "Selesai berpikir"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Utas"
 

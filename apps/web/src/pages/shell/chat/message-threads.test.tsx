@@ -6,8 +6,9 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SubThreadsModel } from "./message-threads";
-import { SubThreadMarker, SubThreadsContext } from "./message-threads";
+import { SubThreadBarSlot, SubThreadMarker, SubThreadsContext } from "./message-threads";
 import { SubThreadListView } from "./sub-thread-list-view";
+import { SubThreadBar } from "./sub-thread-view";
 
 const thread = (id: string, over: Partial<SubThreadView> = {}): SubThreadView => ({
   threadId: id,
@@ -102,4 +103,69 @@ it("marks the message that started a thread and opens it on click", async () => 
 it("renders no marker outside a chat that has threads", async () => {
   await act(async () => root.render(<SubThreadMarker message={message} />));
   expect(container.querySelector('[data-testid="sub-thread-marker"]')).toBeNull();
+});
+
+it("shows a bar only while a thread is open in place of the main chat", async () => {
+  const back = vi.fn();
+  const base: SubThreadsModel = {
+    threads: [],
+    startedBy: new Map(),
+    replyInThread: vi.fn(),
+    open: vi.fn(),
+  };
+  await act(async () =>
+    root.render(
+      <SubThreadsContext value={base}>
+        <SubThreadBarSlot />
+      </SubThreadsContext>,
+    ),
+  );
+  expect(container.querySelector('[data-testid="sub-thread-bar"]')).toBeNull();
+  const opened = {
+    thread: thread("t1", { title: "Login bug" }),
+    quote: undefined,
+    pending: false,
+    back,
+    rename: vi.fn(),
+    toggleClosed: vi.fn(),
+  };
+  await act(async () =>
+    root.render(
+      <SubThreadsContext value={{ ...base, opened }}>
+        <SubThreadBarSlot />
+      </SubThreadsContext>,
+    ),
+  );
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="sub-thread-back"]')?.click(),
+  );
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+it("offers the way back, a rename and close or reopen above an open thread", async () => {
+  const onBack = vi.fn();
+  const onRename = vi.fn();
+  const onToggleClosed = vi.fn();
+  await act(async () =>
+    root.render(
+      <SubThreadBar
+        thread={thread("t1", { title: "Login bug" })}
+        quote="the parent message"
+        pending={false}
+        onBack={onBack}
+        onRename={onRename}
+        onToggleClosed={onToggleClosed}
+      />,
+    ),
+  );
+  expect(container.querySelector('[data-testid="sub-thread-quote"]')?.textContent).toBe(
+    "the parent message",
+  );
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="sub-thread-back"]')?.click(),
+  );
+  expect(onBack).toHaveBeenCalledTimes(1);
+  const buttons = [...container.querySelectorAll<HTMLButtonElement>("button")];
+  await act(async () => buttons.find((button) => button.textContent === "Close thread")?.click());
+  expect(onToggleClosed).toHaveBeenCalledTimes(1);
 });

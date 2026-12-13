@@ -30,28 +30,37 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await parentRow.getByTestId("message-hover-rail").getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Reply in thread" }).click();
 
-  const dialog = page.getByTestId("sub-thread-dialog");
-  await expect(dialog).toBeVisible();
+  // The thread takes the place of the main chat; there is no dialog.
+  const bar = page.getByTestId("sub-thread-bar");
+  await expect(bar).toBeVisible();
+  await expect(page.getByTestId("sub-thread-dialog")).toHaveCount(0);
   // The thread quotes the message it started from.
-  await expect(dialog.getByTestId("sub-thread-quote")).toContainText(parentText);
+  await expect(bar.getByTestId("sub-thread-quote")).toContainText(parentText);
+  await expect(transcript.getByText(parentText)).toHaveCount(0);
 
   const inThread = `in-thread-${stamp}`;
-  await dialog.getByRole("textbox", { name: "Message in this thread" }).fill(inThread);
-  await dialog.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(dialog.getByTestId("sub-thread-message").filter({ hasText: inThread })).toBeVisible({
+  await composer.fill(inThread);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(transcript.locator("[data-message-id]").filter({ hasText: inThread })).toBeVisible({
     timeout: 20_000,
   });
-  // The run answers in the thread.
-  await expect(
-    dialog.locator('[data-testid="sub-thread-message"][data-role="bot"]'),
-  ).not.toHaveCount(0, { timeout: 45_000 });
-  await captureScreenshot(page, testInfo, "reply-in-thread-dialog");
+  // The run answers in the thread, through the normal chat view.
+  await expect(transcript.getByTestId("message-bot-bubble")).not.toHaveCount(0, {
+    timeout: 45_000,
+  });
+  await captureScreenshot(page, testInfo, "reply-in-thread-in-place");
 
-  // The thread's reply never lands in the main chat; the parent now carries the marker.
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  // Back to the main chat: the thread's reply never landed there, and the parent carries the marker.
+  await bar.getByTestId("sub-thread-back").click();
+  await expect(bar).toHaveCount(0);
   await expect(parentRow.getByTestId("sub-thread-marker")).toBeVisible();
   await expect(transcript.getByText(inThread)).toHaveCount(0);
   await expect(transcript.getByTestId("message-bot-bubble")).toHaveCount(mainBotBubbles);
+
+  // The marker opens the thread in place again.
+  await parentRow.getByTestId("sub-thread-marker").click();
+  await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
+  await expect(transcript.getByText(inThread)).toBeVisible();
 
   const threads = await rpc<{ threadId: string }[]>(page, "subThreads/list", {
     botId,

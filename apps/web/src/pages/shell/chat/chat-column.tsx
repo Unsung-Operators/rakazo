@@ -6,7 +6,7 @@ import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
-import { SubThreadsProvider } from "./message-threads";
+import { SubThreadBarSlot, SubThreadsProvider } from "./message-threads";
 import "./chat-top-fade.css";
 
 /** The open chat's column beside the sidebar: its floating header, find bar, body and composer. */
@@ -19,6 +19,8 @@ export function ChatColumn({
   header,
   pinTarget,
   onJumpToMessage,
+  openSubThreadId,
+  onOpenSubThread,
   children,
   composer,
 }: {
@@ -32,6 +34,9 @@ export function ChatColumn({
   header: ReactNode;
   pinTarget?: ChatTarget;
   onJumpToMessage?: (messageId: string) => void;
+  /** The thread the shell has pointed the chat at, if any. */
+  openSubThreadId?: string | undefined;
+  onOpenSubThread?: (threadId: string | undefined) => void;
   children: ReactNode;
   composer: ReactNode;
 }) {
@@ -39,51 +44,52 @@ export function ChatColumn({
   const [dropZone, setDropZone] = useState<HTMLElement | null>(null);
   return (
     // Keep the composer's z-index inside the chat so phone overlays like the side panel cover it.
-    <main
-      ref={setDropZone}
-      data-space-switch="main"
-      aria-hidden={drawerOpen || undefined}
-      inert={drawerOpen || covered}
-      className="relative isolate flex min-w-0 flex-1 flex-col bg-background"
-    >
-      {/* Inside main so the composer and its menus stay above it. */}
-      {!drawerOpen ? (
-        <div
-          data-testid="mobile-sidebar-swipe-edge"
-          aria-hidden="true"
-          className="absolute bottom-20 start-0 top-16 z-20 w-8 touch-none md:hidden"
-        />
-      ) : null}
-      <CallReturnBar />
-      {/* The header floats so the transcript scrolls under its buttons. */}
-      <div
-        ref={chatColumnRef}
-        data-finding={findOpen || undefined}
-        className="relative flex min-h-0 flex-1 flex-col"
+    <SubThreadsProvider target={pinTarget} openId={openSubThreadId} onOpenChange={onOpenSubThread}>
+      <main
+        ref={setDropZone}
+        data-space-switch="main"
+        aria-hidden={drawerOpen || undefined}
+        inert={drawerOpen || covered}
+        className="relative isolate flex min-w-0 flex-1 flex-col bg-background"
       >
-        {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
-        <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
-        {/* Fades the transcript where it scrolls under the header; its height is the transcript's top clearance. */}
-        <div
-          aria-hidden="true"
-          data-testid="chat-top-fade"
-          className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
-        />
-        {findOpen ? (
-          <div className="absolute end-3 top-14 z-20">
-            <ChatFindBar scope={chatColumnRef} inputRef={findInputRef} onClose={onCloseFind} />
-          </div>
+        {/* Inside main so the composer and its menus stay above it. */}
+        {!drawerOpen ? (
+          <div
+            data-testid="mobile-sidebar-swipe-edge"
+            aria-hidden="true"
+            className="absolute bottom-20 start-0 top-16 z-20 w-8 touch-none md:hidden"
+          />
         ) : null}
-        <MessagePinsProvider target={pinTarget} onJump={onJumpToMessage}>
-          <SubThreadsProvider target={pinTarget}>
+        <CallReturnBar />
+        {/* The header floats so the transcript scrolls under its buttons. */}
+        <div
+          ref={chatColumnRef}
+          data-finding={findOpen || undefined}
+          className="relative flex min-h-0 flex-1 flex-col"
+        >
+          {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
+          <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
+          {/* Fades the transcript where it scrolls under the header; its height is the transcript's top clearance. */}
+          <div
+            aria-hidden="true"
+            data-testid="chat-top-fade"
+            className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
+          />
+          {findOpen ? (
+            <div className="absolute end-3 top-14 z-20">
+              <ChatFindBar scope={chatColumnRef} inputRef={findInputRef} onClose={onCloseFind} />
+            </div>
+          ) : null}
+          <MessagePinsProvider target={pinTarget} onJump={onJumpToMessage}>
             {header}
+            <SubThreadBarSlot />
             <AttachmentPlaybackPausedContext value={drawerOpen || covered}>
               {children}
             </AttachmentPlaybackPausedContext>
-          </SubThreadsProvider>
-        </MessagePinsProvider>
-      </div>
-      <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
-    </main>
+          </MessagePinsProvider>
+        </div>
+        <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
+      </main>
+    </SubThreadsProvider>
   );
 }

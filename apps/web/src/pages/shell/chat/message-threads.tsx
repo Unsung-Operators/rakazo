@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
-import { copyableMessageText, subThreadName, threadsByParentMessage } from "@rakazo/core";
+import { copyableMessageText, threadsByParentMessage } from "@rakazo/core";
 import {
   Button,
   DropdownMenu,
@@ -12,13 +12,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { OverlayDialog } from "../../../components/OverlayDialog";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { SubThreadListView } from "./sub-thread-list-view";
-import { SubThreadConversation, SubThreadHeaderControls } from "./sub-thread-view";
+import { SubThreadBar } from "./sub-thread-view";
 
 export type SubThreadsModel = {
   threads: readonly SubThreadView[];
@@ -29,6 +28,15 @@ export type SubThreadsModel = {
   open: (threadId: string) => void;
   /** Remembers a main-chat message's text so the thread it started can quote it. */
   rememberQuote?: (messageId: string, text: string) => void;
+  /** The thread shown in place of the main chat, with the actions its bar offers. */
+  opened?: {
+    thread: SubThreadView;
+    quote: string | undefined;
+    pending: boolean;
+    back: () => void;
+    rename: (title: string) => void;
+    toggleClosed: () => void;
+  };
 };
 
 export const SubThreadsContext = createContext<SubThreadsModel | null>(null);
@@ -39,18 +47,23 @@ function useSubThreads() {
 
 /**
  * Threads of the open bot chat: the list, "Reply in thread", the "N replies" marker and the
- * dialog that shows one thread. Chats that cannot have threads (groups) get no provider value.
+ * bar of the thread shown in place of the main chat. Which thread is open lives in the shell,
+ * which points the chat view at it. Chats that cannot have threads (groups) get no value.
  */
 export function SubThreadsProvider({
   target,
+  openId,
+  onOpenChange,
   children,
 }: {
   target?: ChatTarget;
+  openId?: string | undefined;
+  onOpenChange?: (threadId: string | undefined) => void;
   children: ReactNode;
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const botId = target?.botId;
+  const botId = target && "botId" in target ? target.botId : undefined;
   const read = queries.subThreads.list.queryOptions({
     input: { botId: botId ?? "", state: "all" },
     enabled: Boolean(botId),
@@ -58,17 +71,30 @@ export function SubThreadsProvider({
     refetchInterval: 15_000,
   });
   const { data } = useQuery(read);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const setOpenId = (id: string | undefined) => onOpenChange?.(id);
   const create = useSave<string, { threadId: string }>({
     save: (parentMessageId, rpc) => rpc.subThreads.create({ botId: botId ?? "", parentMessageId }),
     stale: [read.queryKey],
     onSaved: (created) => setOpenId(created.threadId),
     onFailed: (error) => toast.error(errorText(error, t`Could not start a thread`)),
   });
+  const rename = useSave<string>({
+    save: (title, client) => client.subThreads.rename({ threadId: openId ?? "", title }),
+    stale: [read.queryKey],
+    onFailed: (error) => toast.error(errorText(error, t`Could not rename`)),
+  });
+  const opened = (data ?? []).find((thread) => thread.threadId === openId);
+  const toggle = useSave<void>({
+    save: (_input, client) =>
+      opened?.closedAt
+        ? client.subThreads.reopen({ threadId: openId ?? "" })
+        : client.subThreads.close({ threadId: openId ?? "" }),
+    stale: [read.queryKey],
+    onFailed: (error) => toast.error(errorText(error, t`Could not update the thread`)),
+  });
   const quotes = useRef(new Map<string, string>());
   const createRun = useRef(create.run);
   createRun.current = create.run;
-  const threads = data ?? [];
   const value = useMemo<SubThreadsModel | null>(() => {
     if (!botId) return null;
     const startedBy = threadsByParentMessage(data ?? []);
@@ -84,68 +110,38 @@ export function SubThreadsProvider({
         if (existing) setOpenId(existing.threadId);
         else createRun.current(message.id);
       },
+      ...(opened
+        ? {
+            opened: {
+              thread: opened,
+              quote: opened.parentMessageId
+                ? quotes.current.get(opened.parentMessageId)
+                : undefined,
+              pending: rename.pending || toggle.pending,
+              back: () => setOpenId(undefined),
+              rename: (title: string) => rename.run(title),
+              toggleClosed: () => toggle.run(),
+            },
+          }
+        : {}),
     };
-  }, [botId, data]);
-  const opened = threads.find((thread) => thread.threadId === openId);
-  return (
-    <SubThreadsContext value={value}>
-      {children}
-      {botId && opened ? (
-        <SubThreadDialog
-          botId={botId}
-          thread={opened}
-          quote={opened.parentMessageId ? quotes.current.get(opened.parentMessageId) : undefined}
-          listKey={read.queryKey}
-          onClose={() => setOpenId(null)}
-        />
-      ) : null}
-    </SubThreadsContext>
-  );
+  }, [botId, data, opened, rename.pending, toggle.pending, onOpenChange]);
+  return <SubThreadsContext value={value}>{children}</SubThreadsContext>;
 }
 
-function SubThreadDialog({
-  botId,
-  thread,
-  quote,
-  listKey,
-  onClose,
-}: {
-  botId: string;
-  thread: SubThreadView;
-  quote?: string;
-  listKey: readonly unknown[];
-  onClose: () => void;
-}) {
-  const { t } = useLingui();
-  const rename = useSave<string, { threadId: string }>({
-    save: (title, rpc) => rpc.subThreads.rename({ threadId: thread.threadId, title }),
-    stale: [listKey],
-    onFailed: (error) => toast.error(errorText(error, t`Could not rename`)),
-  });
-  const toggle = useSave<void>({
-    save: (_input, rpc) =>
-      thread.closedAt
-        ? rpc.subThreads.reopen({ threadId: thread.threadId })
-        : rpc.subThreads.close({ threadId: thread.threadId }),
-    stale: [listKey],
-    onFailed: (error) => toast.error(errorText(error, t`Could not update the thread`)),
-  });
+/** The bar above a thread shown in place of the main chat; nothing in the main chat. */
+export function SubThreadBarSlot() {
+  const opened = useSubThreads()?.opened;
+  if (!opened) return null;
   return (
-    <OverlayDialog
-      size="lg"
-      onClose={onClose}
-      testId="sub-thread-dialog"
-      title={subThreadName(thread) ?? t`Thread`}
-      bodyClassName="flex flex-col gap-3"
-    >
-      <SubThreadHeaderControls
-        thread={thread}
-        pending={rename.pending || toggle.pending}
-        onRename={(title) => rename.run(title)}
-        onToggleClosed={() => toggle.run()}
-      />
-      <SubThreadConversation botId={botId} thread={thread} quote={quote} />
-    </OverlayDialog>
+    <SubThreadBar
+      thread={opened.thread}
+      quote={opened.quote}
+      pending={opened.pending}
+      onBack={opened.back}
+      onRename={opened.rename}
+      onToggleClosed={opened.toggleClosed}
+    />
   );
 }
 
@@ -178,7 +174,7 @@ export function SubThreadMarker({ message }: { message: ThreadMessage }) {
   useEffect(() => {
     if (thread && text) remember?.(message.id, text);
   }, [thread, text, remember, message.id]);
-  if (!model || !thread) return null;
+  if (!model || !thread || model.opened) return null;
   return (
     <button
       type="button"
@@ -199,7 +195,7 @@ export function SubThreadMarker({ message }: { message: ThreadMessage }) {
 /** The "Reply in thread" menu action, offered only where threads exist. */
 export function ReplyInThreadItem({ message }: { message: ThreadMessage }) {
   const model = useSubThreads();
-  if (!model || message.role === "system") return null;
+  if (!model || model.opened || message.role === "system") return null;
   const started = model.startedBy.has(message.id);
   return (
     <DropdownMenuItem onClick={() => model.replyInThread(message)}>
