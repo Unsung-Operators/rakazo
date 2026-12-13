@@ -712,10 +712,6 @@ function LayoutContent() {
                         options={glassHeaderOptions(t`Threads`)}
                       />
                       <Stack.Screen
-                        name="sub-threads/thread"
-                        options={glassHeaderOptions(t`Thread`)}
-                      />
-                      <Stack.Screen
                         name="routine-runs"
                         options={glassHeaderOptions(t`Run history`)}
                       />

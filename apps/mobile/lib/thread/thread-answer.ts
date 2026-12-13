@@ -1,9 +1,11 @@
 import type { LoginFieldInput, RpcInput } from "@rakazo/contracts";
 import type { MobileMessage } from "../api/mobile-types";
 import { hapticSuccess } from "../native/haptics";
+import { chatRpcTarget } from "./chat-target";
 
 export type ThreadAnswerContext = {
   botId: string | undefined;
+  subThreadId?: string | undefined;
   groupId: string | undefined;
   readOnly: boolean;
   rpc: (proc: "threads/answer", body: RpcInput<"threads/answer">) => Promise<unknown>;
@@ -17,6 +19,7 @@ export type ThreadAnswerContext = {
 export async function answerThreadMessage(
   {
     botId,
+    subThreadId,
     groupId,
     readOnly,
     rpc,
@@ -34,7 +37,7 @@ export async function answerThreadMessage(
   if (readOnly || (!botId && !groupId) || !message.runId) return;
   markRead();
   await rpc("threads/answer", {
-    ...(groupId ? { groupId } : { botId }),
+    ...chatRpcTarget({ botId, groupId, subThreadId }),
     runId: message.runId,
     messageId: message.id,
     answer,

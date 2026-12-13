@@ -22,6 +22,7 @@ import { currentSessionGeneration } from "../api/session";
 import { errorText } from "../api/user-error";
 import { getHapticsEnabled, hapticSuccess } from "../native/haptics";
 import { noteRunCompleted } from "../platform/store-review";
+import { chatRpcTarget } from "./chat-target";
 import type { ThreadJumpAnchor } from "./thread-jump";
 import type { PinnedThreadWindow } from "./thread-window";
 
@@ -40,6 +41,7 @@ const FEEDBACK_HEAD_BUDGET_MS = 250;
  */
 export function useThreadLiveSubscription({
   botId,
+  subThreadId,
   chatThreadId,
   groupId,
   foreground,
@@ -65,6 +67,8 @@ export function useThreadLiveSubscription({
   markReadIfVisible,
 }: {
   botId?: string;
+  /** A thread of the bot shown in place of its main chat. */
+  subThreadId?: string;
   /** The bot's chat for this person: a new one, after a switch to or from private chats, starts over. */
   chatThreadId?: string;
   groupId?: string;
@@ -102,6 +106,7 @@ export function useThreadLiveSubscription({
   visible.current = foreground && focused;
   const previousChat = useRef<{
     botId?: string;
+    subThreadId?: string;
     groupId?: string;
     chatThreadId?: string;
     sessionEpoch: number;
@@ -109,11 +114,12 @@ export function useThreadLiveSubscription({
 
   useEffect(() => {
     const previous = previousChat.current;
-    previousChat.current = { botId, groupId, chatThreadId, sessionEpoch };
+    previousChat.current = { botId, subThreadId, groupId, chatThreadId, sessionEpoch };
     if (
       previous &&
       jumpGeneration &&
       (previous.botId !== botId ||
+        previous.subThreadId !== subThreadId ||
         previous.groupId !== groupId ||
         previous.sessionEpoch !== sessionEpoch ||
         (previous.chatThreadId && chatThreadId && previous.chatThreadId !== chatThreadId))
@@ -123,7 +129,7 @@ export function useThreadLiveSubscription({
     liveCursor.current = null;
     liveProjectionFloor.current = -1;
     completedRuns.current.clear();
-  }, [botId, chatThreadId, groupId, sessionEpoch]);
+  }, [botId, subThreadId, chatThreadId, groupId, sessionEpoch]);
 
   useEffect(() => {
     feedbackBoundary.current = null;
@@ -154,7 +160,7 @@ export function useThreadLiveSubscription({
           ? requestDeadline(FEEDBACK_HEAD_BUDGET_MS, "Feedback baseline timed out", abort.signal)
           : undefined;
         try {
-          const head = await rpc("threads/head", groupId ? { groupId } : { botId: botId! }, {
+          const head = await rpc("threads/head", chatRpcTarget({ botId, groupId, subThreadId }), {
             signal: deadline?.signal ?? abort.signal,
           });
           if (!current()) return;
@@ -185,7 +191,7 @@ export function useThreadLiveSubscription({
       boundary.pending.clear();
       if (feedbackBoundary.current === boundary) feedbackBoundary.current = null;
     };
-  }, [botId, chatThreadId, groupId, foreground, focused, readOnly, sessionEpoch]);
+  }, [botId, subThreadId, chatThreadId, groupId, foreground, focused, readOnly, sessionEpoch]);
 
   useEffect(() => {
     // Resume the same chat from its applied cursor so pinned and expanded windows catch up.
@@ -214,7 +220,7 @@ export function useThreadLiveSubscription({
       const next = resuming
         ? null
         : messageId
-          ? await rpc("threads/get", groupId ? { groupId } : { botId: botId! }).catch(
+          ? await rpc("threads/get", chatRpcTarget({ botId, groupId, subThreadId })).catch(
               (err: unknown) => {
                 setError(errorText(err));
                 return null;
@@ -254,7 +260,7 @@ export function useThreadLiveSubscription({
         try {
           liveSubscribed.current = true;
           await subscribeThread(
-            groupId ? { groupId } : { botId: botId! },
+            chatRpcTarget({ botId, groupId, subThreadId }),
             cursor,
             (event) => {
               if (abort.signal.aborted || sessionGeneration !== currentSessionGeneration()) return;
@@ -379,6 +385,7 @@ export function useThreadLiveSubscription({
     };
   }, [
     botId,
+    subThreadId,
     chatThreadId,
     groupId,
     foreground,

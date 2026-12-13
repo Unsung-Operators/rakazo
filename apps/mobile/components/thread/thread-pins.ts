@@ -15,7 +15,7 @@ export function useThreadPins({
   readOnly,
   jump,
 }: {
-  target: { botId?: string; groupId?: string };
+  target: { botId?: string; groupId?: string; subThreadId?: string };
   enabled: boolean;
   focused: boolean;
   readOnly: boolean;

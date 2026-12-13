@@ -8,6 +8,7 @@ import { rpc } from "../api/api";
 import type { MobileMessage } from "../api/mobile-types";
 import { errorText } from "../api/user-error";
 import { dismissThreadNotifications } from "../notifications/live-notifications";
+import { chatKey, chatRpcTarget } from "./chat-target";
 
 /**
  * Read state for one open chat: each open or return is a visit, the chat is marked read while it
@@ -15,6 +16,7 @@ import { dismissThreadNotifications } from "../notifications/live-notifications"
  */
 export function useThreadRead({
   botId,
+  subThreadId,
   groupId,
   focused,
   readOnly,
@@ -22,6 +24,8 @@ export function useThreadRead({
   snapshotReady = true,
 }: {
   botId?: string;
+  /** A thread of the bot shown in place of its main chat. */
+  subThreadId?: string;
   groupId?: string;
   focused: boolean;
   readOnly: boolean;
@@ -55,7 +59,7 @@ export function useThreadRead({
   const [readBoundary, setReadBoundary] = useState<ReadBoundary | null>(null);
   // A chat's markRead calls run one at a time so the request that opened it answers first.
   const [readInOrder] = useState(createChatQueues);
-  const threadKey = groupId ?? botId;
+  const threadKey = chatKey({ botId, groupId, subThreadId });
   if (readVisit.current.target !== threadKey || (focused && !readVisit.current.focused)) {
     readVisit.current = { target: threadKey, visit: readVisit.current.visit + 1, focused };
     readVisibleTarget.current = null;
@@ -73,13 +77,13 @@ export function useThreadRead({
     markedUnread?.visit === readVisit.current.visit ? markedUnread.messageId : undefined;
   const markUnreadFrom = (message: MobileMessage) => {
     const visit = readVisit.current.visit;
-    const target = groupId ?? botId;
+    const target = chatKey({ botId, groupId, subThreadId });
     if (!target) return;
     heldUnread.current = visit;
     // Through the chat's read queue, so a read already sent lands first and this one wins.
     void readInOrder(target, () =>
       rpc("threads/markUnread", {
-        ...(groupId ? { groupId } : { botId: botId! }),
+        ...chatRpcTarget({ botId, groupId, subThreadId }),
         messageId: message.id,
       }),
     )
@@ -102,7 +106,7 @@ export function useThreadRead({
       !navigation.isFocused()
     )
       return;
-    const target = groupId ?? botId;
+    const target = chatKey({ botId, groupId, subThreadId });
     if (!target) return;
     // Before the first snapshot commits the rendered frontier is unknown. Defer the visit's ack
     // rather than sending an uncapped read that could pass the cached transcript (#8449). The
@@ -127,7 +131,7 @@ export function useThreadRead({
       AppState.currentState === "active" &&
       navigation.isFocused()
         ? rpc("threads/markRead", {
-            ...(groupId ? { groupId } : { botId: botId! }),
+            ...chatRpcTarget({ botId, groupId, subThreadId }),
             ...(cap !== undefined ? { displayedSeq: cap } : {}),
           })
         : Promise.resolve(null),
@@ -149,7 +153,7 @@ export function useThreadRead({
         if (readVisibleTarget.current === target) readVisibleTarget.current = null;
         if (readAckedSeq.current === cap) readAckedSeq.current = undefined;
       });
-  }, [botId, groupId, navigation, readInOrder, readOnly]);
+  }, [botId, subThreadId, groupId, navigation, readInOrder, readOnly]);
 
   // Once the snapshot is ready, and again when a refreshed/longer transcript renders a new
   // frontier while the chat stays open, acknowledge through it so the capped read advances and

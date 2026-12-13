@@ -20,6 +20,7 @@ import {
   writeSavedThread,
 } from "../inbox/saved-chats";
 import { onNotificationThreadOpened } from "../notifications/notification-open";
+import { chatCapabilities, chatRpcTarget } from "./chat-target";
 import { onConversationCleared } from "./conversation-cleared";
 import { threadRefreshDelayMs } from "./refresh";
 import type { ThreadListScroll } from "./scroll/thread-list-scroll";
@@ -40,6 +41,7 @@ export function useThreadSync({
   history,
   scroll,
   botId,
+  subThreadId,
   chatThreadId,
   groupId,
   messageId,
@@ -60,6 +62,8 @@ export function useThreadSync({
   history: ThreadHistory;
   scroll: ThreadListScroll;
   botId?: string;
+  /** A thread of the bot shown in place of its main chat. */
+  subThreadId?: string;
   /** The bot's chat for this person, which changes when the bot switches to private chats. */
   chatThreadId?: string;
   groupId?: string;
@@ -98,6 +102,8 @@ export function useThreadSync({
     jumpScrollTarget,
     jumpAnchor,
   } = history;
+  // A thread's messages are never kept in the saved copy of the bot's main chat.
+  const canSaveOffline = chatCapabilities({ botId, subThreadId }).canSaveOffline;
   const handledNotificationJump = useRef<{
     botId?: string;
     groupId?: string;
@@ -110,6 +116,7 @@ export function useThreadSync({
   }
 
   function showSavedFromScope(scope: SavedChatsScope) {
+    if (!canSaveOffline) return;
     const target = savedChatTarget({ botId, groupId });
     const onScreen = snapRef.current;
     if (onScreen && savedChatTarget(onScreen) === target) return;
@@ -122,6 +129,7 @@ export function useThreadSync({
 
   /** Shows the chat's saved copy until live data for it arrives; never under a search jump. */
   function showSavedThread(signal: AbortSignal): Promise<void> {
+    if (!canSaveOffline) return Promise.resolve();
     const target = savedChatTarget({ botId, groupId });
     // Another chat's messages must never stay on screen under this chat's name.
     if (snapRef.current && !matchesSavedChat(snapRef.current, target, chatThreadId)) {
@@ -156,9 +164,10 @@ export function useThreadSync({
       selectionId: selectedSpaceId(),
     };
     const generation = ++refreshGeneration.current;
+    const targetSubThreadId = subThreadId;
     const next = await rpc(
       "threads/get",
-      targetGroupId ? { groupId: targetGroupId } : { botId: targetBotId! },
+      chatRpcTarget({ botId: targetBotId, groupId: targetGroupId, subThreadId: targetSubThreadId }),
     );
     if (
       origin.sessionGeneration !== currentSessionGeneration() ||
@@ -203,7 +212,7 @@ export function useThreadSync({
           .snapshot,
       );
       setShowingSaved(false);
-      writeSavedThread(scope, savedChatTarget(next), next);
+      if (canSaveOffline) writeSavedThread(scope, savedChatTarget(next), next);
     }
     if (isCurrentTarget(targetBotId, targetGroupId)) {
       onRefreshed(targetGroupId ?? targetBotId);
@@ -221,7 +230,12 @@ export function useThreadSync({
     showSavedFallback: showSavedFromScope,
   };
 
-  function applyMessageJump(target: { botId?: string; groupId?: string; messageId: string }) {
+  function applyMessageJump(target: {
+    botId?: string;
+    groupId?: string;
+    subThreadId?: string;
+    messageId: string;
+  }) {
     return applyThreadMessageJump(threadJump, target);
   }
 
@@ -230,7 +244,7 @@ export function useThreadSync({
     void applyMessageJump(
       groupId
         ? { groupId, messageId: targetMessageId }
-        : { botId: botId!, messageId: targetMessageId },
+        : { botId: botId!, ...(subThreadId ? { subThreadId } : {}), messageId: targetMessageId },
     ).catch((err) => {
       setError(errorText(err, t`Could not open message`));
     });
@@ -242,6 +256,7 @@ export function useThreadSync({
 
   const liveSubscribed = useThreadLiveSubscription({
     botId,
+    subThreadId,
     chatThreadId,
     groupId,
     foreground,
@@ -293,7 +308,7 @@ export function useThreadSync({
   // Tapping a notification for the chat already on screen keeps its route key without remounting
   // or firing a focus cycle; jump or refresh directly so the announced message opens immediately.
   useEffect(() => {
-    if (!botId && !groupId) return;
+    if ((!botId && !groupId) || subThreadId) return;
     return onNotificationThreadOpened((target) => {
       if (groupId ? target.groupId !== groupId : target.botId !== botId) return;
       onNotificationOpenRef.current(target);
@@ -313,6 +328,7 @@ export function useThreadSync({
   // Save the latest messages of the live chat (not a jump or loaded history) once updates settle.
   useEffect(() => {
     if (
+      !canSaveOffline ||
       !snap ||
       showingSaved ||
       jumpScrollTarget.current ||

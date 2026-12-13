@@ -1094,6 +1094,10 @@ msgstr "**Perşembe**\n"
 msgid "/ month"
 msgstr "/ ay"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr ""
+
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
@@ -3648,7 +3652,7 @@ msgstr "Becerileri kapat"
 msgid "Close table"
 msgstr "Tabloyu kapat"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Close thread"
 msgstr ""
@@ -5142,10 +5146,6 @@ msgstr "Bu dosya yüklenemedi."
 msgid "Could not load this page."
 msgstr "Bu sayfa yüklenemedi."
 
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Could not load thread"
-msgstr ""
-
 #: apps/mobile/app/sub-threads/index.tsx
 msgid "Could not load threads"
 msgstr ""
@@ -5377,7 +5377,7 @@ msgstr "Öğe kaldırılamadı"
 msgid "Could not remove the server"
 msgstr "Sunucu kaldırılamadı"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
@@ -5619,7 +5619,6 @@ msgstr "Katalogda arama yapılamadı"
 msgid "Could not search skills.sh."
 msgstr "skills.sh üzerinde arama yapılamadı."
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
@@ -5903,7 +5902,7 @@ msgstr "Rutin güncellenemedi"
 msgid "Could not update the default memory scope"
 msgstr "Varsayılan hafıza kapsamı güncellenemedi"
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
@@ -9553,7 +9552,6 @@ msgstr "OpenClaw özelliklerinden bahsediyor"
 msgid "Mentions: {mentions}"
 msgstr "Bahsedilenler: {mentions}"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9608,7 +9606,6 @@ msgstr "{peer} botundan mesaj"
 msgid "Message from another agent"
 msgstr "Başka bir Agent'tan mesaj"
 
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr ""
@@ -12612,16 +12609,13 @@ msgid "Renews {day}"
 msgstr "{day} tarihinde yenileniyor"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Yeniden aç"
-
-#: apps/mobile/app/sub-threads/thread.tsx
-msgid "Reopen thread"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13613,7 +13607,6 @@ msgid "Self-hosting guide"
 msgstr "Kendi sunucunda barındırma kılavuzu"
 
 #: apps/mobile/app/mail/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -15662,7 +15655,7 @@ msgstr "Konu"
 msgid "Thread started"
 msgstr ""
 
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Thread title"
 msgstr ""
@@ -15930,7 +15923,6 @@ msgstr "Güvenilen siteler"
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16152,7 +16144,7 @@ msgid "Untitled meeting"
 msgstr "Adsız toplantı"
 
 #: apps/mobile/app/sub-threads/index.tsx
-#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Untitled thread"
 msgstr ""

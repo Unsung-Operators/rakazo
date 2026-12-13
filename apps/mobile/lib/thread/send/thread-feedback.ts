@@ -39,6 +39,8 @@ export type SendPayload = {
   initialBotTarget?: string;
   botTarget?: string;
   groupTarget?: string;
+  /** The bot's thread the message was written in, when not its main chat. */
+  subThreadId?: string;
   reroutedToGroup: boolean;
   plan: ReturnType<typeof resolveComposerSendPlan>;
   attachments: PickedAttachment[];
@@ -82,7 +84,11 @@ export async function deliverSend(
   const { plan, groupTarget, botTarget, reroutedToGroup, attachments } = payload;
   const target = groupTarget
     ? { groupId: groupTarget }
-    : { botId: botTarget!, expectedThreadId: payload.expectedThreadId };
+    : {
+        botId: botTarget!,
+        ...(payload.subThreadId ? { subThreadId: payload.subThreadId } : {}),
+        expectedThreadId: payload.expectedThreadId,
+      };
   if (!plan.shouldSend) {
     if (plan.shouldRunRoutines)
       await request("threads/sendWithRoutines", {
