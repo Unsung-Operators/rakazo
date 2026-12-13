@@ -62,6 +62,8 @@ function createDeps(
       thinkingLevel?: string | null;
       eventFilters?: unknown;
     }>;
+    /** Threads the bot's owner chat has, by id; a sub-thread by key is made on demand. */
+    threads?: { existing?: string[] };
   } = {},
 ): WebhookDeps & {
   sendUserMessage: ReturnType<typeof vi.fn>;
@@ -119,6 +121,19 @@ function createDeps(
         findMany: findRoutines,
       },
       message: { findFirst: vi.fn(async () => null) },
+      thread: {
+        findFirst: vi.fn(
+          async (args: { where: { id?: string; key?: string; parentThreadId?: string } }) => {
+            const { id, key } = args.where;
+            if (key) return null;
+            if (id === "thread-1") return { id, memberUserId: null };
+            if (id && overrides.threads?.existing?.includes(id)) return { id };
+            return id ? null : { id: "thread-1", memberUserId: null };
+          },
+        ),
+        create: vi.fn(async () => ({ id: "sub-key-1" })),
+        updateMany: vi.fn(async () => ({ count: 1 })),
+      },
     } as unknown as WebhookDeps["prisma"],
     secrets: {
       load: async (ciphertext: string) => (overrides.load ?? (() => SECRET))(ciphertext),
@@ -1742,5 +1757,103 @@ describe("webhook secret cache", () => {
     expect(load).toHaveBeenCalledTimes(1_001);
     await loadWebhookTarget(deps, cache, "bot-1");
     expect(load).toHaveBeenCalledTimes(1_002);
+  });
+});
+
+describe("webhook thread routing", () => {
+  const post = (deps: ReturnType<typeof createDeps>, body: unknown, headers = {}) =>
+    mount(deps).request("/api/v1/bots/bot-1/webhook", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${SECRET}`,
+        "content-type": "application/json",
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  const routine = { ...WEBHOOK_ROUTINE, threadMode: "main" as const };
+
+  it("runs in the owner's chat when no thread field is sent", async () => {
+    const deps = createDeps({ routines: [routine] });
+    expect((await post(deps, { text: "hi" })).status).toBe(200);
+    expect(deps.sendUserMessage.mock.calls[0]?.[0].threadId).toBe("thread-1");
+  });
+
+  it("routes a key to its sub-thread and titles it from the key", async () => {
+    const deps = createDeps({ routines: [routine] });
+    const res = await post(deps, { rakazo_thread_key: "PROJ-123", text: "hi" });
+    expect(res.status).toBe(200);
+    const prisma = deps.prisma as unknown as { thread: { create: ReturnType<typeof vi.fn> } };
+    expect(prisma.thread.create.mock.calls[0]?.[0].data).toMatchObject({
+      parentThreadId: "thread-1",
+      key: "PROJ-123",
+      title: "PROJ-123",
+    });
+    expect(deps.sendUserMessage.mock.calls[0]?.[0].threadId).toBe("sub-key-1");
+  });
+
+  it("takes the key from a header and a title from the payload", async () => {
+    const deps = createDeps({ routines: [routine] });
+    await post(deps, { rakazo_thread_title: "Login bug" }, { "rakazo-thread-key": "PROJ-9" });
+    const prisma = deps.prisma as unknown as { thread: { create: ReturnType<typeof vi.fn> } };
+    expect(prisma.thread.create.mock.calls[0]?.[0].data).toMatchObject({
+      key: "PROJ-9",
+      title: "Login bug",
+    });
+  });
+
+  it("routes an id the bot owns and closes the thread when asked", async () => {
+    const deps = createDeps({ routines: [routine], threads: { existing: ["sub-9"] } });
+    const res = await post(deps, { rakazo_thread_id: "sub-9", rakazo_thread_close: true });
+    expect(res.status).toBe(200);
+    expect(deps.sendUserMessage.mock.calls[0]?.[0].threadId).toBe("sub-9");
+    const prisma = deps.prisma as unknown as { thread: { updateMany: ReturnType<typeof vi.fn> } };
+    expect(prisma.thread.updateMany.mock.calls[0]?.[0].where).toMatchObject({
+      id: "sub-9",
+      parentThreadId: { not: null },
+    });
+  });
+
+  it("closes only after the delivery's own message and run are created", async () => {
+    // The send reopens a closed thread, so a close issued before it would be undone by the very
+    // delivery that asked for it. The close must follow the send.
+    const deps = createDeps({ routines: [routine], threads: { existing: ["sub-9"] } });
+    await post(deps, { rakazo_thread_id: "sub-9", rakazo_thread_close: true });
+    const prisma = deps.prisma as unknown as { thread: { updateMany: ReturnType<typeof vi.fn> } };
+    const sent = deps.sendUserMessage.mock.invocationCallOrder[0] ?? Infinity;
+    const closed = prisma.thread.updateMany.mock.invocationCallOrder[0] ?? 0;
+    expect(closed).toBeGreaterThan(sent);
+  });
+
+  it("answers a foreign id with 404 and starts nothing", async () => {
+    const deps = createDeps({ routines: [routine], threads: { existing: [] } });
+    const res = await post(deps, { rakazo_thread_id: "someone-elses" });
+    expect(res.status).toBe(404);
+    expect(deps.sendUserMessage).not.toHaveBeenCalled();
+    expect(deps.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("rejects bad fields with 400 and starts nothing", async () => {
+    for (const body of [
+      { rakazo_thread_key: 42 },
+      { rakazo_thread_key: "a", rakazo_thread_id: "b" },
+      { rakazo_thread_key: "x".repeat(500) },
+      { rakazo_thread_close: true },
+      { rakazo_thread_key: "a", rakazo_thread_close: "maybe" },
+    ]) {
+      const deps = createDeps({ routines: [routine] });
+      expect((await post(deps, body)).status).toBe(400);
+      expect(deps.sendUserMessage).not.toHaveBeenCalled();
+    }
+  });
+
+  it("does not leak thread existence to an unauthenticated sender", async () => {
+    const deps = createDeps({ routines: [routine] });
+    const res = await mount(deps).request("/api/v1/bots/bot-1/webhook", {
+      method: "POST",
+      headers: { authorization: "Bearer wrong", "content-type": "application/json" },
+      body: JSON.stringify({ rakazo_thread_id: "x" }),
+    });
+    expect(res.status).toBe(401);
   });
 });
