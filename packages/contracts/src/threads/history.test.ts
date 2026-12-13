@@ -47,6 +47,11 @@ describe("history search arguments", () => {
       expect(HistorySearchInputSchema.safeParse(input).success).toBe(false);
   });
 
+  it("accepts the thread, bot and my_chats scopes and the older this_chat", () => {
+    for (const scope of ["this_thread", "this_chat", "bot", "my_chats"])
+      expect(HistorySearchInputSchema.parse({ query: "a", scope }).scope).toBe(scope);
+  });
+
   it("lists messages by kind when neither query nor queries is given", () => {
     expect(HistorySearchInputSchema.parse({ kinds: ["tool_work"] })).toEqual({
       kinds: ["tool_work"],
