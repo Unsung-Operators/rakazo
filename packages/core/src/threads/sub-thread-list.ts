@@ -34,3 +34,20 @@ export function threadsByParentMessage(
   }
   return byMessage;
 }
+
+const LABEL_LENGTH = 60;
+
+/**
+ * What a thread shows as its title: its name, else the start of the message it started from,
+ * else null so the caller can use a fallback. Keeps an unnamed thread recognisable.
+ */
+export function subThreadLabel(
+  thread: Pick<SubThreadView, "title" | "key">,
+  startText?: string | null,
+): string | null {
+  const name = subThreadName(thread);
+  if (name) return name;
+  const line = startText?.trim().split(/\r?\n/, 1)[0]?.trim();
+  if (!line) return null;
+  return line.length > LABEL_LENGTH ? `${line.slice(0, LABEL_LENGTH - 1).trimEnd()}…` : line;
+}

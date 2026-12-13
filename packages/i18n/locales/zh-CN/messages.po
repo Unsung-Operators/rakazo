@@ -9229,6 +9229,8 @@ msgstr "邮件文件夹"
 msgid "Mailbox"
 msgstr "邮箱"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Main chat"
 msgstr "主聊天"
@@ -15668,6 +15670,7 @@ msgstr "话题：{0} 条消息"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Threads"
 msgstr "话题"
@@ -16147,6 +16150,7 @@ msgstr "未命名会议"
 #: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Untitled thread"
 msgstr "未命名话题"
 

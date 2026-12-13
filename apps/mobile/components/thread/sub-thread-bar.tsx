@@ -6,6 +6,7 @@ import type { LayoutChangeEvent } from "react-native";
 import { Alert, TextInput, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { useMobileTokens } from "../../lib/native/native";
+import { chatScreenParams } from "../../lib/thread/chat-target";
 import { useSubThread, useSubThreadActions } from "../../lib/threads/sub-threads";
 import { NativeActionButton } from "../native/native-action-button";
 
@@ -17,10 +18,13 @@ import { NativeActionButton } from "../native/native-action-button";
 export function SubThreadBar({
   botId,
   subThreadId,
+  name: botName,
   top,
   onHeight,
 }: {
   botId: string;
+  /** The bot's name, passed on when going back to its main chat. */
+  name?: string | undefined;
   subThreadId: string;
   /** Where the bar starts: below the floating header. */
   top: number;
@@ -46,7 +50,8 @@ export function SubThreadBar({
     },
   );
   const name = thread ? (subThreadName(thread) ?? "") : "";
-  const shownTitle = title ?? name;
+  // An unnamed thread still shows a title, so you can tell you are in a thread.
+  const shownTitle = title ?? (name || t`Untitled thread`);
   return (
     <View
       onLayout={(event: LayoutChangeEvent) => onHeight(event.nativeEvent.layout.height)}
@@ -68,7 +73,9 @@ export function SubThreadBar({
         label={t`← Main chat`}
         variant="text"
         prominence="secondary"
-        onPress={() => router.back()}
+        onPress={() =>
+          router.dismissTo({ pathname: "/thread", params: chatScreenParams(botId, botName) })
+        }
       />
       <TextInput
         accessibilityLabel={t`Thread title`}
@@ -78,10 +85,21 @@ export function SubThreadBar({
         onChangeText={setTitle}
         onEndEditing={() => {
           const next = shownTitle.trim();
-          if (next && next !== name) rename.run(next);
+          if (next && next !== name && next !== t`Untitled thread`) rename.run(next);
           else setTitle(null);
         }}
         style={{ flex: 1, color: tokens.foreground, fontSize: 16, fontWeight: "600" }}
+      />
+      <NativeActionButton
+        label={t`Threads`}
+        variant="text"
+        prominence="secondary"
+        onPress={() =>
+          router.push({
+            pathname: "/sub-threads",
+            params: { ...chatScreenParams(botId, botName), activeSubThreadId: subThreadId },
+          })
+        }
       />
       <NativeActionButton
         label={thread?.closedAt ? t`Reopen` : t`Close thread`}

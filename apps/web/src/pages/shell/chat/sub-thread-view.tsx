@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SubThreadView } from "@rakazo/contracts";
-import { subThreadName } from "@rakazo/core";
+import { subThreadLabel, subThreadName } from "@rakazo/core";
 import { Button, Input } from "@rakazo/ui-web";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -9,28 +9,33 @@ import { TRANSCRIPT_CONTENT_PADDING } from "../../../lib/chat/transcript-layout"
 /** The title with its rename field and the close or reopen button. */
 function SubThreadHeaderControls({
   thread,
+  quote,
   onRename,
   onToggleClosed,
   pending,
 }: {
   thread: SubThreadView;
+  quote?: string | undefined;
   onRename: (title: string) => void;
   onToggleClosed: () => void;
   pending: boolean;
 }) {
   const { t } = useLingui();
-  const name = subThreadName(thread) ?? "";
+  // An unnamed thread shows the start of its first message, so it is always recognisable.
+  const name = subThreadLabel(thread, quote) ?? t`Untitled thread`;
+  const named = subThreadName(thread) ?? "";
   const [title, setTitle] = useState(name);
   useEffect(() => setTitle(name), [name]);
   const commit = () => {
     const next = title.trim();
-    if (next && next !== name) onRename(next);
+    if (next && next !== named && next !== name) onRename(next);
     else setTitle(name);
   };
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <Input
         aria-label={t`Thread title`}
+        data-testid="sub-thread-title"
         value={title}
         disabled={pending}
         onChange={(event) => setTitle(event.target.value)}
@@ -79,6 +84,7 @@ export function SubThreadBar({
         </Button>
         <SubThreadHeaderControls
           thread={thread}
+          quote={quote}
           pending={pending}
           onRename={onRename}
           onToggleClosed={onToggleClosed}

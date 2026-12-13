@@ -62,6 +62,18 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
   await expect(transcript.getByText(inThread)).toBeVisible();
 
+  // The open thread's title is visible (an unnamed thread shows the start of its first
+  // message), and the selector lists the main chat, marks the open thread, and switches back.
+  await expect(page.getByTestId("sub-thread-title")).toHaveValue(parentText);
+  await page.getByRole("button", { name: "Threads" }).click();
+  await expect(page.getByTestId("sub-thread-row")).toHaveAttribute("aria-current", "true");
+  const mainRow = page.getByTestId("sub-thread-main-row");
+  await expect(mainRow).toBeVisible();
+  await mainRow.click();
+  await expect(page.getByTestId("sub-thread-bar")).toHaveCount(0);
+  await expect(parentRow.getByTestId("sub-thread-marker")).toBeVisible();
+  await expect(transcript.getByText(inThread)).toHaveCount(0);
+
   const threads = await rpc<{ threadId: string }[]>(page, "subThreads/list", {
     botId,
     state: "all",

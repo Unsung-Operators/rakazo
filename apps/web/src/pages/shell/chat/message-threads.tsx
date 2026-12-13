@@ -26,6 +26,10 @@ export type SubThreadsModel = {
   /** Opens the thread a message started, or starts one from it. */
   replyInThread: (message: ThreadMessage) => void;
   open: (threadId: string) => void;
+  /** The id of the thread shown in place of the main chat, if one is. */
+  openId?: string | undefined;
+  /** Switches back to the main chat. */
+  openMain: () => void;
   /** Remembers a main-chat message's text so the thread it started can quote it. */
   rememberQuote?: (messageId: string, text: string) => void;
   /** The thread shown in place of the main chat, with the actions its bar offers. */
@@ -102,6 +106,8 @@ export function SubThreadsProvider({
       threads: data ?? [],
       startedBy,
       open: setOpenId,
+      openId,
+      openMain: () => setOpenId(undefined),
       rememberQuote: (messageId, text) => quotes.current.set(messageId, text),
       replyInThread: (message) => {
         const text = copyableMessageText(message);
@@ -125,7 +131,7 @@ export function SubThreadsProvider({
           }
         : {}),
     };
-  }, [botId, data, opened, rename.pending, toggle.pending, onOpenChange]);
+  }, [botId, data, opened, openId, rename.pending, toggle.pending, onOpenChange]);
   return <SubThreadsContext value={value}>{children}</SubThreadsContext>;
 }
 
@@ -149,7 +155,7 @@ export function SubThreadBarSlot() {
 export function SubThreadsMenu() {
   const { t } = useLingui();
   const model = useSubThreads();
-  if (!model || model.threads.length === 0) return null;
+  if (!model || (model.threads.length === 0 && !model.openId)) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -159,7 +165,12 @@ export function SubThreadsMenu() {
         <MessagesSquare strokeWidth={1.75} className="size-4.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-96 w-80 overflow-y-auto p-2">
-        <SubThreadListView threads={model.threads} onOpen={model.open} />
+        <SubThreadListView
+          threads={model.threads}
+          onOpen={model.open}
+          activeId={model.openId}
+          onMain={model.openMain}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );
