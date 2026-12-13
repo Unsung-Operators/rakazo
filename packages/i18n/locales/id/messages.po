@@ -3642,6 +3642,11 @@ msgstr "Tutup keahlian"
 msgid "Close table"
 msgstr "Tutup tabel"
 
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr ""
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "Tutup pengaturan pengguna"
@@ -3650,6 +3655,15 @@ msgstr "Tutup pengaturan pengguna"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "Tutup pengaturan suara"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr ""
+
+#. placeholder {0}: closed.length
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Closed ({0})"
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5122,6 +5136,14 @@ msgstr "Tidak dapat memuat file ini."
 msgid "Could not load this page."
 msgstr "Tidak dapat memuat halaman ini."
 
+#: apps/mobile/app/sub-threads/thread.tsx
+msgid "Could not load thread"
+msgstr ""
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr ""
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -5348,6 +5370,11 @@ msgstr "Tidak dapat menghapus item"
 #: apps/mobile/app/server.tsx
 msgid "Could not remove the server"
 msgstr "Tidak dapat menghapus server"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr ""
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -5586,8 +5613,10 @@ msgstr "Tidak dapat mencari katalog"
 msgid "Could not search skills.sh."
 msgstr "Tidak dapat mencari di skills.sh."
 
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "Tidak dapat mengirim"
 
@@ -5686,6 +5715,11 @@ msgstr "Tidak dapat membacakan"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "Tidak dapat membacakan itu."
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not start a thread"
+msgstr ""
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/use-connection-actions.ts
@@ -5862,6 +5896,11 @@ msgstr "Tidak dapat memperbarui rutinitas"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "Tidak dapat memperbarui cakupan memori default"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr ""
 
 #: apps/mobile/app/(settings)/wallet.tsx
 msgid "Could not update wallet"
@@ -9508,6 +9547,7 @@ msgstr "Menyebut fitur OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Sebutan: {mentions}"
 
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9561,6 +9601,11 @@ msgstr "Pesan dari {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Pesan dari agen lain"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Message in this thread"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -10494,6 +10539,14 @@ msgstr "Belum ada tugas"
 msgid "No tasks yet."
 msgstr "Belum ada tugas."
 
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "No threads yet. Use \"Reply in thread\" on a message to start one."
+msgstr ""
+
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
 msgstr "Tanpa pemicu"
@@ -11025,6 +11078,10 @@ msgstr "Tugas terbuka"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Open the setup link from your server."
 msgstr "Buka tautan penyiapan dari server Anda."
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr ""
 
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -12551,9 +12608,14 @@ msgstr "Diperpanjang {day}"
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Buka kembali"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+msgid "Reopen thread"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -12622,6 +12684,11 @@ msgstr "Balasan dibatalkan"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "Balas dengan pesan singkat"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -13540,6 +13607,7 @@ msgid "Self-hosting guide"
 msgstr "Panduan host mandiri"
 
 #: apps/mobile/app/mail/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -13549,6 +13617,7 @@ msgstr "Panduan host mandiri"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15579,8 +15648,29 @@ msgstr "Selesai berpikir"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Utas"
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr ""
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread title"
+msgstr ""
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr ""
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Threads"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -15833,6 +15923,8 @@ msgstr "Situs tepercaya"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16052,6 +16144,12 @@ msgstr "Tanpa judul"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "Rapat tanpa judul"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Untitled thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"
