@@ -125,6 +125,7 @@ const bot = {
   archivedAt: null,
   unread: false,
   parentBotId: null,
+  historySearchDefaultScope: null,
   memoryScope: null,
   threadId: "thread-1",
   preview: "",
