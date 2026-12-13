@@ -1163,7 +1163,6 @@ msgid "A product restock"
 msgstr "A reposição de um produto"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "Uma resposta pode citar até {MAX_REPLY_QUOTES} trechos."
@@ -2628,7 +2627,6 @@ msgstr "bot"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5183,10 +5181,6 @@ msgstr "Não foi possível carregar suas habilidades"
 msgid "Could not log out. Try again."
 msgstr "Não foi possível sair. Tente novamente."
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not mark unread"
-msgstr ""
-
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "Não foi possível mover a tarefa"
@@ -5384,7 +5378,7 @@ msgid "Could not remove the server"
 msgstr "Não foi possível remover o servidor"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
 
@@ -5437,10 +5431,6 @@ msgstr "Não foi possível restaurar os arquivos"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "Não foi possível restaurar a tarefa"
-
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not retry"
-msgstr ""
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5632,7 +5622,6 @@ msgstr "Não foi possível pesquisar no skills.sh."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "Não foi possível enviar"
 
@@ -5900,7 +5889,6 @@ msgid "Could not update pin"
 msgstr "Não foi possível atualizar a fixação"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Não foi possível atualizar a reação"
@@ -5915,7 +5903,7 @@ msgid "Could not update the default memory scope"
 msgstr "Não foi possível atualizar o escopo de memória padrão"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
 
@@ -7617,7 +7605,6 @@ msgstr "Falha"
 msgid "Failed to send message"
 msgstr "Ocorreu um erro ao enviar a mensagem"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Não foi possível parar"
@@ -7648,8 +7635,8 @@ msgstr "Campos para comparar (opcional)"
 msgid "File"
 msgstr "Arquivo"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Files cannot be attached in a thread yet."
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -17042,7 +17029,6 @@ msgstr "Ontem"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

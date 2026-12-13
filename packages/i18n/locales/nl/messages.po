@@ -1163,7 +1163,6 @@ msgid "A product restock"
 msgstr "Een product weer op voorraad"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "Een antwoord kan maximaal {MAX_REPLY_QUOTES} passages citeren."
@@ -2628,7 +2627,6 @@ msgstr "bot"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5183,10 +5181,6 @@ msgstr "Je skills laden mislukt"
 msgid "Could not log out. Try again."
 msgstr "Uitloggen mislukt. Probeer het opnieuw."
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not mark unread"
-msgstr ""
-
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "Taak verplaatsen mislukt"
@@ -5384,7 +5378,7 @@ msgid "Could not remove the server"
 msgstr "De server verwijderen mislukt"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
 
@@ -5437,10 +5431,6 @@ msgstr "Bestanden herstellen mislukt"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "Taak herstellen mislukt"
-
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not retry"
-msgstr ""
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5632,7 +5622,6 @@ msgstr "Kan skills.sh niet doorzoeken."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "Verzenden mislukt"
 
@@ -5900,7 +5889,6 @@ msgid "Could not update pin"
 msgstr "Kan vastzetstatus niet wijzigen"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Reactie bijwerken mislukt"
@@ -5915,7 +5903,7 @@ msgid "Could not update the default memory scope"
 msgstr "Het standaardgeheugenbereik bijwerken mislukt"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
 
@@ -7617,7 +7605,6 @@ msgstr "Mislukt"
 msgid "Failed to send message"
 msgstr "Bericht verzenden mislukt"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Stoppen mislukt"
@@ -7648,8 +7635,8 @@ msgstr "Te vergelijken velden (optioneel)"
 msgid "File"
 msgstr "Bestand"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Files cannot be attached in a thread yet."
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -17042,7 +17029,6 @@ msgstr "Gisteren"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

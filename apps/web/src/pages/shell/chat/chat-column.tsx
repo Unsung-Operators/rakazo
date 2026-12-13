@@ -6,9 +6,7 @@ import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
-import { SubThreadsProvider } from "./message-threads";
-import type { SubThreadChatEnv } from "./sub-thread-chat";
-import { ChatBodySlot, ChatComposerSlot } from "./sub-thread-chat";
+import { SubThreadBarSlot, SubThreadsProvider } from "./message-threads";
 import "./chat-top-fade.css";
 
 /** The open chat's column beside the sidebar: its floating header, find bar, body and composer. */
@@ -21,7 +19,8 @@ export function ChatColumn({
   header,
   pinTarget,
   onJumpToMessage,
-  subThreadChat,
+  openSubThreadId,
+  onOpenSubThread,
   children,
   composer,
 }: {
@@ -35,8 +34,9 @@ export function ChatColumn({
   header: ReactNode;
   pinTarget?: ChatTarget;
   onJumpToMessage?: (messageId: string) => void;
-  /** What a thread needs to take the place of the chat body and composer while it is open. */
-  subThreadChat?: SubThreadChatEnv;
+  /** The thread the shell has pointed the chat at, if any. */
+  openSubThreadId?: string | undefined;
+  onOpenSubThread?: (threadId: string | undefined) => void;
   children: ReactNode;
   composer: ReactNode;
 }) {
@@ -44,7 +44,7 @@ export function ChatColumn({
   const [dropZone, setDropZone] = useState<HTMLElement | null>(null);
   return (
     // Keep the composer's z-index inside the chat so phone overlays like the side panel cover it.
-    <SubThreadsProvider target={pinTarget} chat={subThreadChat}>
+    <SubThreadsProvider target={pinTarget} openId={openSubThreadId} onOpenChange={onOpenSubThread}>
       <main
         ref={setDropZone}
         data-space-switch="main"
@@ -82,14 +82,13 @@ export function ChatColumn({
           ) : null}
           <MessagePinsProvider target={pinTarget} onJump={onJumpToMessage}>
             {header}
+            <SubThreadBarSlot />
             <AttachmentPlaybackPausedContext value={drawerOpen || covered}>
-              <ChatBodySlot>{children}</ChatBodySlot>
+              {children}
             </AttachmentPlaybackPausedContext>
           </MessagePinsProvider>
         </div>
-        <FileDropZoneContext value={dropZone}>
-          <ChatComposerSlot>{composer}</ChatComposerSlot>
-        </FileDropZoneContext>
+        <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
       </main>
     </SubThreadsProvider>
   );

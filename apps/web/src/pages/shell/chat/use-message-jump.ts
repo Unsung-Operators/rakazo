@@ -26,6 +26,7 @@ export function useMessageJump({
   inGroup,
   groupId,
   activeBotId,
+  activeSubThreadId,
   activeGroupId,
   searchParams,
   setSearchParams,
@@ -43,6 +44,7 @@ export function useMessageJump({
   inGroup: boolean;
   groupId: string | undefined;
   activeBotId: RefObject<string | undefined>;
+  activeSubThreadId?: RefObject<string | undefined>;
   activeGroupId: RefObject<string | undefined>;
   searchParams: URLSearchParams;
   setSearchParams: SetURLSearchParams;
@@ -99,7 +101,12 @@ export function useMessageJump({
   }
 
   async function jumpToMessage(target: JumpTarget) {
-    const threadTarget = searchHitThreadTarget(target);
+    const hit = searchHitThreadTarget(target);
+    // A jump inside the open thread (a quote's source) reads the thread, not the main chat.
+    const threadTarget =
+      hit.botId && hit.botId === activeBotId.current && activeSubThreadId?.current
+        ? { ...hit, subThreadId: activeSubThreadId?.current }
+        : hit;
     const epoch = historyEpoch.current;
     jumpGeneration.current += 1;
     const jumpId = jumpGeneration.current;

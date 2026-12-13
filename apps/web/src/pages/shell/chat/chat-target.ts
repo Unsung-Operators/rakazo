@@ -22,10 +22,12 @@ export function targetInput(target: ChatTarget): { botId: string; subThreadId?: 
 }
 
 /** Everything that differs between a main chat and a thread lives here, not in scattered checks. */
-export type ChatCapabilities = {
+type ChatCapabilities = {
   canClear: boolean;
   canCall: boolean;
   canOpenThreads: boolean;
+  /** Files are uploaded against the bot's main chat; a thread cannot take them yet. */
+  canAttach: boolean;
   showMainChatBar: boolean;
 };
 
@@ -35,6 +37,7 @@ export function chatCapabilities(target: ChatTarget): ChatCapabilities {
     canClear: !inThread,
     canCall: !inThread,
     canOpenThreads: !inThread,
+    canAttach: !inThread,
     showMainChatBar: inThread,
   };
 }

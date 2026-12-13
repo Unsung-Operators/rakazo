@@ -58,6 +58,7 @@ import { clearActiveThreadRuns, threadRunError } from "../../../lib/query/thread
 import { errorText } from "../../../lib/query/user-error";
 import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
+import { chatCapabilities } from "../chat/chat-target";
 import type { useShellNavigation } from "../use-shell-navigation";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
@@ -66,7 +67,10 @@ type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 export type ArmedQuote = { message: ThreadMessage; text: string; comment?: string };
 const NO_QUOTES: readonly ArmedQuote[] = [];
 
-type RetryTarget = ({ botId: string; groupId?: never } | { groupId: string; botId?: never }) & {
+type RetryTarget = (
+  | { botId: string; subThreadId?: string; groupId?: never }
+  | { groupId: string; botId?: never; subThreadId?: never }
+) & {
   runId: string;
 };
 
@@ -81,6 +85,7 @@ export function useComposerActions({
   inGroup,
   groupId,
   activeBotId,
+  activeSubThreadId,
   activeGroupId,
   botsRef,
   bootstrapMe,
@@ -103,6 +108,8 @@ export function useComposerActions({
   inGroup: boolean;
   groupId: string | undefined;
   activeBotId: RefObject<string | undefined>;
+  /** The thread open in place of the active bot's main chat, if any. */
+  activeSubThreadId?: RefObject<string | undefined>;
   activeGroupId: RefObject<string | undefined>;
   botsRef: RefObject<Bot[]>;
   bootstrapMe: Me | null | undefined;
@@ -279,7 +286,13 @@ export function useComposerActions({
     save: (target: RetryTarget, client) => client.threads.retry(target),
     stale: (target) => [
       queries.threads.get.queryKey({
-        input: target.groupId !== undefined ? { groupId: target.groupId } : { botId: target.botId },
+        input:
+          target.groupId !== undefined
+            ? { groupId: target.groupId }
+            : {
+                botId: target.botId,
+                ...(target.subThreadId ? { subThreadId: target.subThreadId } : {}),
+              },
       }),
     ],
     onSaved: (_, target) => {
@@ -355,6 +368,10 @@ export function useComposerActions({
     setSendError(null);
   }, [activeId, attachmentKey, clearReply, groupId, inGroup]);
 
+  /** What addresses a bot's chat: its main chat, or the thread open in its place. */
+  const botInput = (botId: string, subThreadId = activeSubThreadId?.current) =>
+    subThreadId && botId === activeBotId.current ? { botId, subThreadId } : { botId };
+
   const answerMessage = useCallback(
     async (
       message: ThreadMessage,
@@ -368,7 +385,7 @@ export function useComposerActions({
       if (!botId && !groupId) return;
       clearReadBoundary();
       await rpc.threads.answer({
-        ...(groupId ? { groupId } : { botId: botId! }),
+        ...(groupId ? { groupId } : botInput(botId!)),
         runId: message.runId ?? "",
         messageId: message.id,
         answer: text,
@@ -394,7 +411,7 @@ export function useComposerActions({
       if (!botId && !groupId) return;
       try {
         const result = await rpc.threads.react({
-          ...(groupId ? { groupId } : { botId: botId! }),
+          ...(groupId ? { groupId } : botInput(botId!)),
           messageId: message.id,
           reaction,
           clientNonce: newClientId(),
@@ -487,6 +504,7 @@ export function useComposerActions({
       imageHandling?: "file",
     ) => {
       const initialBotTarget = activeBotId.current;
+      const subThreadAtSend = activeSubThreadId?.current;
       const initialGroupTarget = activeGroupId.current;
       if ((!initialBotTarget && !initialGroupTarget) || sending) return false;
       const selectionAtSend = chatSelection.current;
@@ -595,7 +613,7 @@ export function useComposerActions({
         if (!plan.shouldSend) {
           if (plan.shouldRunRoutines) {
             await rpc.threads.sendWithRoutines({
-              ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
+              ...(groupTarget ? { groupId: groupTarget } : botInput(botTarget!, subThreadAtSend)),
               clientNonce,
               routineIds: plan.routineIds,
             });
@@ -628,6 +646,12 @@ export function useComposerActions({
         const uploaded =
           uploadedSendArtifacts.current.get(clientNonce) ?? new WeakMap<File, string>();
         uploadedSendArtifacts.current.set(clientNonce, uploaded);
+        if (
+          attachments.length &&
+          !chatCapabilities({ botId: botTarget ?? "", subThreadId: subThreadAtSend }).canAttach
+        ) {
+          throw new Error(t`Files can't be attached in a thread yet.`);
+        }
         for (const pending of attachments) {
           const existing = uploaded.get(pending.file);
           if (existing) {
@@ -659,7 +683,7 @@ export function useComposerActions({
           artifactIds.push(artifact.id);
         }
         const payload = {
-          ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
+          ...(groupTarget ? { groupId: groupTarget } : botInput(botTarget!, subThreadAtSend)),
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
@@ -776,7 +800,7 @@ export function useComposerActions({
       if (!botTarget) return;
       setSendError(null);
       try {
-        await rpc.threads.stop({ botId: botTarget });
+        await rpc.threads.stop(botInput(botTarget));
       } catch (error) {
         if (activeBotId.current === botTarget) {
           setSendError(errorText(error, t`Failed to stop`));
@@ -819,7 +843,7 @@ export function useComposerActions({
     const groupId = activeGroupId.current;
     if (!runId || sendingRef.current) return;
     if (groupId) retrySave.run({ groupId, runId });
-    else if (botId) retrySave.run({ botId, runId });
+    else if (botId) retrySave.run({ ...botInput(botId), runId });
   }
 
   return {

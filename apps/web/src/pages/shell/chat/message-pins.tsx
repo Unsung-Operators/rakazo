@@ -30,7 +30,7 @@ export function MessagePinsProvider({
   onJump,
   children,
 }: {
-  target?: ChatTarget;
+  target?: ChatTarget & { subThreadId?: string | undefined };
   onJump?: (messageId: string) => void;
   children: ReactNode;
 }) {

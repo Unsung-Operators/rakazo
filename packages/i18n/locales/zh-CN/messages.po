@@ -1163,7 +1163,6 @@ msgid "A product restock"
 msgstr "商品补货"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "一条回复最多只能引用 {MAX_REPLY_QUOTES} 段内容。"
@@ -2628,7 +2627,6 @@ msgstr "Bot"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5183,10 +5181,6 @@ msgstr "无法加载你的技能"
 msgid "Could not log out. Try again."
 msgstr "无法退出登录。请重试。"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not mark unread"
-msgstr "无法标记为未读"
-
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "无法移动任务"
@@ -5384,7 +5378,7 @@ msgid "Could not remove the server"
 msgstr "无法移除服务器"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr "无法重命名"
 
@@ -5437,10 +5431,6 @@ msgstr "无法恢复文件"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "无法恢复任务"
-
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not retry"
-msgstr "无法重试"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5632,7 +5622,6 @@ msgstr "无法搜索 skills.sh。"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "无法发送"
 
@@ -5900,7 +5889,6 @@ msgid "Could not update pin"
 msgstr "无法更新侧栏固定状态"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "无法更新表情回应"
@@ -5915,7 +5903,7 @@ msgid "Could not update the default memory scope"
 msgstr "无法更新默认记忆范围"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr "无法更新话题"
 
@@ -7617,7 +7605,6 @@ msgstr "失败"
 msgid "Failed to send message"
 msgstr "发送消息失败"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "停止失败"
@@ -7648,9 +7635,9 @@ msgstr "要比较的字段（可选）"
 msgid "File"
 msgstr "文件"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Files cannot be attached in a thread yet."
-msgstr "暂时无法在话题中附加文件。"
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr "线程中暂时无法附加文件。"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -17042,7 +17029,6 @@ msgstr "昨天"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

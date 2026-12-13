@@ -1163,7 +1163,6 @@ msgid "A product restock"
 msgstr "Sản phẩm có hàng lại"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "Một câu trả lời có thể trích dẫn tối đa {MAX_REPLY_QUOTES} đoạn."
@@ -2628,7 +2627,6 @@ msgstr "trợ lý"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5183,10 +5181,6 @@ msgstr "Không tải được kỹ năng của bạn"
 msgid "Could not log out. Try again."
 msgstr "Không đăng xuất được. Thử lại."
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not mark unread"
-msgstr ""
-
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "Không di chuyển được tác vụ"
@@ -5384,7 +5378,7 @@ msgid "Could not remove the server"
 msgstr "Không gỡ được máy chủ"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
 
@@ -5437,10 +5431,6 @@ msgstr "Không khôi phục được tệp"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "Không khôi phục được tác vụ"
-
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not retry"
-msgstr ""
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5632,7 +5622,6 @@ msgstr "Không tìm kiếm được trên skills.sh."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "Không gửi được"
 
@@ -5900,7 +5889,6 @@ msgid "Could not update pin"
 msgstr "Không thể cập nhật trạng thái ghim"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Không cập nhật được biểu cảm"
@@ -5915,7 +5903,7 @@ msgid "Could not update the default memory scope"
 msgstr "Không cập nhật được phạm vi bộ nhớ mặc định"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
 
@@ -7617,7 +7605,6 @@ msgstr "Thất bại"
 msgid "Failed to send message"
 msgstr "Gửi tin nhắn thất bại"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Dừng thất bại"
@@ -7648,8 +7635,8 @@ msgstr "Trường cần so sánh (tuỳ chọn)"
 msgid "File"
 msgstr "Tệp"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Files cannot be attached in a thread yet."
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -17042,7 +17029,6 @@ msgstr "Hôm qua"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

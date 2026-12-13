@@ -1,15 +1,12 @@
 // @vitest-environment jsdom
 
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SpaceRpcProvider } from "../../../lib/query/space-rpc";
 import type { SubThreadsModel } from "./message-threads";
-import { SubThreadMarker, SubThreadsContext } from "./message-threads";
-import { ChatBodySlot, ChatComposerSlot, SubThreadChatHost } from "./sub-thread-chat";
+import { SubThreadBarSlot, SubThreadMarker, SubThreadsContext } from "./message-threads";
 import { SubThreadListView } from "./sub-thread-list-view";
 import { SubThreadBar } from "./sub-thread-view";
 
@@ -108,31 +105,41 @@ it("renders no marker outside a chat that has threads", async () => {
   expect(container.querySelector('[data-testid="sub-thread-marker"]')).toBeNull();
 });
 
-it("shows the main chat's body and composer while no thread is open", async () => {
+it("shows a bar only while a thread is open in place of the main chat", async () => {
+  const back = vi.fn();
+  const base: SubThreadsModel = {
+    threads: [],
+    startedBy: new Map(),
+    replyInThread: vi.fn(),
+    open: vi.fn(),
+  };
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <SpaceRpcProvider spaceId="space">
-          <SubThreadChatHost
-            botId="bot"
-            thread={undefined}
-            env={undefined}
-            listKey={[]}
-            onBack={vi.fn()}
-          >
-            <ChatBodySlot>
-              <p>main body</p>
-            </ChatBodySlot>
-            <ChatComposerSlot>
-              <p>main composer</p>
-            </ChatComposerSlot>
-          </SubThreadChatHost>
-        </SpaceRpcProvider>
-      </QueryClientProvider>,
+      <SubThreadsContext value={base}>
+        <SubThreadBarSlot />
+      </SubThreadsContext>,
     ),
   );
-  expect(container.textContent).toContain("main body");
-  expect(container.textContent).toContain("main composer");
+  expect(container.querySelector('[data-testid="sub-thread-bar"]')).toBeNull();
+  const opened = {
+    thread: thread("t1", { title: "Login bug" }),
+    quote: undefined,
+    pending: false,
+    back,
+    rename: vi.fn(),
+    toggleClosed: vi.fn(),
+  };
+  await act(async () =>
+    root.render(
+      <SubThreadsContext value={{ ...base, opened }}>
+        <SubThreadBarSlot />
+      </SubThreadsContext>,
+    ),
+  );
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="sub-thread-back"]')?.click(),
+  );
+  expect(back).toHaveBeenCalledTimes(1);
 });
 
 it("offers the way back, a rename and close or reopen above an open thread", async () => {

@@ -36,8 +36,8 @@ import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
 import { useMessageJump } from "./shell/chat/use-message-jump";
+import { useOpenSubThread } from "./shell/chat/use-open-sub-thread";
 import { useReadAloud } from "./shell/chat/use-read-aloud";
-import { useSubThreadChatEnv } from "./shell/chat/use-sub-thread-chat-env";
 import { useThreadState } from "./shell/chat/use-thread-state";
 import { useThreadSync } from "./shell/chat/use-thread-sync";
 import { useTranscriptView } from "./shell/chat/use-transcript-view";
@@ -205,6 +205,8 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
   });
   const { inGroup, routeChat, active, activeGroup, activeBotId, activeGroupId, userBubble } =
     useActiveChat({ botId, groupId, startChat, bots, groups, now: snoozeNow });
+  const sub = useOpenSubThread({ rpc, active, inGroup, groupId, snapshot: thread.snapshot });
+  const { subThreadId } = sub;
   const selectBot = useCallback(
     (id: string) => {
       setMobileSidebarOpen(false);
@@ -287,6 +289,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     groupId,
     activeGroup,
     activeBotId,
+    subThreadId,
     activeGroupId,
     botsRef,
     searchParamsRef,
@@ -403,6 +406,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
 
   const view = useTranscriptView({
     snapshot,
+    subThreadId,
     inGroup,
     groupId,
     active,
@@ -450,6 +454,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     inGroup,
     groupId,
     activeBotId,
+    activeSubThreadId: sub.activeSubThreadId,
     activeGroupId,
     searchParams,
     setSearchParams,
@@ -482,6 +487,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     inGroup,
     groupId,
     activeBotId,
+    activeSubThreadId: sub.activeSubThreadId,
     activeGroupId,
     botsRef,
     bootstrapMe,
@@ -555,11 +561,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     markBotUnread: read.markBotUnread,
     markGroupUnreadFrom: read.markGroupUnreadFrom,
   });
-  const subThreadChat = useSubThreadChatEnv(
-    { bot: active, bots, archivedBots, openSettings, streamReplies: chatPreferences.streamReplies },
-    { onOpenBot: openBot, onBotChanged: refreshBots, computer: computerControls },
-    { voiceStatus, speakingMessageId, callHoldsSpeaker, speakMessage },
-  );
   const { teachBusy, stopTeaching, refreshActiveTeaching } = useTeaching({
     rpc,
     queries,
@@ -735,9 +736,10 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       />
 
       <ChatColumn
-        pinTarget={groupId ? { groupId } : active ? { botId: active.id } : undefined}
+        pinTarget={sub.pinTarget}
         onJumpToMessage={jumpToReplyMessage}
-        subThreadChat={subThreadChat}
+        openSubThreadId={subThreadId}
+        onOpenSubThread={sub.openSubThread}
         drawerOpen={mobileSidebarOpen}
         covered={panelCoversChat}
         findOpen={findOpen}
@@ -752,7 +754,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
-            phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
+            phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled) && sub.capabilities.canCall}
             meetingsEnabled={Boolean(bootstrapMe?.meetingsEnabled)}
             voiceReady={Boolean(voiceStatus?.ready)}
             inCall={Boolean(active) && call?.botId === active?.id}
@@ -780,7 +782,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             onBotSaved={(updated) =>
               setBots((current) => current.map((bot) => (bot.id === updated.id ? updated : bot)))
             }
-            phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
+            phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true && sub.capabilities.canCall}
             dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
             artifactTarget={view.artifactTarget}
             mentionTargets={composerMentionTargets}
@@ -810,7 +812,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             loadingOlder={loadingOlder}
             userBubble={userBubble}
             onCallBack={
-              bootstrapMe?.phoneCallsEnabled && !inGroup && active
+              bootstrapMe?.phoneCallsEnabled && sub.capabilities.canCall && !inGroup && active
                 ? () => callBot(active)
                 : undefined
             }
@@ -818,7 +820,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             onOpenBot={openBot}
             onAnswer={composer.answerMessage}
             onReply={replyToMessage}
-            onMarkUnread={markMessageUnread}
+            onMarkUnread={subThreadId ? sub.markThreadMessageUnread : markMessageUnread}
             onQuote={quoteMessage}
             onQuoteShortcutChange={registerQuoteShortcut}
             onReact={composer.reactToMessage}

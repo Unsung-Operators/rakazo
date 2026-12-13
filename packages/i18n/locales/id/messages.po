@@ -1157,7 +1157,6 @@ msgid "A product restock"
 msgstr "Produk tersedia kembali"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "Satu balasan dapat mengutip hingga {MAX_REPLY_QUOTES} bagian."
@@ -2622,7 +2621,6 @@ msgstr "bot"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5177,10 +5175,6 @@ msgstr "Tidak dapat memuat keahlian Anda"
 msgid "Could not log out. Try again."
 msgstr "Tidak dapat keluar. Coba lagi."
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not mark unread"
-msgstr ""
-
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "Tidak dapat memindahkan tugas"
@@ -5378,7 +5372,7 @@ msgid "Could not remove the server"
 msgstr "Tidak dapat menghapus server"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not rename"
 msgstr ""
 
@@ -5431,10 +5425,6 @@ msgstr "Tidak dapat memulihkan file"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "Tidak dapat memulihkan tugas"
-
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Could not retry"
-msgstr ""
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5626,7 +5616,6 @@ msgstr "Tidak dapat mencari di skills.sh."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "Tidak dapat mengirim"
 
@@ -5894,7 +5883,6 @@ msgid "Could not update pin"
 msgstr "Tidak dapat memperbarui status sematan"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Tidak dapat memperbarui reaksi"
@@ -5909,7 +5897,7 @@ msgid "Could not update the default memory scope"
 msgstr "Tidak dapat memperbarui cakupan memori default"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Could not update the thread"
 msgstr ""
 
@@ -7611,7 +7599,6 @@ msgstr "Gagal"
 msgid "Failed to send message"
 msgstr "Gagal mengirim pesan"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Gagal menghentikan"
@@ -7642,8 +7629,8 @@ msgstr "Kolom untuk dibandingkan (opsional)"
 msgid "File"
 msgstr "File"
 
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
-msgid "Files cannot be attached in a thread yet."
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
 msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -17036,7 +17023,6 @@ msgstr "Kemarin"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

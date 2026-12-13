@@ -37,6 +37,7 @@ describe("chat target", () => {
       canClear: true,
       canCall: true,
       canOpenThreads: true,
+      canAttach: true,
       showMainChatBar: false,
     });
   });
@@ -46,6 +47,7 @@ describe("chat target", () => {
       canClear: false,
       canCall: false,
       canOpenThreads: false,
+      canAttach: false,
       showMainChatBar: true,
     });
   });
