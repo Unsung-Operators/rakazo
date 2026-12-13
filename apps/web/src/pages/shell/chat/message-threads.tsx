@@ -12,7 +12,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
@@ -155,9 +155,10 @@ export function SubThreadBarSlot() {
 export function SubThreadsMenu() {
   const { t } = useLingui();
   const model = useSubThreads();
+  const [menuOpen, setMenuOpen] = useState(false);
   if (!model || (model.threads.length === 0 && !model.openId)) return null;
   return (
-    <DropdownMenu>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger
         aria-label={t`Threads`}
         render={<Button variant="floating" size="icon-lg" className="app-no-drag" />}
@@ -167,9 +168,15 @@ export function SubThreadsMenu() {
       <DropdownMenuContent align="start" className="max-h-96 w-80 overflow-y-auto p-2">
         <SubThreadListView
           threads={model.threads}
-          onOpen={model.open}
+          onOpen={(threadId) => {
+            setMenuOpen(false);
+            model.open(threadId);
+          }}
           activeId={model.openId}
-          onMain={model.openMain}
+          onMain={() => {
+            setMenuOpen(false);
+            model.openMain();
+          }}
         />
       </DropdownMenuContent>
     </DropdownMenu>
