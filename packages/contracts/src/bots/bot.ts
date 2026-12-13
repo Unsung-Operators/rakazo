@@ -85,6 +85,8 @@ export const BotSchema = z.object({
   replyMode: ReplyModeSchema.default("chat"),
   /** Where search_history looks unless a call names a scope; null searches this chat. */
   historySearchDefaultScope: HistoryDefaultScopeSchema.nullable().default(null),
+  /** Most threads that run at once; null is unlimited. Extra runs queue. */
+  maxParallelThreads: z.number().int().min(1).max(64).nullable().default(null),
   /** Null replays history as built in. */
   historyControls: HistoryControlsSchema.nullable().default(null),
   conversationMode: ConversationModeSchema.default("shared"),
@@ -207,6 +209,7 @@ export const UpdateBotInput = z
     fleetManagement: z.boolean().optional(),
     replyMode: ReplyModeSchema.optional(),
     historySearchDefaultScope: HistoryDefaultScopeSchema.nullable().optional(),
+    maxParallelThreads: z.number().int().min(1).max(64).nullable().optional(),
     /** Replaces the bot's controls; null restores the built-in replay. */
     historyControls: HistoryControlsSchema.nullable().optional(),
     conversationMode: ConversationModeSchema.optional(),

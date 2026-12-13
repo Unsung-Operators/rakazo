@@ -1395,6 +1395,8 @@ model Bot {
   replyMode              String  @default("chat")
   /// Where search_history looks by default: this_thread, bot or my_chats; null searches this chat.
   historySearchDefaultScope String?
+  /// Most threads of this bot that run at once; null is unlimited. Extra runs queue.
+  maxParallelThreads Int?
   /// How much earlier chat a run replays (`HistoryControlsSchema`); null replays as built in.
   historyControls        Json?
   /// "shared": one chat every member sees. "private": each member gets their own chat and memory.

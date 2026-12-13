@@ -354,6 +354,7 @@ export function botsRoutes(ctx: RouterContext) {
           disabledBuiltinTools: source.disabledBuiltinTools,
           replyMode: source.replyMode,
           historySearchDefaultScope: source.historySearchDefaultScope,
+          maxParallelThreads: source.maxParallelThreads,
           conversationMode: conversationModeOf(source),
         });
         const assignments = await deps.prisma.botMcpServer.findMany({
@@ -450,6 +451,7 @@ export function botsRoutes(ctx: RouterContext) {
             input.dailyCheckIns !== undefined ||
             input.replyMode !== undefined ||
             input.historySearchDefaultScope !== undefined ||
+            input.maxParallelThreads !== undefined ||
             input.historyControls !== undefined ||
             modeChange,
           expectedInstructions: input.expectedInstructions,
@@ -490,6 +492,9 @@ export function botsRoutes(ctx: RouterContext) {
               ? { fleetManagement: input.fleetManagement }
               : {}),
             ...(input.replyMode !== undefined ? { replyMode: input.replyMode } : {}),
+            ...(input.maxParallelThreads !== undefined
+              ? { maxParallelThreads: input.maxParallelThreads }
+              : {}),
             ...(input.historySearchDefaultScope !== undefined
               ? { historySearchDefaultScope: input.historySearchDefaultScope }
               : {}),
