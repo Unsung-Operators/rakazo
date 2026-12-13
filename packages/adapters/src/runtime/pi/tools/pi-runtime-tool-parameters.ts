@@ -15,6 +15,8 @@ import {
   normalizeOpenAiToolParameters,
   openAiToolParametersNeedNormalization,
 } from "../../../models/endpoints/openai-tool-parameters.js";
+import { UPDATE_BOT_HISTORY_CONTROLS_DESCRIPTION } from "../../../tools/builtin-fleet.tool-definition.js";
+import { historyControlsSpec } from "../../../tools/history-controls.tool-definition.js";
 import { SELECTED_SCHEMA_MAX_BYTES } from "../../../tools/lazy-tool-catalog.js";
 
 export function parametersFor(tool: ConnectorTool) {
@@ -130,6 +132,9 @@ function builtinParameters(tool: ConnectorTool) {
       teamChatAmbientEnabled: Type.Optional(Type.Boolean()),
       teamChatRules: Type.Optional(Type.String()),
       memoryScope: Type.Optional(stringEnum(MemoryScopeSchema.options, {})),
+      historyControls: Type.Optional(
+        Type.Unsafe(historyControlsSpec(UPDATE_BOT_HISTORY_CONTROLS_DESCRIPTION)),
+      ),
       disableTools: Type.Optional(Type.Array(Type.String())),
       computer: Type.Optional(stringEnum(ComputerModeSchema.options, {})),
       bot_id: Type.Optional(Type.String()),

@@ -15,6 +15,7 @@ import {
 import type { Actor, CreateRoutineInput, Routine } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  normalizeHistoryControls,
   RoutineEmailSendersSchema,
   RoutineEventFiltersSchema,
 } from "@rakazo/contracts";
@@ -26,11 +27,13 @@ import {
   nextCronDateAcrossStrict,
   routineScheduleDelayed,
 } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
 import {
   assertBotChatOpen,
   IsolationError,
   isPrivateBot,
+  Prisma,
+  readHistoryControls,
   readJsonColumn,
   routineActorVisibleWhere,
 } from "@rakazo/db";
@@ -80,6 +83,7 @@ export function routineRowData(
     notify: input.notify,
     // What a watch read is not the owner's words, so it never runs as a turn in the chat.
     inChat: input.inChat && !input.watch,
+    historyControls: normalizeHistoryControls(input.historyControls) ?? Prisma.DbNull,
     rememberItems: input.rememberItems,
     active: input.active,
     webhookEnabled: input.webhookEnabled,
@@ -118,6 +122,7 @@ export function mapRoutine(row: {
   active: boolean;
   notify: boolean;
   inChat: boolean;
+  historyControls?: unknown;
   rememberItems?: boolean;
   webhookEnabled: boolean;
   githubEnabled: boolean;
@@ -144,6 +149,7 @@ export function mapRoutine(row: {
     active: row.active,
     notify: row.notify,
     inChat: row.inChat,
+    historyControls: readHistoryControls(row.historyControls, { table: "routines", id: row.id }),
     rememberItems: row.rememberItems ?? false,
     webhookEnabled: row.webhookEnabled,
     githubEnabled: row.githubEnabled,

@@ -39,6 +39,7 @@ export * from "./bots/bot-settings-layout.js";
 export * from "./bots/bot-template.js";
 export * from "./bots/builtin-tools.js";
 export * from "./bots/external-credentials.js";
+export * from "./bots/history-controls.js";
 export * from "./bots/scratchpad.js";
 export * from "./clients/app-icons.js";
 export * from "./clients/client-build.js";

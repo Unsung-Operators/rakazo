@@ -176,6 +176,10 @@ export interface AgentRunRequest {
   contextStrategy?: AgentContextStrategy;
   /** Assembly already selected recent owner turns and routine results for this history. */
   recentRoutineHistory?: boolean;
+  /** Exchanges replayed whole whatever the token budget; the built-in count when absent. */
+  historyRecentExchanges?: number;
+  /** Tokens of older history kept whole; the built-in amount when absent, none at 0. */
+  historyEarlierTokens?: number;
   /** Input tokens each model call stays under when that is less than the model's window. */
   contextBudgetTokens?: number;
   /** Tool calls after which the run is told to finish with what it has; later calls are refused. */

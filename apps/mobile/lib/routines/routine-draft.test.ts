@@ -18,6 +18,7 @@ const routine: Routine = {
   messageProvider: null,
   emailSenders: null,
   eventFilters: {},
+  historyControls: null,
   modelProvider: null,
   modelId: null,
   thinkingLevel: null,
