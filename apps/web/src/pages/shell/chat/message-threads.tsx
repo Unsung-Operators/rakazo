@@ -57,7 +57,7 @@ export function SubThreadsProvider({
   });
   const { data } = useQuery(read);
   const [openId, setOpenId] = useState<string | null>(null);
-  const create = useSave<string>({
+  const create = useSave<string, { threadId: string }>({
     save: (parentMessageId, rpc) => rpc.subThreads.create({ botId: botId ?? "", parentMessageId }),
     stale: [read.queryKey],
     onSaved: (created) => setOpenId(created.threadId),
@@ -108,7 +108,7 @@ function SubThreadDialog({
   onClose: () => void;
 }) {
   const { t } = useLingui();
-  const rename = useSave<string>({
+  const rename = useSave<string, { threadId: string }>({
     save: (title, rpc) => rpc.subThreads.rename({ threadId: thread.threadId, title }),
     stale: [listKey],
     onFailed: (error) => toast.error(errorText(error, t`Could not rename`)),
