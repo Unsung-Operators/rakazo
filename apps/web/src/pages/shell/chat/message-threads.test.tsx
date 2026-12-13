@@ -6,7 +6,12 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SubThreadsModel } from "./message-threads";
-import { SubThreadBarSlot, SubThreadMarker, SubThreadsContext } from "./message-threads";
+import {
+  SubThreadBarSlot,
+  SubThreadMarker,
+  SubThreadsContext,
+  SubThreadsMenu,
+} from "./message-threads";
 import { SubThreadListView } from "./sub-thread-list-view";
 import { SubThreadBar } from "./sub-thread-view";
 
@@ -233,4 +238,35 @@ it("offers the main chat even when the bot has no other thread", async () => {
     root.render(<SubThreadListView threads={[]} onOpen={vi.fn()} onMain={vi.fn()} />),
   );
   expect(container.querySelector('[data-testid="sub-thread-main-row"]')).not.toBeNull();
+});
+
+it("closes the threads menu once a thread or the main chat is picked", async () => {
+  const open = vi.fn();
+  const openMain = vi.fn();
+  const model: SubThreadsModel = {
+    threads: [thread("a", { title: "Login bug" })],
+    startedBy: new Map(),
+    replyInThread: vi.fn(),
+    open,
+    openMain,
+    rememberQuote: vi.fn(),
+  };
+  await act(async () =>
+    root.render(
+      <SubThreadsContext value={model}>
+        <SubThreadsMenu />
+      </SubThreadsContext>,
+    ),
+  );
+  const trigger = () => container.querySelector<HTMLElement>('[aria-label="Threads"]');
+  const row = (id: string) => document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  await act(async () => trigger()?.click());
+  expect(row("sub-thread-row")).not.toBeNull();
+  await act(async () => row("sub-thread-row")?.click());
+  expect(open).toHaveBeenCalledWith("a");
+  await vi.waitFor(() => expect(row("sub-thread-row")).toBeNull());
+  await act(async () => trigger()?.click());
+  await act(async () => row("sub-thread-main-row")?.click());
+  expect(openMain).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => expect(row("sub-thread-main-row")).toBeNull());
 });
