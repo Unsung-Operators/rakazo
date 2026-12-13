@@ -42,6 +42,7 @@ import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { useSave } from "../../../lib/query/query";
 
 import { useMessagePins } from "./message-pins";
+import { ReplyInThreadItem } from "./message-threads";
 
 type MessageHoverActionsProps = {
   message: ThreadMessage;
@@ -234,6 +235,7 @@ function MessageActions({
                   </DropdownMenuItem>
                 ) : null}
                 <PinMessageMenuItem message={message} />
+                <ReplyInThreadItem message={message} />
                 {skipImage
                   ? skipImage.images.map((image) => (
                       <DropdownMenuItem

@@ -76,6 +76,9 @@ export function useLatestRowActions(current: MessageRowActions): MessageRowActio
       helperToggle: (measure, toggle, opening) =>
         rowActionsRef.current.helperToggle(measure, toggle, opening),
       reply: (message) => rowActionsRef.current.reply(message),
+      replyInThread: current.replyInThread
+        ? (message) => rowActionsRef.current.replyInThread?.(message)
+        : undefined,
       quote: (message) => rowActionsRef.current.quote(message),
       select: (text) => rowActionsRef.current.select(text),
       startSelection: (message) => rowActionsRef.current.startSelection(message),

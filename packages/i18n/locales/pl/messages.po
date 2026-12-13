@@ -3648,6 +3648,11 @@ msgstr "Zamknij umiejętności"
 msgid "Close table"
 msgstr "Zamknij tabelę"
 
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr "Zamknij wątek"
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "Zamknij ustawienia użytkownika"
@@ -3656,6 +3661,15 @@ msgstr "Zamknij ustawienia użytkownika"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "Zamknij ustawienia głosu"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr "Zamknięte"
+
+#. placeholder {0}: closed.length
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Closed ({0})"
+msgstr "Zamknięte ({0})"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5128,6 +5142,14 @@ msgstr "Nie udało się wczytać tego pliku."
 msgid "Could not load this page."
 msgstr "Nie udało się wczytać tej strony."
 
+#: apps/mobile/app/sub-threads/thread.tsx
+msgid "Could not load thread"
+msgstr "Nie można wczytać wątku"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr "Nie można wczytać wątków"
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -5354,6 +5376,11 @@ msgstr "Nie udało się usunąć elementu"
 #: apps/mobile/app/server.tsx
 msgid "Could not remove the server"
 msgstr "Nie udało się usunąć serwera"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr "Nie można zmienić nazwy"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -5592,8 +5619,10 @@ msgstr "Nie udało się przeszukać katalogu"
 msgid "Could not search skills.sh."
 msgstr "Nie udało się przeszukać skills.sh."
 
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "Nie udało się wysłać"
 
@@ -5692,6 +5721,11 @@ msgstr "Nie udało się odczytać na głos"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "Nie udało się tego odczytać na głos."
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not start a thread"
+msgstr "Nie można rozpocząć wątku"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/use-connection-actions.ts
@@ -5868,6 +5902,11 @@ msgstr "Nie udało się zaktualizować rutyny"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "Nie udało się zaktualizować domyślnego zakresu pamięci"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr "Nie można zaktualizować wątku"
 
 #: apps/mobile/app/(settings)/wallet.tsx
 msgid "Could not update wallet"
@@ -9514,6 +9553,7 @@ msgstr "Wspomina o funkcjach OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Wzmianki: {mentions}"
 
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9567,6 +9607,11 @@ msgstr "Wiadomość od {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Wiadomość od innego agenta"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Message in this thread"
+msgstr "Wiadomość w tym wątku"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -10500,6 +10545,14 @@ msgstr "Brak zadań"
 msgid "No tasks yet."
 msgstr "Brak zadań."
 
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr "Brak wątków"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "No threads yet. Use \"Reply in thread\" on a message to start one."
+msgstr "Brak wątków. Użyj „Odpowiedz w wątku” przy wiadomości, aby go rozpocząć."
+
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
 msgstr "Brak wyzwalacza"
@@ -11031,6 +11084,10 @@ msgstr "Otwarte zadania"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Open the setup link from your server."
 msgstr "Otwórz link konfiguracyjny ze swojego serwera."
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr "Otwórz wątek"
 
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -12557,9 +12614,14 @@ msgstr "Odnowienie {day}"
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Otwórz ponownie"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+msgid "Reopen thread"
+msgstr "Otwórz wątek ponownie"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -12628,6 +12690,11 @@ msgstr "Anulowano odpowiedź"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "Odpowiadaj krótkimi wiadomościami"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr "Odpowiedz w wątku"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -13546,6 +13613,7 @@ msgid "Self-hosting guide"
 msgstr "Przewodnik po samodzielnym hostingu"
 
 #: apps/mobile/app/mail/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -13555,6 +13623,7 @@ msgstr "Przewodnik po samodzielnym hostingu"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15585,8 +15654,29 @@ msgstr "Przemyślano"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Wątek"
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr "Wątek rozpoczęty"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread title"
+msgstr "Tytuł wątku"
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr "Wątek: wiadomości: {0}"
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Threads"
+msgstr "Wątki"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -15839,6 +15929,8 @@ msgstr "Zaufane witryny"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16058,6 +16150,12 @@ msgstr "Bez tytułu"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "Spotkanie bez tytułu"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Untitled thread"
+msgstr "Wątek bez tytułu"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"

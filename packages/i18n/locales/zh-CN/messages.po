@@ -3648,6 +3648,11 @@ msgstr "关闭技能"
 msgid "Close table"
 msgstr "关闭表格"
 
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr "关闭话题"
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "关闭用户设置"
@@ -3656,6 +3661,15 @@ msgstr "关闭用户设置"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "关闭语音设置"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr "已关闭"
+
+#. placeholder {0}: closed.length
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Closed ({0})"
+msgstr "已关闭（{0}）"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5128,6 +5142,14 @@ msgstr "无法加载此文件。"
 msgid "Could not load this page."
 msgstr "无法加载此页面。"
 
+#: apps/mobile/app/sub-threads/thread.tsx
+msgid "Could not load thread"
+msgstr "无法加载话题"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr "无法加载话题列表"
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -5354,6 +5376,11 @@ msgstr "无法移除此项目"
 #: apps/mobile/app/server.tsx
 msgid "Could not remove the server"
 msgstr "无法移除服务器"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr "无法重命名"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -5592,8 +5619,10 @@ msgstr "无法搜索目录"
 msgid "Could not search skills.sh."
 msgstr "无法搜索 skills.sh。"
 
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "无法发送"
 
@@ -5692,6 +5721,11 @@ msgstr "无法朗读"
 #: apps/mobile/lib/voice/voice.ts
 msgid "Could not speak that."
 msgstr "无法朗读。"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not start a thread"
+msgstr "无法开始话题"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/integrations/use-connection-actions.ts
@@ -5868,6 +5902,11 @@ msgstr "无法更新例行任务"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "无法更新默认记忆范围"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr "无法更新话题"
 
 #: apps/mobile/app/(settings)/wallet.tsx
 msgid "Could not update wallet"
@@ -9514,6 +9553,7 @@ msgstr "提到了 OpenClaw 功能"
 msgid "Mentions: {mentions}"
 msgstr "提到：{mentions}"
 
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
 #: apps/mobile/lib/thread/thread-message-text.ts
@@ -9567,6 +9607,11 @@ msgstr "来自 {peer} 的消息"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "来自其他智能体的消息"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Message in this thread"
+msgstr "在此话题中发消息"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -10500,6 +10545,14 @@ msgstr "还没有任务"
 msgid "No tasks yet."
 msgstr "还没有任务。"
 
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr "还没有话题"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "No threads yet. Use \"Reply in thread\" on a message to start one."
+msgstr "还没有话题。在消息上选择“在话题中回复”即可开始。"
+
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
 msgstr "无触发器"
@@ -11031,6 +11084,10 @@ msgstr "未完成任务"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Open the setup link from your server."
 msgstr "请打开服务器提供的设置链接。"
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr "打开话题"
 
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -12557,9 +12614,14 @@ msgstr "将于 {day} 续订"
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "重新打开"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+msgid "Reopen thread"
+msgstr "重新打开话题"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -12628,6 +12690,11 @@ msgstr "已取消回复"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "用简短消息回复"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr "在话题中回复"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -13546,6 +13613,7 @@ msgid "Self-hosting guide"
 msgstr "自托管指南"
 
 #: apps/mobile/app/mail/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -13555,6 +13623,7 @@ msgstr "自托管指南"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15585,8 +15654,29 @@ msgstr "已思考"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "对话"
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr "话题已开始"
+
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread title"
+msgstr "话题标题"
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr "话题：{0} 条消息"
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Threads"
+msgstr "话题"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -15839,6 +15929,8 @@ msgstr "受信任的网站"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -16058,6 +16150,12 @@ msgstr "未命名"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "未命名会议"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/app/sub-threads/thread.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Untitled thread"
+msgstr "未命名话题"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"

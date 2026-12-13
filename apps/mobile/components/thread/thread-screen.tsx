@@ -84,6 +84,7 @@ import {
   useThreadVoiceCall,
 } from "../../lib/thread/thread-voice";
 import { liveEndRunError } from "../../lib/thread/thread-window";
+import { useReplyInThread } from "../../lib/threads/sub-threads";
 import { RunErrorSheet } from "../cards/run-error-sheet";
 import { ThreadComposer } from "../composer/thread-composer";
 import { SelectTextSheet } from "../messages/select-text-sheet";
@@ -544,10 +545,20 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       send("threads/skipImage", { ...(groupId ? { groupId } : { botId }), ...input }),
     onFailed: (error) => Alert.alert(imageSkipFailedLabel(), errorText(error, t`Try again.`)),
   });
+  const replyInThread = useReplyInThread(
+    groupId ? undefined : botId,
+    (threadId) =>
+      router.push({
+        pathname: "/sub-threads/thread",
+        params: { botId: botId ?? "", threadId, ...(displayName ? { name: displayName } : {}) },
+      }),
+    (error) => Alert.alert(t`Could not start a thread`, errorText(error)),
+  );
   const rowActions = useLatestRowActions({
     skipImage: skipImage.run,
     helperToggle: scroll.helperToggle,
     reply: replyToMessage,
+    replyInThread: replyInThread ? (message) => replyInThread(message.id) : undefined,
     quote: setQuoteTarget,
     select: setSelectableText,
     startSelection: selection.start,
