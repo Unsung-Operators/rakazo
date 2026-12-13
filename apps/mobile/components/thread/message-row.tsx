@@ -64,6 +64,8 @@ export type MessageRowActions = {
     opening: boolean,
   ) => void;
   reply: (message: MobileMessage) => void;
+  /** Absent in a group chat, which has no threads. */
+  replyInThread?: (message: MobileMessage) => void;
   quote: (message: MobileMessage) => void;
   select: (text: string) => void;
   startSelection: (message: MobileMessage) => void;
@@ -236,6 +238,12 @@ export const MessageRow = memo(function MessageRow({
     const includeCopyId = canMarkMessageUnread(message);
     // Any sent message can be marked unread; the next open starts New at the first reply from it.
     const includeUnread = !readOnly && !markedUnread && canMarkMessageUnread(message);
+    const includeThread =
+      !readOnly &&
+      Boolean(actions.replyInThread) &&
+      !message.id.startsWith("progress:") &&
+      canMarkMessageUnread(message);
+    const replyInThread = () => actions.replyInThread?.(message);
     const reply = () => actions.reply(message);
     const quote = () => actions.quote(message);
     const speakMessage = () => actions.speak(message);
@@ -282,6 +290,9 @@ export const MessageRow = memo(function MessageRow({
       ...(!readOnly ? [{ name: "reply", text: t`Reply`, onPress: reply }] : []),
       ...(includeUnread ? [{ name: "unread", text: t`Mark as unread`, onPress: markUnread }] : []),
       ...(pinAction ? [pinAction] : []),
+      ...(includeThread
+        ? [{ name: "thread", text: t`Reply in thread`, onPress: replyInThread }]
+        : []),
       ...(includeQuote ? [{ name: "quote", text: t`Quote`, onPress: quote }] : []),
       ...(includeReact
         ? [
@@ -324,6 +335,7 @@ export const MessageRow = memo(function MessageRow({
         selectMessages: t`Select messages`,
         unread: t`Mark as unread`,
         copyId: t`Copy id`,
+        thread: t`Reply in thread`,
       },
       pin: pinAction,
       reactions: MESSAGE_REACTIONS,
@@ -336,6 +348,7 @@ export const MessageRow = memo(function MessageRow({
         selectMessages: includeSelectMessages,
         unread: includeUnread,
         copyId: includeCopyId,
+        thread: includeThread,
       },
     });
     menu.push(...imageActions.map(({ name, text }) => ({ id: name, title: text })));
@@ -368,6 +381,16 @@ export const MessageRow = memo(function MessageRow({
                 ]
               : []),
             ...(pinAction ? [pinAction] : []),
+            ...(includeThread
+              ? [
+                  {
+                    name: "thread",
+                    text: t`Reply in thread`,
+                    icon: "chatbubbles-outline" as const,
+                    onPress: replyInThread,
+                  },
+                ]
+              : []),
             ...(includeQuote
               ? [
                   {
@@ -449,6 +472,7 @@ export const MessageRow = memo(function MessageRow({
           return;
         }
         if (id === "reply") reply();
+        if (id === "thread") replyInThread();
         if (id === "copy") copy();
         if (id === "copyId") copyId();
         if (id === "quote") quote();

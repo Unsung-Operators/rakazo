@@ -128,3 +128,25 @@ describe("message context menu", () => {
     expect(messageMenuReaction("reply")).toBeNull();
   });
 });
+
+it("offers Reply in thread only where threads exist", () => {
+  const labels = {
+    reply: "Reply",
+    copy: "Copy",
+    react: "React",
+    quote: "Quote",
+    speak: "Speak",
+    select: "Select",
+    selectMessages: "Select messages",
+    unread: "Unread",
+    copyId: "Copy id",
+    thread: "Reply in thread",
+  };
+  const include = { quote: false, react: false, speak: false, select: false };
+  const ids = (thread: boolean) =>
+    JSON.stringify(
+      buildMessageContextMenu({ labels, reactions: [], include: { ...include, thread } }),
+    );
+  expect(ids(true)).toContain('"id":"thread"');
+  expect(ids(false)).not.toContain('"id":"thread"');
+});

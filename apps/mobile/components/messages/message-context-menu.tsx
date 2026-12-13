@@ -19,6 +19,7 @@ const symbols = {
   unread: "message.badge",
   pin: "pin",
   unpin: "pin.slash",
+  thread: "bubble.left.and.bubble.right",
 } as const satisfies Record<MessageMenuSymbol, Extract<NonNullable<MenuAction["image"]>, string>>;
 
 const tapPoint = (event: GestureResponderEvent) => ({

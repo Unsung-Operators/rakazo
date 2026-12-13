@@ -10,6 +10,7 @@ export const messageMenuSymbols = [
   "unread",
   "pin",
   "unpin",
+  "thread",
 ] as const;
 
 export type MessageMenuSymbol = (typeof messageMenuSymbols)[number];
@@ -38,7 +39,9 @@ export function buildMessageContextMenu({
   include,
   pin,
 }: {
-  labels: Record<Exclude<MessageMenuSymbol, "pin" | "unpin">, string>;
+  labels: Record<Exclude<MessageMenuSymbol, "pin" | "unpin" | "thread">, string> & {
+    thread?: string;
+  };
   pin?: { name: "pin" | "unpin"; text: string };
   reactions: readonly string[];
   include: {
@@ -50,9 +53,12 @@ export function buildMessageContextMenu({
     selectMessages?: boolean;
     unread?: boolean;
     copyId?: boolean;
+    /** Start or open a thread from this message; only a bot chat offers it. */
+    thread?: boolean;
   };
 }): MessageMenuEntry[] {
   const secondary: MessageMenuEntry[] = [
+    ...(include.thread && labels.thread ? [entry("thread", labels.thread)] : []),
     ...(include.quote ? [entry("quote", labels.quote)] : []),
     ...(include.speak ? [entry("speak", labels.speak)] : []),
     ...(include.select ? [entry("select", labels.select)] : []),

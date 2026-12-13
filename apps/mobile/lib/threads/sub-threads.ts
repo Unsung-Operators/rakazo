@@ -1,4 +1,5 @@
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
+import { threadsByParentMessage } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback } from "react";
@@ -80,4 +81,32 @@ export function useSubThreadActions(
     ...handlers.toggle,
   });
   return { send, rename, toggle };
+}
+
+/**
+ * "Reply in thread" for a bot chat: opens the thread a message already started, or starts one
+ * from it and opens that. Nothing is offered without a bot, so a group chat has no such action.
+ */
+export function useReplyInThread(
+  botId: string | undefined,
+  open: (threadId: string) => void,
+  onFailed: (error: unknown) => void,
+): ((messageId: string) => void) | undefined {
+  const { threads, queryKey } = useSubThreads(botId ?? "");
+  const create = useSave<string, { threadId: string }>({
+    save: (parentMessageId, rpc) =>
+      rpc("subThreads/create", { botId: botId ?? "", parentMessageId }) as Promise<{
+        threadId: string;
+      }>,
+    stale: [queryKey],
+    onSaved: (created) => open(created.threadId),
+    onFailed,
+  });
+  const started = threadsByParentMessage(threads ?? []);
+  if (!botId) return undefined;
+  return (messageId) => {
+    const existing = started.get(messageId);
+    if (existing) open(existing.threadId);
+    else if (!create.pending) create.run(messageId);
+  };
 }
