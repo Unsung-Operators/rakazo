@@ -25,6 +25,10 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await page.getByRole("button", { name: "Send", exact: true }).click();
   const parentRow = transcript.locator("[data-message-id]").filter({ hasText: parentText }).first();
   await expect(parentRow).toBeVisible({ timeout: 20_000 });
+  // Let the main chat's own answer land first, so the later count is stable.
+  await expect(transcript.getByTestId("message-bot-bubble")).not.toHaveCount(0, {
+    timeout: 45_000,
+  });
   const mainBotBubbles = await transcript.getByTestId("message-bot-bubble").count();
 
   await parentRow.hover();
