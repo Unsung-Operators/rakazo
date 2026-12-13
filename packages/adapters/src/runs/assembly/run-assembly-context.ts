@@ -58,6 +58,7 @@ import {
   voiceCallInstruction,
 } from "./run-instructions.prompt.js";
 import { loadSharedSpaceNote } from "./shared-space-note.js";
+import { loadSubThreadNote } from "./sub-thread-context.js";
 
 export async function createRunContext(
   services: RunExecutorServices,
@@ -408,46 +409,48 @@ export async function buildTurnPrompt(
         },
       );
   const lateSince = current.lateSince ?? firstLateSince;
-  const [replyContextRow, userTimeZone, routine, sharedSpaceNote] = await Promise.all([
-    loadReplyContext(deps.prisma, thread.id, run.sourceMessageId),
-    deps.prisma.user
-      .findUnique({
-        where: { id: run.userId },
-        select: { timezone: true },
-      })
-      .then(
-        (row) => row?.timezone,
-        () => undefined,
-      ),
-    // Daily check-ins share the routine trigger but belong to no routine.
-    run.trigger === "routine" && run.routineId
-      ? bestEffort(
-          "load the routine for its run's prompt",
-          deps.prisma.routine.findUnique({
-            where: { id: run.routineId },
-            select: {
-              name: true,
-              timezone: true,
-              crons: true,
-              watch: true,
-              endsAt: true,
-              active: true,
-              nextRunAt: true,
-            },
-          }),
-        )
-      : Promise.resolve(undefined),
-    // Other members' account names are text the owner of a routine with their computer never approved.
-    (people || parts.records.privateMemberUserId) && !ownerComputerRoutine
-      ? loadSharedSpaceNote(
-          deps.prisma,
-          run.spaceId,
-          parts.records.privateMemberUserId ?? run.userId,
-          Boolean(parts.records.privateMemberUserId),
-          !parts.records.computerOff,
-        )
-      : Promise.resolve(undefined),
-  ]);
+  const [replyContextRow, userTimeZone, routine, sharedSpaceNote, subThreadNote] =
+    await Promise.all([
+      loadReplyContext(deps.prisma, thread.id, run.sourceMessageId),
+      deps.prisma.user
+        .findUnique({
+          where: { id: run.userId },
+          select: { timezone: true },
+        })
+        .then(
+          (row) => row?.timezone,
+          () => undefined,
+        ),
+      // Daily check-ins share the routine trigger but belong to no routine.
+      run.trigger === "routine" && run.routineId
+        ? bestEffort(
+            "load the routine for its run's prompt",
+            deps.prisma.routine.findUnique({
+              where: { id: run.routineId },
+              select: {
+                name: true,
+                timezone: true,
+                crons: true,
+                watch: true,
+                endsAt: true,
+                active: true,
+                nextRunAt: true,
+              },
+            }),
+          )
+        : Promise.resolve(undefined),
+      // Other members' account names are text the owner of a routine with their computer never approved.
+      (people || parts.records.privateMemberUserId) && !ownerComputerRoutine
+        ? loadSharedSpaceNote(
+            deps.prisma,
+            run.spaceId,
+            parts.records.privateMemberUserId ?? run.userId,
+            Boolean(parts.records.privateMemberUserId),
+            !parts.records.computerOff,
+          )
+        : Promise.resolve(undefined),
+      bestEffort("load the sub-thread's starting message", loadSubThreadNote(deps.prisma, thread)),
+    ]);
   const replyContext = replyContextRow?.note;
   let routineNote: string | undefined;
   let lateRoutineNote: string | undefined;
@@ -462,6 +465,7 @@ export async function buildTurnPrompt(
       lateRoutineNote = lateRoutineRunInstruction(lateSince, executionStartedAt, routine.timezone);
   }
   const prompt = [
+    subThreadNote,
     replyContext,
     parts.meetingContext,
     routineNote,
