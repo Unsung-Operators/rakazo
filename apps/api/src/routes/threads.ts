@@ -239,11 +239,14 @@ export function threadsRoutes(ctx: RouterContext) {
       pins: authed.threads.pins.handler(async ({ context, input }) => {
         const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
+          allowSubThread: true,
         });
         return listMessagePins(deps.prisma, threadId);
       }),
       setPin: authed.threads.setPin.handler(async ({ context, input }) => {
-        const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const { threadId } = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         await setMessagePin(deps.prisma, threadId, input.messageId, input.pinned);
         return { ok: true };
       }),
@@ -265,6 +268,7 @@ export function threadsRoutes(ctx: RouterContext) {
       exportMarkdown: authed.threads.exportMarkdown.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
+          allowSubThread: true,
         });
         return exportChat(deps.prisma, context.actor.spaceId, target);
       }),
@@ -391,7 +395,9 @@ export function threadsRoutes(ctx: RouterContext) {
         };
       }),
       react: authed.threads.react.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         // Without a model or while teaching, the reaction is still saved; it just starts no turn.
         const mayStartTurn =
           (!(await modelSetup(deps, context.actor)).needsModel ||
@@ -414,22 +420,30 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       skipImage: authed.threads.skipImage.handler(async ({ context, input }) => {
         const { actor } = context;
-        const target = await resolveThreadTarget(deps.prisma, actor, input);
+        const target = await resolveThreadTarget(deps.prisma, actor, input, {
+          allowSubThread: true,
+        });
         await skipThreadImage(deps, actor, target, input);
         return { ok: true as const };
       }),
       stop: authed.threads.stop.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         await stopThreadRuns(deps, context.actor, target);
         return { ok: true as const };
       }),
       retry: authed.threads.retry.handler(async ({ context, input }) => {
         const { actor } = context;
-        const target = await resolveThreadTarget(deps.prisma, actor, input);
+        const target = await resolveThreadTarget(deps.prisma, actor, input, {
+          allowSubThread: true,
+        });
         return retryThreadRun(deps, actor, target, input.runId);
       }),
       stopHelper: authed.threads.stopHelper.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         await stopThreadRuns(deps, context.actor, target, input.messageId);
         return { ok: true as const };
       }),
@@ -468,7 +482,9 @@ export function threadsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         assertShownThread(target, input.expectedThreadId);
         if (target.kind === "bot") {
           await assertTeachingSendAllowed(deps.prisma, context.actor, target.botId);
@@ -753,12 +769,16 @@ export function threadsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       answer: authed.threads.answer.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         assertShownThread(target, input.expectedThreadId);
         return answerCard(context.actor, target.threadId, input);
       }),
       answerToolQuestion: authed.threads.answerToolQuestion.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         const committed = await answerToolQuestion(deps.prisma, {
           spaceId: context.actor.spaceId,
           threadId: target.threadId,
@@ -773,14 +793,18 @@ export function threadsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       markRead: authed.threads.markRead.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         const unreadAfterSeq = await markThreadRead(deps.prisma, context.actor, target, {
           displayedSeq: input.displayedSeq,
         });
         return { ok: true as const, unreadAfterSeq };
       }),
       markUnread: authed.threads.markUnread.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         if (input.messageId) {
           await markThreadUnreadFrom(deps.prisma, context.actor, target, input.messageId);
         } else {
@@ -789,7 +813,9 @@ export function threadsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       snooze: authed.threads.snooze.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          allowSubThread: true,
+        });
         await setThreadSnooze(deps.prisma, context.actor, target, input.until);
         return { ok: true as const };
       }),
