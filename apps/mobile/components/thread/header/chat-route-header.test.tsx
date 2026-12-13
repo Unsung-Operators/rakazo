@@ -60,10 +60,16 @@ it("declares a bot chat's … menu, which leads with the bot's profile", () => {
     menu: { items: { label: string; onPress: () => void }[] };
   }[];
   expect(menu?.type).toBe("menu");
-  expect(menu?.menu.items.map((item) => item.label)).toEqual(["View profile"]);
+  expect(menu?.menu.items.map((item) => item.label)).toEqual(["View profile", "Threads"]);
   menu?.menu.items[0]?.onPress();
   expect(push).toHaveBeenCalledWith({
     pathname: "/bot-profile",
+    params: { botId: "bot-1", name: "Helper" },
+  });
+  push.mockClear();
+  menu?.menu.items[1]?.onPress();
+  expect(push).toHaveBeenCalledWith({
+    pathname: "/sub-threads",
     params: { botId: "bot-1", name: "Helper" },
   });
 });
