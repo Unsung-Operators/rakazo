@@ -103,6 +103,7 @@ export function mountWebhookHttpRoutes(app: Hono, deps: WebhookDeps) {
         thinkingLevel: true,
         eventFilters: true,
         memberUserId: true,
+        threadMode: true,
       },
       orderBy: { updatedAt: "desc" },
     });

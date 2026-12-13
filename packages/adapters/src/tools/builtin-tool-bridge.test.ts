@@ -87,8 +87,8 @@ describe("built-in tool bridge", () => {
     // suggestions; attach_file says to read a file the bot did not make before sending it; with
     // create_child_routine offered, schedule_create says a job in a teammate's area goes on that
     // teammate; find_tool's name index lists show_products; a watch can wait for a product page's
-    // restock; schedule_create and update_bot take historyControls, the earlier chat each run reads.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(40_200);
+    // restock; schedule_create and update_bot take historyControls, schedule_create takes threadMode (repeated across its branches), the earlier chat each run reads.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(40_800);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
         "render_plot",

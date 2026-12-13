@@ -209,3 +209,66 @@ export async function reopenSubThread(
   );
   return getSubThread(prisma, actor, id);
 }
+
+/**
+ * The sub-thread a routine or an inbound delivery runs in, for a caller that has already decided
+ * the work may happen in `parentThreadId`'s bot chat. A key finds the open or closed thread that
+ * holds it or creates it, so two events with one key share a thread, even when they race: the
+ * loser of the unique index reads the winner's thread. No key makes a fresh thread each time.
+ * Group chats and outside conversations take no sub-threads, so a parent that is neither a bot's
+ * own chat nor a member's chat with the bot is refused.
+ */
+export async function openSubThreadForWork(
+  prisma: Pick<PrismaClient, "thread">,
+  input: {
+    spaceId: string;
+    userId: string;
+    parentThreadId: string;
+    key?: string | null;
+    title?: string | null;
+  },
+): Promise<{ id: string; created: boolean }> {
+  const parent = await prisma.thread.findFirst({
+    where: {
+      id: input.parentThreadId,
+      spaceId: input.spaceId,
+      parentThreadId: null,
+      groupId: null,
+      externalConversationId: null,
+      OR: [{ botId: { not: null } }, { memberBotId: { not: null } }],
+    },
+    select: { id: true, memberUserId: true },
+  });
+  if (!parent) throw notFound();
+  const key = input.key?.trim() || null;
+  if (key && key.length > SUB_THREAD_KEY_MAX_LENGTH)
+    throw new ClientError("BAD_REQUEST", "Key is too long");
+  const byKey = () =>
+    key
+      ? prisma.thread.findFirst({
+          where: { spaceId: input.spaceId, parentThreadId: parent.id, key },
+          select: { id: true },
+        })
+      : null;
+  const existing = await byKey();
+  if (existing) return { id: existing.id, created: false };
+  try {
+    const row = await prisma.thread.create({
+      data: {
+        spaceId: input.spaceId,
+        userId: input.userId,
+        memberUserId: parent.memberUserId,
+        parentThreadId: parent.id,
+        key,
+        title: input.title?.trim().slice(0, SUB_THREAD_TITLE_MAX_LENGTH) || null,
+      },
+      select: { id: true },
+    });
+    return { id: row.id, created: true };
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const winner = await byKey();
+    if (!winner) throw error;
+    return { id: winner.id, created: false };
+  }
+}

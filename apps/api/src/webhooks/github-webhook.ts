@@ -280,6 +280,7 @@ export function mountGithubWebhookRoute(
         thinkingLevel: true,
         eventFilters: true,
         memberUserId: true,
+        threadMode: true,
       },
       orderBy: { updatedAt: "desc" },
     });
