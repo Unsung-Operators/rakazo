@@ -15,7 +15,7 @@ export const ReadMemoryArchiveInputSchema = z.object({
 function searchHistoryTool(myChats: boolean): ConnectorTool {
   return {
     name: "search_history",
-    description: `Search literal keywords in earlier messages ${myChats ? "and their file names (default this_chat)" : "in this chat and their file names"}; every word of a query must match the same message.${myChats ? " To find an earlier conversation, fan out 2–4 keyword variants via queries with scope my_chats; narrow by date or botId when hinted. my_chats requires a direct human app run." : ""} Up to ${HISTORY_SEARCH_MAX_RESULTS} hits (${HISTORY_SEARCH_COMPACT_PAGE_SIZE} for kinds alone), newest first, grouped by chat. matchedQueryIndexes gives zero-based query indexes. Read around hits with read_history and their threadId. When nextSearch is present, call search_history with those arguments to continue. Coverage applies only to the requested literal query and range; an empty narrower query does not exhaust an unfinished broader query. Use read_history to check surrounding messages and corrections. Read a listed attachment at its path and name it in your answer.`,
+    description: `Search literal keywords in earlier messages ${myChats ? "and their file names (scope this_thread unless the bot's setting widens it; a result naming a scope was searched there)" : "in this chat and their file names"}; every word of a query must match the same message.${myChats ? " To find an earlier conversation, fan out 2–4 keyword variants via queries with scope my_chats (bot: only this bot's chats); narrow by date or botId when hinted. my_chats requires a direct human app run." : ""} Up to ${HISTORY_SEARCH_MAX_RESULTS} hits (${HISTORY_SEARCH_COMPACT_PAGE_SIZE} for kinds alone), newest first, grouped by chat. matchedQueryIndexes gives zero-based query indexes. Read around hits with read_history and their threadId. When nextSearch is present, call search_history with those arguments to continue. Coverage applies only to the requested literal query and range; an empty narrower query does not exhaust an unfinished broader query. Use read_history to check surrounding messages and corrections. Read a listed attachment at its path and name it in your answer.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -33,7 +33,7 @@ function searchHistoryTool(myChats: boolean): ConnectorTool {
           minItems: 1,
           maxItems: 5,
         },
-        ...(myChats ? { scope: { type: "string", enum: ["this_chat", "my_chats"] } } : {}),
+        ...(myChats ? { scope: { type: "string", enum: ["this_thread", "bot", "my_chats"] } } : {}),
         botId: { type: "string" },
         kinds: {
           description:
@@ -197,6 +197,7 @@ export const memoryTools: ConnectorTool[] = [
           description: "Outcome cursor returned as nextOutcomeSeq; keep linkedRunId unchanged.",
         },
         direction: { type: "string", enum: ["around", "older", "newer"] },
+        scope: { type: "string", enum: ["this_thread", "bot", "my_chats"] },
         textOffset: {
           type: "integer",
           minimum: 0,
