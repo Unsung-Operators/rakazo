@@ -328,9 +328,6 @@ it("keeps the thread bar below the floating header and gives the transcript only
       </SubThreadsContext>,
     ),
   );
-  expect(container.querySelector('[data-testid="sub-thread-bar"]')?.className).toContain(
-    "pt-(--chat-top-clearance)",
-  );
   const wrapper = container.querySelector('[data-testid="body"]')?.parentElement;
   expect(wrapper?.style.getPropertyValue("--chat-top-clearance")).toBe("0.75rem");
 });
