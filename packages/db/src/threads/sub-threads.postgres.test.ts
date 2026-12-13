@@ -157,6 +157,26 @@ describePostgres("sub-threads (PostgreSQL)", () => {
     ).toBe(sharedMain);
   });
 
+  // The owner checks (threads_owner_chk, threads_member_pair_chk) once demanded exactly one owner
+  // column on every row, so the first sub-thread insert failed with a check violation.
+  it("lets the owner checks accept a sub-thread and still reject an ownerless main chat", async () => {
+    const fixture = asSystem(prisma);
+    const base = { spaceId: space, createdAt: new Date() };
+    const parentId = sharedMain;
+    const sub = await fixture.thread.create({
+      data: { ...base, id: randomUUID(), parentThreadId: parentId, key: `chk-${randomUUID()}` },
+    });
+    expect(sub.botId).toBeNull();
+    // A main chat still needs exactly one owner column.
+    await expect(fixture.thread.create({ data: { ...base, id: randomUUID() } })).rejects.toThrow();
+    // A sub-thread may not carry an owner column of its own.
+    await expect(
+      fixture.thread.create({
+        data: { ...base, id: randomUUID(), parentThreadId: parentId, helperBotId: sharedBot },
+      }),
+    ).rejects.toThrow();
+  });
+
   it("refuses a sub-thread of a sub-thread, of another chat's message, or of a missing chat", async () => {
     const first = await as(ada, () =>
       createSubThread(prisma, actor(ada), { parentThreadId: sharedMain }),
