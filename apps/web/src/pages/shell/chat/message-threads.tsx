@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
-import { copyableMessageText, subThreadName, threadsByParentMessage } from "@rakazo/core";
+import { copyableMessageText, threadsByParentMessage } from "@rakazo/core";
 import {
   Button,
   DropdownMenu,
@@ -13,12 +13,12 @@ import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { OverlayDialog } from "../../../components/OverlayDialog";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
+import type { SubThreadChatEnv } from "./sub-thread-chat";
+import { SubThreadChatHost } from "./sub-thread-chat";
 import { SubThreadListView } from "./sub-thread-list-view";
-import { SubThreadConversation, SubThreadHeaderControls } from "./sub-thread-view";
 
 export type SubThreadsModel = {
   threads: readonly SubThreadView[];
@@ -39,13 +39,16 @@ function useSubThreads() {
 
 /**
  * Threads of the open bot chat: the list, "Reply in thread", the "N replies" marker and the
- * dialog that shows one thread. Chats that cannot have threads (groups) get no provider value.
+ * thread that takes the place of the main chat while it is open. Chats that cannot have threads (groups) get no provider value.
  */
 export function SubThreadsProvider({
   target,
+  chat,
   children,
 }: {
   target?: ChatTarget;
+  /** What the shell lends a thread to show it as a chat; without it threads open nowhere. */
+  chat?: SubThreadChatEnv;
   children: ReactNode;
 }) {
   const { t } = useLingui();
@@ -59,6 +62,8 @@ export function SubThreadsProvider({
   });
   const { data } = useQuery(read);
   const [openId, setOpenId] = useState<string | null>(null);
+  // A thread belongs to one bot's chat; moving to another chat leaves it.
+  useEffect(() => setOpenId(null), [botId]);
   const create = useSave<string, { threadId: string }>({
     save: (parentMessageId, rpc) => rpc.subThreads.create({ botId: botId ?? "", parentMessageId }),
     stale: [read.queryKey],
@@ -89,63 +94,17 @@ export function SubThreadsProvider({
   const opened = threads.find((thread) => thread.threadId === openId);
   return (
     <SubThreadsContext value={value}>
-      {children}
-      {botId && opened ? (
-        <SubThreadDialog
-          botId={botId}
-          thread={opened}
-          quote={opened.parentMessageId ? quotes.current.get(opened.parentMessageId) : undefined}
-          listKey={read.queryKey}
-          onClose={() => setOpenId(null)}
-        />
-      ) : null}
+      <SubThreadChatHost
+        botId={botId}
+        thread={opened}
+        quote={opened?.parentMessageId ? quotes.current.get(opened.parentMessageId) : undefined}
+        env={chat}
+        listKey={read.queryKey}
+        onBack={() => setOpenId(null)}
+      >
+        {children}
+      </SubThreadChatHost>
     </SubThreadsContext>
-  );
-}
-
-function SubThreadDialog({
-  botId,
-  thread,
-  quote,
-  listKey,
-  onClose,
-}: {
-  botId: string;
-  thread: SubThreadView;
-  quote?: string;
-  listKey: readonly unknown[];
-  onClose: () => void;
-}) {
-  const { t } = useLingui();
-  const rename = useSave<string, { threadId: string }>({
-    save: (title, rpc) => rpc.subThreads.rename({ threadId: thread.threadId, title }),
-    stale: [listKey],
-    onFailed: (error) => toast.error(errorText(error, t`Could not rename`)),
-  });
-  const toggle = useSave<void>({
-    save: (_input, rpc) =>
-      thread.closedAt
-        ? rpc.subThreads.reopen({ threadId: thread.threadId })
-        : rpc.subThreads.close({ threadId: thread.threadId }),
-    stale: [listKey],
-    onFailed: (error) => toast.error(errorText(error, t`Could not update the thread`)),
-  });
-  return (
-    <OverlayDialog
-      size="lg"
-      onClose={onClose}
-      testId="sub-thread-dialog"
-      title={subThreadName(thread) ?? t`Thread`}
-      bodyClassName="flex flex-col gap-3"
-    >
-      <SubThreadHeaderControls
-        thread={thread}
-        pending={rename.pending || toggle.pending}
-        onRename={(title) => rename.run(title)}
-        onToggleClosed={() => toggle.run()}
-      />
-      <SubThreadConversation botId={botId} thread={thread} quote={quote} />
-    </OverlayDialog>
   );
 }
 

@@ -37,6 +37,7 @@ import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
 import { useMessageJump } from "./shell/chat/use-message-jump";
 import { useReadAloud } from "./shell/chat/use-read-aloud";
+import { useSubThreadChatEnv } from "./shell/chat/use-sub-thread-chat-env";
 import { useThreadState } from "./shell/chat/use-thread-state";
 import { useThreadSync } from "./shell/chat/use-thread-sync";
 import { useTranscriptView } from "./shell/chat/use-transcript-view";
@@ -53,6 +54,7 @@ import { rightPanelStorageKey } from "./shell/right-panel-state";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { isApplePlatform } from "./shell/shell-shortcuts";
+import { shouldPromptNewBot } from "./shell/should-prompt-new-bot";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
@@ -420,19 +422,11 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });
-  // Not while the shell is leaving: a roster with nothing anywhere is on its way to onboarding,
-  // and a reopened group chat is on its way to that group.
-  const showNewBotPrompt =
-    initialBotsLoaded &&
-    bots.length === 0 &&
-    !activeGroup &&
-    !routeChat?.groupId &&
-    (groups.length > 0 ||
-      archivedBots.length > 0 ||
-      archivedGroups.length > 0 ||
-      spaces.some((space) => space.hasContent) ||
-      // Someone who has chatted before, in a new organization: nothing is on its way to them.
-      !firstBotDue);
+  const showNewBotPrompt = shouldPromptNewBot(
+    [initialBotsLoaded, firstBotDue, Boolean(activeGroup || routeChat?.groupId)],
+    [bots.length, groups.length, archivedBots.length, archivedGroups.length],
+    spaces,
+  );
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -561,6 +555,11 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     markBotUnread: read.markBotUnread,
     markGroupUnreadFrom: read.markGroupUnreadFrom,
   });
+  const subThreadChat = useSubThreadChatEnv(
+    { bot: active, bots, archivedBots, openSettings, streamReplies: chatPreferences.streamReplies },
+    { onOpenBot: openBot, onBotChanged: refreshBots, computer: computerControls },
+    { voiceStatus, speakingMessageId, callHoldsSpeaker, speakMessage },
+  );
   const { teachBusy, stopTeaching, refreshActiveTeaching } = useTeaching({
     rpc,
     queries,
@@ -738,6 +737,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       <ChatColumn
         pinTarget={groupId ? { groupId } : active ? { botId: active.id } : undefined}
         onJumpToMessage={jumpToReplyMessage}
+        subThreadChat={subThreadChat}
         drawerOpen={mobileSidebarOpen}
         covered={panelCoversChat}
         findOpen={findOpen}

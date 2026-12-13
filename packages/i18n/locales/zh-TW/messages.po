@@ -1164,6 +1164,7 @@ msgid "A product restock"
 msgstr "商品補貨"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "一則回覆最多只能引用 {MAX_REPLY_QUOTES} 段內容。"
@@ -2628,6 +2629,7 @@ msgstr "機器人"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5182,6 +5184,10 @@ msgstr "無法載入你的技能"
 msgid "Could not log out. Try again."
 msgstr "無法登出，請再試一次。"
 
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Could not mark unread"
+msgstr "無法標記為未讀"
+
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "無法移動任務"
@@ -5379,7 +5385,7 @@ msgid "Could not remove the server"
 msgstr "無法移除伺服器"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not rename"
 msgstr "無法重新命名"
 
@@ -5432,6 +5438,10 @@ msgstr "無法還原檔案"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "無法還原任務"
+
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Could not retry"
+msgstr "無法重試"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5623,7 +5633,7 @@ msgstr "無法搜尋 skills.sh。"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "無法傳送"
 
@@ -5891,6 +5901,7 @@ msgid "Could not update pin"
 msgstr "無法更新側邊欄的固定狀態"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "無法更新表情回應"
@@ -5905,7 +5916,7 @@ msgid "Could not update the default memory scope"
 msgstr "無法更新預設記憶範圍"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not update the thread"
 msgstr "無法更新討論串"
 
@@ -7607,6 +7618,7 @@ msgstr "失敗"
 msgid "Failed to send message"
 msgstr "傳送訊息失敗"
 
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "停止失敗"
@@ -7636,6 +7648,10 @@ msgstr "要比較的欄位（選填）"
 #: packages/i18n/src/search.ts
 msgid "File"
 msgstr "檔案"
+
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Files cannot be attached in a thread yet."
+msgstr "目前無法在討論串中附加檔案。"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -9228,6 +9244,10 @@ msgstr "郵件資料夾"
 msgid "Mailbox"
 msgstr "信箱"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr "主聊天"
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9610,7 +9630,6 @@ msgid "Message from another agent"
 msgstr "來自其他代理程式的訊息"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr "在此討論串中傳送訊息"
 
@@ -13624,7 +13643,6 @@ msgstr "自架指南"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15655,7 +15673,6 @@ msgstr "已思考"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "對話"
 
@@ -17026,6 +17043,7 @@ msgstr "昨天"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

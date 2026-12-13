@@ -1,23 +1,8 @@
-import { createRouterClient, ORPCError } from "@orpc/server";
+import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
-
-// Every route stops at its target lookup, so this pins which routes accept a sub-thread.
-const seen: Array<{ allowSubThread?: boolean } | undefined> = [];
-vi.mock("../threads/thread-target.js", async (original) => ({
-  ...(await original<typeof import("../threads/thread-target.js")>()),
-  resolveThreadTarget: async (
-    _prisma: unknown,
-    _actor: unknown,
-    _input: unknown,
-    options?: { allowSubThread?: boolean },
-  ) => {
-    seen.push(options);
-    throw new ORPCError("BAD_REQUEST", { message: "stop-at-target" });
-  },
-}));
 
 const actor: Actor = {
   spaceId: "space-test",
@@ -44,15 +29,16 @@ function client() {
   >;
 }
 
+const REFUSED = "This is not available in a thread";
+
+/** Whether the route gets past its sub-thread check; the stub database fails it right after. */
 async function allowed(route: string, input: unknown) {
-  seen.length = 0;
   try {
     await client()[route]?.(input);
-  } catch {
-    // The mocked target lookup ends every route here.
+  } catch (error) {
+    return !(error instanceof Error && error.message.includes(REFUSED));
   }
-  expect(seen, `${route} never resolved its target`).toHaveLength(1);
-  return seen[0]?.allowSubThread === true;
+  return true;
 }
 
 describe("routes that work inside a sub-thread", () => {

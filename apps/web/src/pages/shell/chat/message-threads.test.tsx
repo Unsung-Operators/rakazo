@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SpaceRpcProvider } from "../../../lib/query/space-rpc";
 import type { SubThreadsModel } from "./message-threads";
 import { SubThreadMarker, SubThreadsContext } from "./message-threads";
+import { ChatBodySlot, ChatComposerSlot, SubThreadChatHost } from "./sub-thread-chat";
 import { SubThreadListView } from "./sub-thread-list-view";
+import { SubThreadBar } from "./sub-thread-view";
 
 const thread = (id: string, over: Partial<SubThreadView> = {}): SubThreadView => ({
   threadId: id,
@@ -102,4 +106,59 @@ it("marks the message that started a thread and opens it on click", async () => 
 it("renders no marker outside a chat that has threads", async () => {
   await act(async () => root.render(<SubThreadMarker message={message} />));
   expect(container.querySelector('[data-testid="sub-thread-marker"]')).toBeNull();
+});
+
+it("shows the main chat's body and composer while no thread is open", async () => {
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SpaceRpcProvider spaceId="space">
+          <SubThreadChatHost
+            botId="bot"
+            thread={undefined}
+            env={undefined}
+            listKey={[]}
+            onBack={vi.fn()}
+          >
+            <ChatBodySlot>
+              <p>main body</p>
+            </ChatBodySlot>
+            <ChatComposerSlot>
+              <p>main composer</p>
+            </ChatComposerSlot>
+          </SubThreadChatHost>
+        </SpaceRpcProvider>
+      </QueryClientProvider>,
+    ),
+  );
+  expect(container.textContent).toContain("main body");
+  expect(container.textContent).toContain("main composer");
+});
+
+it("offers the way back, a rename and close or reopen above an open thread", async () => {
+  const onBack = vi.fn();
+  const onRename = vi.fn();
+  const onToggleClosed = vi.fn();
+  await act(async () =>
+    root.render(
+      <SubThreadBar
+        thread={thread("t1", { title: "Login bug" })}
+        quote="the parent message"
+        pending={false}
+        onBack={onBack}
+        onRename={onRename}
+        onToggleClosed={onToggleClosed}
+      />,
+    ),
+  );
+  expect(container.querySelector('[data-testid="sub-thread-quote"]')?.textContent).toBe(
+    "the parent message",
+  );
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="sub-thread-back"]')?.click(),
+  );
+  expect(onBack).toHaveBeenCalledTimes(1);
+  const buttons = [...container.querySelectorAll<HTMLButtonElement>("button")];
+  await act(async () => buttons.find((button) => button.textContent === "Close thread")?.click());
+  expect(onToggleClosed).toHaveBeenCalledTimes(1);
 });

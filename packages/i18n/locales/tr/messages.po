@@ -1163,6 +1163,7 @@ msgid "A product restock"
 msgstr "Bir ürünün yeniden stoğa girmesi"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "Bir yanıt en fazla {MAX_REPLY_QUOTES} bölümü alıntılayabilir."
@@ -2627,6 +2628,7 @@ msgstr "bot"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5181,6 +5183,10 @@ msgstr "Becerilerin yüklenemedi"
 msgid "Could not log out. Try again."
 msgstr "Çıkış yapılamadı. Tekrar deneyin."
 
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Could not mark unread"
+msgstr ""
+
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "Görev taşınamadı"
@@ -5378,7 +5384,7 @@ msgid "Could not remove the server"
 msgstr "Sunucu kaldırılamadı"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not rename"
 msgstr ""
 
@@ -5431,6 +5437,10 @@ msgstr "Dosyalar geri yüklenemedi"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "Görev geri yüklenemedi"
+
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Could not retry"
+msgstr ""
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5622,7 +5632,7 @@ msgstr "skills.sh üzerinde arama yapılamadı."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "Gönderilemedi"
 
@@ -5890,6 +5900,7 @@ msgid "Could not update pin"
 msgstr "Sabitleme durumu güncellenemedi"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Tepki güncellenemedi"
@@ -5904,7 +5915,7 @@ msgid "Could not update the default memory scope"
 msgstr "Varsayılan hafıza kapsamı güncellenemedi"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not update the thread"
 msgstr ""
 
@@ -7606,6 +7617,7 @@ msgstr "Başarısız"
 msgid "Failed to send message"
 msgstr "Mesaj gönderilemedi"
 
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Durdurulamadı"
@@ -7635,6 +7647,10 @@ msgstr "Karşılaştırılacak alanlar (isteğe bağlı)"
 #: packages/i18n/src/search.ts
 msgid "File"
 msgstr "Dosya"
+
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Files cannot be attached in a thread yet."
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -9227,6 +9243,10 @@ msgstr "Posta klasörleri"
 msgid "Mailbox"
 msgstr "Posta kutusu"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9609,7 +9629,6 @@ msgid "Message from another agent"
 msgstr "Başka bir Agent'tan mesaj"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr ""
 
@@ -13623,7 +13642,6 @@ msgstr "Kendi sunucunda barındırma kılavuzu"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15654,7 +15672,6 @@ msgstr "Düşündü"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Konu"
 
@@ -17025,6 +17042,7 @@ msgstr "Dün"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts

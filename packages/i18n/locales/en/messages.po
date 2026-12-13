@@ -1163,6 +1163,7 @@ msgid "A product restock"
 msgstr "A product restock"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "A reply can quote up to {MAX_REPLY_QUOTES} passages."
 msgstr "A reply can quote up to {MAX_REPLY_QUOTES} passages."
@@ -2627,6 +2628,7 @@ msgstr "bot"
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/space/Mail.tsx
@@ -5181,6 +5183,10 @@ msgstr "Could not load your skills"
 msgid "Could not log out. Try again."
 msgstr "Could not log out. Try again."
 
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Could not mark unread"
+msgstr "Could not mark unread"
+
 #: apps/mobile/app/board.tsx
 msgid "Could not move the task"
 msgstr "Could not move the task"
@@ -5378,7 +5384,7 @@ msgid "Could not remove the server"
 msgstr "Could not remove the server"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not rename"
 msgstr "Could not rename"
 
@@ -5431,6 +5437,10 @@ msgstr "Could not restore files"
 #: apps/mobile/app/board.tsx
 msgid "Could not restore the task"
 msgstr "Could not restore the task"
+
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Could not retry"
+msgstr "Could not retry"
 
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -5622,7 +5632,7 @@ msgstr "Could not search skills.sh."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not send"
 msgstr "Could not send"
 
@@ -5890,6 +5900,7 @@ msgid "Could not update pin"
 msgstr "Could not update pin"
 
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Could not update reaction"
 msgstr "Could not update reaction"
@@ -5904,7 +5915,7 @@ msgid "Could not update the default memory scope"
 msgstr "Could not update the default memory scope"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 msgid "Could not update the thread"
 msgstr "Could not update the thread"
 
@@ -7606,6 +7617,7 @@ msgstr "Failed"
 msgid "Failed to send message"
 msgstr "Failed to send message"
 
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Failed to stop"
 msgstr "Failed to stop"
@@ -7635,6 +7647,10 @@ msgstr "Fields to compare (optional)"
 #: packages/i18n/src/search.ts
 msgid "File"
 msgstr "File"
+
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
+msgid "Files cannot be attached in a thread yet."
+msgstr "Files cannot be attached in a thread yet."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -9227,6 +9243,10 @@ msgstr "Mail folders"
 msgid "Mailbox"
 msgstr "Mailbox"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr "Main chat"
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9609,7 +9629,6 @@ msgid "Message from another agent"
 msgstr "Message from another agent"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr "Message in this thread"
 
@@ -13623,7 +13642,6 @@ msgstr "Self-hosting guide"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15654,7 +15672,6 @@ msgstr "Thought"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Thread"
 
@@ -17025,6 +17042,7 @@ msgstr "Yesterday"
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-chat.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 #: packages/i18n/src/phone-call.ts
