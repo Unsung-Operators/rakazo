@@ -5622,7 +5622,6 @@ msgstr "Không tìm kiếm được trên skills.sh."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "Không gửi được"
 
@@ -7636,6 +7635,10 @@ msgstr "Trường cần so sánh (tuỳ chọn)"
 msgid "File"
 msgstr "Tệp"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "Tệp hoặc thư mục trên máy tính"
@@ -9227,6 +9230,10 @@ msgstr "Thư mục thư"
 msgid "Mailbox"
 msgstr "Hộp thư"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9609,7 +9616,6 @@ msgid "Message from another agent"
 msgstr "Tin nhắn từ trợ lý khác"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr ""
 
@@ -13623,7 +13629,6 @@ msgstr "Hướng dẫn tự lưu trữ"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15654,7 +15659,6 @@ msgstr "Đã suy luận"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Luồng"
 

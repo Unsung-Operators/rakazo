@@ -5623,7 +5623,6 @@ msgstr "無法搜尋 skills.sh。"
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "無法傳送"
 
@@ -7637,6 +7636,10 @@ msgstr "要比較的欄位（選填）"
 msgid "File"
 msgstr "檔案"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr "討論串中暫時無法附加檔案。"
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "電腦上的檔案或資料夾"
@@ -9228,6 +9231,10 @@ msgstr "郵件資料夾"
 msgid "Mailbox"
 msgstr "信箱"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr "主聊天"
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9610,7 +9617,6 @@ msgid "Message from another agent"
 msgstr "來自其他代理程式的訊息"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr "在此討論串中傳送訊息"
 
@@ -13624,7 +13630,6 @@ msgstr "自架指南"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15655,7 +15660,6 @@ msgstr "已思考"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "對話"
 

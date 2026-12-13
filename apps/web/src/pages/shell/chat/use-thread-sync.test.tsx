@@ -977,3 +977,37 @@ it("refetches threads.get on revisit when threads.head has moved ahead of the ca
   expect(initial).toBe(fresh);
   act(() => root.unmount());
 });
+
+it("reads and subscribes to a thread of the bot, not its main chat, when one is open", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(runThreadSubscription).mockClear();
+  const snapshot = {
+    botId: "bot-1",
+    threadId: "sub-1",
+    cursor: 3,
+    messages: [],
+    olderCursor: null,
+    run: null,
+  } as unknown as ThreadSnapshot;
+  const get = vi.fn(async () => snapshot);
+  const subscribe = vi.fn(async () => (async function* () {})());
+  const input = syncInput({ inGroup: false, get, commitSnapshot: vi.fn() });
+  input.rpc = { threads: { get, subscribe } } as never;
+  input.subThreadId = "sub-1";
+
+  function Probe() {
+    useThreadSync(input);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(createElement(Probe)));
+  const subscription = vi.mocked(runThreadSubscription).mock.calls[0]![0];
+  await subscription.loadInitial();
+  expect(get).toHaveBeenCalledWith({ botId: "bot-1", subThreadId: "sub-1" }, expect.anything());
+  await subscription.subscribe(3, new AbortController().signal).catch(() => undefined);
+  expect(subscribe).toHaveBeenCalledWith(
+    { botId: "bot-1", subThreadId: "sub-1", cursor: 3 },
+    expect.anything(),
+  );
+  act(() => root.unmount());
+});

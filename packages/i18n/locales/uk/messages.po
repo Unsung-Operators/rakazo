@@ -5617,7 +5617,6 @@ msgstr "Не вдалося виконати пошук на skills.sh."
 #: apps/mobile/app/sub-threads/thread.tsx
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Could not send"
 msgstr "Не вдалося надіслати"
 
@@ -7631,6 +7630,10 @@ msgstr "Поля для порівняння (необов'язково)"
 msgid "File"
 msgstr "Файл"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "Файли або теки на комп'ютері"
@@ -9222,6 +9225,10 @@ msgstr "Поштові папки"
 msgid "Mailbox"
 msgstr "Поштова скринька"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -9604,7 +9611,6 @@ msgid "Message from another agent"
 msgstr "Повідомлення від іншого агента"
 
 #: apps/mobile/app/sub-threads/thread.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Message in this thread"
 msgstr ""
 
@@ -13618,7 +13624,6 @@ msgstr "Посібник із власного розміщення"
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
-#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
@@ -15649,7 +15654,6 @@ msgstr "Обдумано"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
 #: apps/mobile/components/thread/thread-header.tsx
-#: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread"
 msgstr "Гілка"
 

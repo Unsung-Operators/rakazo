@@ -17,6 +17,7 @@ import { resolveTranscriptMemberName as groupTranscriptMemberName } from "./tran
 /** What the open chat's transcript shows: its snapshot, the runs working in it, and who is who. */
 export function useTranscriptView({
   snapshot,
+  subThreadId,
   inGroup,
   groupId,
   active,
@@ -26,6 +27,8 @@ export function useTranscriptView({
   meId,
 }: {
   snapshot: ThreadSnapshot | null;
+  /** The thread open in place of the bot's main chat, if any. */
+  subThreadId?: string | undefined;
   inGroup: boolean;
   groupId: string | undefined;
   active: Bot | undefined;
@@ -38,7 +41,7 @@ export function useTranscriptView({
     ? snapshot?.groupId === groupId
       ? snapshot
       : null
-    : snapshot?.botId === active?.id
+    : snapshot?.botId === active?.id && (!subThreadId || snapshot?.threadId === subThreadId)
       ? snapshot
       : null;
   const currentRuns = activeThreadRuns(activeSnapshot);
