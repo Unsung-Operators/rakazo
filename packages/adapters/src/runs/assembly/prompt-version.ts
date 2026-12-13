@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import type { HistoryControls } from "@rakazo/contracts";
 import { FLEET_WRITE_TOOL_NAMES, RUN_TRIGGERS } from "@rakazo/contracts";
 import {
   messagingChannelPrivacyBlock,
@@ -149,7 +150,8 @@ let cached: string | undefined;
  * first use rather than at import: some tool descriptions read settings the entry point loads
  * after its imports run, and reading them early would fix the wrong text in place.
  */
-export function promptVersion(): string {
+export function promptVersion(historyControls?: HistoryControls | null): string {
   cached ??= promptVersionOf(promptVersionParts());
-  return cached;
+  // A run with its own replay settings is a different configuration from the release's.
+  return historyControls ? promptVersionOf([cached, historyControls]) : cached;
 }

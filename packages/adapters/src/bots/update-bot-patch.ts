@@ -3,9 +3,11 @@ import {
   BOT_NAME_MAX_LENGTH,
   ComputerModeSchema,
   DisabledBuiltinToolsSchema,
+  normalizeHistoryControls,
   UpdateBotInput,
 } from "@rakazo/contracts";
 import { argumentGiven } from "@rakazo/core";
+import { Prisma } from "@rakazo/db";
 import * as z from "zod";
 
 export type UpdateBotPatch = {
@@ -73,13 +75,14 @@ export const BOT_SETTING_ARGS = [
   "teamChatAmbientEnabled",
   "teamChatRules",
   "memoryScope",
+  "historyControls",
   "disableTools",
 ] as const;
 
 /** The settings an `update_bot` call changes; `disableTools` holds only tools not yet off. */
 export type BotSettingsPatch = Pick<
   UpdateBotInput,
-  "replyMode" | "teamChatAmbientEnabled" | "teamChatRules" | "memoryScope"
+  "replyMode" | "teamChatAmbientEnabled" | "teamChatRules" | "memoryScope" | "historyControls"
 > & { disableTools?: string[] };
 
 /** What an approved `update_bot` on another bot applies besides its profile, as stored for replay. */
@@ -94,6 +97,7 @@ export const ChildBotSettingsSchema = z
     teamChatAmbientEnabled: true,
     teamChatRules: true,
     memoryScope: true,
+    historyControls: true,
     disableTools: true,
     autoSpeak: true,
     voiceId: true,
@@ -123,6 +127,7 @@ export function parseBotSettingsPatch(
     teamChatAmbientEnabled: given("teamChatAmbientEnabled"),
     teamChatRules: given("teamChatRules"),
     memoryScope: given("memoryScope"),
+    historyControls: given("historyControls"),
     disabledBuiltinTools: added.length ? added : undefined,
   });
   if (!parsed.success) {
@@ -146,8 +151,13 @@ export function botSettingsData({
   disableTools,
   ...settings
 }: Omit<ChildBotSettings, "computerMode">) {
+  const { historyControls, ...rest } = settings;
   return {
-    ...settings,
+    ...rest,
+    // An empty set of controls clears them.
+    ...(historyControls === undefined
+      ? {}
+      : { historyControls: normalizeHistoryControls(historyControls) ?? Prisma.DbNull }),
     ...(disableTools?.length ? { disabledBuiltinTools: { push: disableTools } } : {}),
   };
 }

@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { TimeZoneSchema } from "../account/preferences.js";
+import { HistoryControlsSchema } from "../bots/history-controls.js";
 import { Id, IsoDate, ThinkingLevelSchema } from "../ids.js";
 import { RoutineWatchSchema, RoutineWatchStateSchema } from "./routine-watch.js";
 
@@ -208,6 +209,8 @@ export const RoutineSchema = z.object({
   notify: z.boolean(),
   /** Runs as a turn in its chat instead of alongside it. Absent on older servers. */
   inChat: z.boolean().default(false),
+  /** Replaces the bot's history controls field by field; null follows the bot. */
+  historyControls: HistoryControlsSchema.nullable().default(null),
   rememberItems: z.boolean().optional(),
   webhookEnabled: z.boolean(),
   githubEnabled: z.boolean(),
@@ -268,6 +271,7 @@ export const CreateRoutineInput = z
     timezone: TimeZoneSchema.default("UTC"),
     notify: z.boolean().default(true),
     inChat: z.boolean().default(false),
+    historyControls: HistoryControlsSchema.nullable().default(null),
     rememberItems: z.boolean().optional(),
     active: z.boolean().default(false),
     webhookEnabled: z.boolean().default(false),

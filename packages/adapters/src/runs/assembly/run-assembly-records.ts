@@ -51,7 +51,6 @@ import {
   personalComposioConnections,
 } from "../../providers/integration/composio/composio-connector.js";
 import { routineRunUsesOwnerComputer } from "../../routines/routine-owner-computer.js";
-import { LEGACY_HISTORY_WINDOW_SIZE } from "../../runtime/context/history-compaction.js";
 import {
   restoreComputerModels,
   restoreTurnModel,
@@ -71,7 +70,7 @@ import {
   RunOriginUnauthorizedError,
 } from "../lifecycle/run-origin.js";
 import { runReplaysToolHistory } from "../turn/tool-step-calls.js";
-import type { HistoryReach } from "./run-instructions.prompt.js";
+import { historyPlan } from "./history-plan.js";
 
 export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold) {
   const { resolveConnectedModel } = services;
@@ -145,26 +144,6 @@ export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold
 
 export type SavedTurn = Awaited<ReturnType<typeof loadSavedTurn>>;
 
-/** Messages a routine running alongside its chat reads: the chat's latest, as people saw them. */
-export const ROUTINE_RECENT_MESSAGES = 10;
-/** Replies of the routine's own earlier runs it also reads, so it can tell what is new. */
-export const ROUTINE_EARLIER_RESULTS = 2;
-
-/**
- * How much of the chat a run reads. A routine that runs in its chat reads all of it; one that runs
- * alongside reads its latest messages and its own earlier results. A creation intro and a check-in
- * read none.
- */
-export function runHistoryReach(run: {
-  trigger: string;
-  routine?: { inChat: boolean } | null;
-}): HistoryReach {
-  if (run.trigger === "created") return "none";
-  if (run.trigger !== "routine") return "all";
-  if (!run.routine) return "none";
-  return run.routine.inChat ? "all" : "recent";
-}
-
 /** A routine tracks items only in its bot's own chat: the shared one or a member's private one. */
 export function tracksRoutineItemsIn(
   thread: {
@@ -214,16 +193,22 @@ export async function loadRunRecords(
     messagingChannelRun && !channelId ? messagingSource?.id : undefined;
   // A routine the owner let use their computer reads only its own prompt.
   const ownerComputerRoutine = await routineRunUsesOwnerComputer(deps.prisma, run);
-  const historyReach = ownerComputerRoutine ? "none" : runHistoryReach(run);
   // Skip fetching and decrypting toolHistory whenever the trigger or channel already rules out replay.
   const mayReplayToolHistory = runReplaysToolHistory(run.trigger, {
     fromUser: true,
     nonOwnerChat: (isDelegatedRun(run.trigger) && !origin) || messagingChannelRun,
   });
+  // The bot's history controls decide how many messages the history read below loads.
+  const botPromise = deps.prisma.bot
+    .findUniqueOrThrow({
+      where: { id: run.botId },
+      include: { computer: true },
+    })
+    .then((bot) => ({ bot }));
   const [
     { bot, ownerLabs },
     thread,
-    messages,
+    { messages, plan },
     peerMessage,
     task,
     storedConnections,
@@ -238,50 +223,45 @@ export async function loadRunRecords(
     runLoginRedactions,
     runCodeRedactions,
   ] = await Promise.all([
-    deps.prisma.bot
-      .findUniqueOrThrow({
-        where: { id: run.botId },
-        include: { computer: true },
-      })
-      .then(async (bot) => ({
-        bot,
-        ownerLabs: (
-          await deps.prisma.user.findUnique({
-            where: { id: bot.userId },
-            select: { labs: true },
-          })
-        )?.labs,
-      })),
+    botPromise.then(async ({ bot }) => ({
+      bot,
+      ownerLabs: (
+        await deps.prisma.user.findUnique({
+          where: { id: bot.userId },
+          select: { labs: true },
+        })
+      )?.labs,
+    })),
     deps.prisma.thread.findUniqueOrThrow({
       where: { id: run.threadId },
       // Two members are enough to tell a shared Space from a personal one.
       include: { space: { select: { memberships: { select: { id: true }, take: 2 } } } },
     }),
-    loadRunHistoryMessages(
-      deps.prisma,
-      run,
-      ownerComputerRoutine
-        ? 0
-        : historyReach === "recent"
-          ? ROUTINE_RECENT_MESSAGES
-          : LEGACY_HISTORY_WINDOW_SIZE,
-      run.trigger === BACKGROUND_HELPER_TRIGGER
-        ? undefined
-        : channelId
-          ? { channelId }
-          : unknownChannelSourceId
-            ? { sourceMessageId: unknownChannelSourceId }
-            : undefined,
-      run.trigger === "routine" && run.routineId
-        ? {
-            routineId: run.routineId,
-            // Keep recent owner decisions visible even when scheduled reports fill the window.
-            ownerMessages: historyReach === "recent" ? ROUTINE_RECENT_MESSAGES : 0,
-            earlierResults: historyReach === "recent" ? ROUTINE_EARLIER_RESULTS : 0,
-          }
-        : undefined,
-      { includeToolHistory: mayReplayToolHistory },
-    ),
+    botPromise.then(async ({ bot }) => {
+      const plan = historyPlan(run, bot.historyControls, ownerComputerRoutine);
+      const messages = await loadRunHistoryMessages(
+        deps.prisma,
+        run,
+        plan.loadLimit,
+        run.trigger === BACKGROUND_HELPER_TRIGGER
+          ? undefined
+          : channelId
+            ? { channelId }
+            : unknownChannelSourceId
+              ? { sourceMessageId: unknownChannelSourceId }
+              : undefined,
+        run.trigger === "routine" && run.routineId
+          ? {
+              routineId: run.routineId,
+              // Keep recent owner decisions visible even when scheduled reports fill the window.
+              ownerMessages: plan.ownerMessages,
+              earlierResults: plan.earlierResults,
+            }
+          : undefined,
+        { includeToolHistory: mayReplayToolHistory },
+      );
+      return { messages, plan };
+    }),
     run.trigger === "bot_message"
       ? loadBotMessageContext(deps.prisma, run.sourceMessageId)
       : Promise.resolve(undefined),
@@ -421,7 +401,9 @@ export async function loadRunRecords(
     privateMemberUserId,
     // A private bot's shared computer is off for every chat; a private chat's run gets its member's own.
     computerOff: !memberComputer && (Boolean(privateMemberUserId) || isPrivateBot(bot)),
-    historyReach,
+    historyReach: plan.reach,
+    historyPlan: plan,
+    ...(plan.summary ? {} : { historySummaryOff: true }),
     ownerComputerRoutine,
     routineItems,
     origin,
