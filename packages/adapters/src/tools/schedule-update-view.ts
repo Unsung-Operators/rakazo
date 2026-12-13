@@ -26,6 +26,7 @@ export type RoutineView = {
   prompt: string;
   inChat: boolean;
   historyControls?: unknown;
+  threadMode?: string;
   active: boolean;
   timezone: string;
   schedule?: string;
@@ -43,6 +44,7 @@ export function routineChanges(before: RoutineView, after: RoutineView) {
     "prompt",
     "inChat",
     "historyControls",
+    "threadMode",
     "active",
     "timezone",
     "schedule",

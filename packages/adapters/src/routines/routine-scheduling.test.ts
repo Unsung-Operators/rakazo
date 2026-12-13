@@ -68,11 +68,11 @@ function pendingTimerFixture(reuse = true, patch: Record<string, unknown> = {}) 
       findMany: vi.fn(async () => (reuse ? [pending] : [])),
       updateMany: vi.fn(async () => ({ count: 1 })),
       findUnique: vi.fn(async (): Promise<{ id: string } | null> => null),
-      create: vi.fn(async () => ({ id: "new-1", taskId: "task-1" })),
+      create: vi.fn(async (_args: { data: Record<string, unknown> }) => ({ id: "new-1", taskId: "task-1" })),
       deleteMany: vi.fn(async () => ({ count: 1 })),
     },
     task: {
-      create: vi.fn(async () => ({ id: "task-1" })),
+      create: vi.fn(async (_args: { data: Record<string, unknown> }) => ({ id: "task-1" })),
       deleteMany: vi.fn(async () => ({ count: 1 })),
     },
     thread: { findUnique: vi.fn(async () => null) },
@@ -105,11 +105,11 @@ describe("routine thread mode", () => {
 
   it("runs a new-mode tick in a fresh sub-thread of the bot's chat", async () => {
     const { executor, tx, append, scheduledAt } = own();
-    const create = vi.fn(async () => ({ id: "sub-1" }));
-    tx.run.create.mockImplementation(async (args: unknown) => ({
+    const create = vi.fn(async (_args: { data: Record<string, unknown> }) => ({ id: "sub-1" }));
+    tx.run.create.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
       id: "new-1",
       taskId: "task-1",
-      ...(args as { data: object }).data,
+      ...args.data,
     }));
     Object.assign(tx, {
       thread: {
