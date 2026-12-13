@@ -10,6 +10,7 @@ function chat(id: string, name: string) {
     pinned: false,
     sectionId: null,
     parentBotId: null,
+    historySearchDefaultScope: null,
   };
 }
 
