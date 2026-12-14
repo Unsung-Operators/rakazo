@@ -23,6 +23,7 @@ import {
   releaseRunHold,
 } from "../lifecycle/run-attempt.js";
 import { retryRunSetup, runEndedForThisWorker } from "../lifecycle/run-lifecycle.js";
+import { holdRunForThreadSlot } from "../lifecycle/thread-slots.js";
 import { resolveConnectedRunModel, resolveRunModel } from "../turn/run-model.js";
 import { runModelTurn } from "../turn/run-model-turn.js";
 import type { ExecutorDeps } from "./executor-deps.js";
@@ -92,6 +93,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
       const claim = await claimRunAttempt(baseDeps, run, workerId);
       if (!claim) {
         await holdRunForChat(baseDeps, run);
+        await bestEffort("hold run for thread slot", holdRunForThreadSlot(baseDeps, run));
         return;
       }
       const hold = holdRun(baseDeps, claim);

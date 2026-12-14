@@ -122,6 +122,7 @@ export async function prepareChildBotUpdate(
       teamChatAmbientEnabled: true,
       teamChatRules: true,
       memoryScope: true,
+      maxParallelThreads: true,
       historyControls: true,
       autoSpeak: true,
       voiceId: true,
@@ -191,6 +192,12 @@ export async function prepareChildBotUpdate(
     lines.push(`Chat history: ${describeHistoryControls(settings.historyControls)}`);
   if (settings.memoryScope)
     lines.push(settings.memoryScope === "shared" ? "Memory: shared" : "Memory: its own");
+  if (settings.maxParallelThreads !== undefined)
+    lines.push(
+      settings.maxParallelThreads === null
+        ? "Parallel threads: unlimited"
+        : `Parallel threads: up to ${settings.maxParallelThreads}`,
+    );
   if (settings.disableTools) lines.push(`Turn off: ${settings.disableTools.join(", ")}`);
   if (settings.computerMode)
     lines.push(

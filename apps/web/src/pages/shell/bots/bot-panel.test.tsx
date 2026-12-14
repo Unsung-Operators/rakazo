@@ -199,6 +199,7 @@ function bot(description = "Billing", overrides: Partial<Bot> = {}): Bot {
     unread: false,
     parentBotId: null,
     historySearchDefaultScope: null,
+    maxParallelThreads: null,
     historyControls: null,
     memoryScope: null,
     threadId: "thread-1",
@@ -349,7 +350,7 @@ it("shows the profile and folds the settings away", async () => {
     [...card.querySelectorAll('label, button[id$="-model"]')].map(
       (node) => node.firstChild?.textContent,
     ),
-  ).toEqual(["Model", "Notifications", "Own computer"]);
+  ).toEqual(["Model", "Notifications", "Own computer", "Parallel threads"]);
 });
 
 it.each([

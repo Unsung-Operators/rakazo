@@ -889,6 +889,7 @@ async function prepareOwnBotUpdate(
       teamChatAmbientEnabled: true,
       teamChatRules: true,
       memoryScope: true,
+      maxParallelThreads: true,
       disabledBuiltinTools: true,
     },
   });

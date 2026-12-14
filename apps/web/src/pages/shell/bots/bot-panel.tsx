@@ -8,7 +8,12 @@ import type {
   ReplyMode,
   ThinkingLevel,
 } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH, isBuiltinToolName, resolveBotAvatarSet } from "@rakazo/contracts";
+import {
+  BOT_NAME_MAX_LENGTH,
+  clientFeatureEnabled,
+  isBuiltinToolName,
+  resolveBotAvatarSet,
+} from "@rakazo/contracts";
 import { botModelKey, botModelState, composerDraftKey } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
@@ -51,6 +56,7 @@ import {
 import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
+import { ParallelThreadsSetting } from "./parallel-threads-setting";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -763,6 +769,9 @@ export function BotSettings({
               {/* Read only once the settings are open: listing versions reads object storage. */}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}
               {settingsOpen ? <BrowserRoutingSetting key={bot.id} botId={bot.id} /> : null}
+              {settingsOpen && clientFeatureEnabled(meQuery.data?.features, "parallel_threads") ? (
+                <ParallelThreadsSetting key={bot.id} bot={bot} />
+              ) : null}
               {changed.readAloud ? (
                 <SwitchRow
                   id={`${ids}-auto-speak`}

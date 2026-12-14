@@ -1,5 +1,6 @@
 import { assertFeatureEnabled } from "@rakazo/adapters";
 import type { Actor, SubThreadView } from "@rakazo/contracts";
+import { clientFeatureEnabled } from "@rakazo/contracts";
 import type { SubThread } from "@rakazo/db";
 import {
   closeSubThread,
@@ -8,11 +9,12 @@ import {
   listSubThreads,
   renameSubThread,
   reopenSubThread,
+  subThreadRunStates,
 } from "@rakazo/db";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
 
-function view(thread: SubThread): SubThreadView {
+function view(thread: SubThread, runState?: "running" | "queued"): SubThreadView {
   return {
     threadId: thread.id,
     botId: thread.botId,
@@ -23,6 +25,7 @@ function view(thread: SubThread): SubThreadView {
     closedAt: thread.closedAt?.toISOString() ?? null,
     createdAt: thread.createdAt.toISOString(),
     messageCount: thread.messageCount,
+    ...(runState ? { runState } : {}),
   };
 }
 
@@ -62,7 +65,14 @@ export function subThreadsRoutes(ctx: RouterContext) {
           state: input.state,
           key: input.key,
         });
-        return threads.map(view);
+        // Running and queued status belongs to parallel threads: off, the list is as before.
+        const states = !clientFeatureEnabled(deps.env?.features, "parallel_threads")
+          ? new Map<string, "running" | "queued">()
+          : await subThreadRunStates(
+              prisma,
+              threads.map((thread) => thread.id),
+            );
+        return threads.map((thread) => view(thread, states.get(thread.id)));
       }),
       get: authed.subThreads.get.handler(async ({ context, input }) =>
         view(await reachable(context.actor, input.threadId)),

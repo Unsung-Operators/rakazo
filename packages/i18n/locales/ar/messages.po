@@ -5520,6 +5520,10 @@ msgstr "تعذّر حفظ إعدادات النموذج"
 msgid "Could not save organization model"
 msgstr "تعذّر حفظ نموذج المؤسسة"
 
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Could not save parallel threads"
+msgstr ""
+
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Could not save permission"
@@ -11405,6 +11409,11 @@ msgstr "لم ينتج عن الاقتران جلسة"
 msgid "Pairing link"
 msgstr "رابط الاقتران"
 
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Parallel threads"
+msgstr ""
+
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 msgid "Passkey"
@@ -12002,6 +12011,15 @@ msgstr "الأسئلة والموافقات والتحكم"
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "في قائمة الانتظار"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr ""
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Queued · {0}"
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
@@ -13112,8 +13130,14 @@ msgstr "قيد التشغيل"
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Running"
 msgstr "قيد التشغيل"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Running · {0}"
+msgstr ""
 
 #: apps/mobile/components/thread/thread-screen.tsx
 msgid "Running {name}…"
@@ -15687,6 +15711,10 @@ msgstr ""
 msgid "Threads"
 msgstr ""
 
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Threads over the limit wait their turn. Each thread still runs one step at a time."
+msgstr ""
+
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
 msgstr "الخميس"
@@ -16077,6 +16105,11 @@ msgstr "إزالة التثبيت"
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 msgid "Unit"
 msgstr "الوحدة"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Unlimited"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx

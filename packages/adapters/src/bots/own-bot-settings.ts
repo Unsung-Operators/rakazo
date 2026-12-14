@@ -1,7 +1,7 @@
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import type { Actor, BotSettingsValues, VoiceInfo } from "@rakazo/contracts";
-import { ThinkingLevelSchema } from "@rakazo/contracts";
+import { featureEnabled, ThinkingLevelSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findDefaultVoiceCredential, ModelLockedError, readSpacePolicy } from "@rakazo/db";
 import { serverFeatureEnabled } from "../features.js";
@@ -34,6 +34,7 @@ export type OwnBotSettingsRow = {
   teamChatAmbientEnabled: boolean;
   teamChatRules: string;
   memoryScope: string | null;
+  maxParallelThreads?: number | null;
   /** Stored as the settings API reads it; null replays as built in. */
   historyControls?: unknown;
   disabledBuiltinTools: string[];
@@ -130,6 +131,9 @@ export async function readOwnBotSettings(
     // Rules can be long, so only a whole read carries them, never a page of instructions.
     ...(bot.teamChatRules && !paging ? { teamChatRules: bot.teamChatRules } : {}),
     ...(bot.memoryScope ? { memoryScope: bot.memoryScope } : {}),
+    ...(featureEnabled("parallel_threads", process.env)
+      ? { maxParallelThreads: bot.maxParallelThreads ?? "unlimited" }
+      : {}),
     ...(bot.historyControls && serverFeatureEnabled("history_controls")
       ? { historyControls: bot.historyControls }
       : {}),

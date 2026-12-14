@@ -5520,6 +5520,10 @@ msgstr "Não foi possível salvar as configurações do modelo"
 msgid "Could not save organization model"
 msgstr "Não foi possível salvar o modelo da organização"
 
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Could not save parallel threads"
+msgstr ""
+
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
 msgid "Could not save permission"
@@ -11405,6 +11409,11 @@ msgstr "A vinculação não retornou uma sessão"
 msgid "Pairing link"
 msgstr "Link de vinculação"
 
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Parallel threads"
+msgstr ""
+
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 msgid "Passkey"
@@ -12002,6 +12011,15 @@ msgstr "Perguntas, aprovações, controle"
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "Na fila"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr ""
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Queued · {0}"
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
@@ -13112,8 +13130,14 @@ msgstr "Em execução"
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Running"
 msgstr "Em execução"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Running · {0}"
+msgstr ""
 
 #: apps/mobile/components/thread/thread-screen.tsx
 msgid "Running {name}…"
@@ -15687,6 +15711,10 @@ msgstr ""
 msgid "Threads"
 msgstr ""
 
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Threads over the limit wait their turn. Each thread still runs one step at a time."
+msgstr ""
+
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
 msgstr "quinta-feira"
@@ -16077,6 +16105,11 @@ msgstr "Desinstalar"
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 msgid "Unit"
 msgstr "Unidade"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Unlimited"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx

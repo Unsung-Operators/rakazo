@@ -125,6 +125,7 @@ function mapBot(
     fleetManagement?: boolean;
     replyMode?: string;
     historySearchDefaultScope?: string | null;
+    maxParallelThreads?: number | null;
     historyControls?: unknown;
     disabledBuiltinTools?: string[];
     webhookSecretId?: string | null;
@@ -178,6 +179,7 @@ function mapBot(
     fleetManagement: bot.fleetManagement ?? true,
     replyMode: bot.replyMode === "messages" ? "messages" : "chat",
     historySearchDefaultScope: readHistoryDefaultScope(bot.historySearchDefaultScope),
+    maxParallelThreads: bot.maxParallelThreads ?? null,
     historyControls: readHistoryControls(bot.historyControls, { table: "bots", id: bot.id }),
     // Stored lists may name a tool that no longer exists; settings resend what they read.
     disabledBuiltinTools: [...disabledBuiltinToolSet(bot.disabledBuiltinTools)],
@@ -606,6 +608,7 @@ export function createRepos(
         fleetManagement?: boolean;
         replyMode?: string;
         historySearchDefaultScope?: string | null;
+        maxParallelThreads?: number | null;
         conversationMode?: ConversationMode;
         color?: string;
         avatarSet?: BotAvatarSet;
@@ -731,6 +734,7 @@ export function createRepos(
               fleetManagement: input.fleetManagement,
               replyMode: input.replyMode,
               historySearchDefaultScope: input.historySearchDefaultScope,
+              maxParallelThreads: input.maxParallelThreads,
               conversationMode: input.conversationMode,
               color: avatar.color,
               avatarSet,

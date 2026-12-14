@@ -57,6 +57,11 @@ import {
 } from "./chat-wait.js";
 import { notifyRun } from "./run-notifications.js";
 import { RunOriginUnauthorizedError } from "./run-origin.js";
+import {
+  parallelThreadsEnabled,
+  startRunsWaitingForThreadSlot,
+  threadSlotAvailable,
+} from "./thread-slots.js";
 
 /**
  * Avoid an expensive remote workspace export when a turn never touched the computer. A failed
@@ -449,6 +454,11 @@ export async function claimRun(
           await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR NO KEY UPDATE`;
         }
         const now = new Date();
+        // The bot's thread cap: a run whose thread has no slot stays queued. Under the bot lock,
+        // so two claims never take the last slot together.
+        if (parallelThreadsEnabled()) {
+          if (!(await threadSlotAvailable(tx, run, now, true))) return { count: 0 };
+        }
         return tx.run.updateMany({
           where: {
             id: run.id,
@@ -675,6 +685,10 @@ export async function finishRunAttempt(
     }
   }
   if (!deps.shutdownSignal?.aborted && !lease.handedBack) {
+    await bestEffort(
+      "start runs waiting for a thread slot",
+      startRunsWaitingForThreadSlot(deps, run.botId, runId),
+    );
     await bestEffort("start runs waiting on the chat", startRunsWaitingOnChat(deps, run));
   }
   if (deps.shutdownSignal?.aborted) {

@@ -336,6 +336,7 @@ export const fleetTools: ToolHandlers = {
       teamChatAmbientEnabled,
       teamChatRules,
       memoryScope,
+      maxParallelThreads,
       historyControls,
       disableTools,
       ...profile
@@ -359,6 +360,7 @@ export const fleetTools: ToolHandlers = {
         teamChatAmbientEnabled: true,
         teamChatRules: true,
         memoryScope: true,
+        maxParallelThreads: true,
         historyControls: true,
         disabledBuiltinTools: true,
       },
@@ -404,6 +406,7 @@ export const fleetTools: ToolHandlers = {
         teamChatAmbientEnabled,
         teamChatRules,
         memoryScope,
+        maxParallelThreads,
         historyControls,
         disableTools,
       },

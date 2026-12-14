@@ -269,6 +269,10 @@ export const fleetTools: ConnectorTool[] = [
         },
         teamChatRules: { type: "string", maxLength: TEAM_CHAT_RULES_MAX_LENGTH },
         memoryScope: { type: "string", enum: [...MemoryScopeSchema.options] },
+        maxParallelThreads: {
+          type: "string",
+          description: 'Threads running at once: 1-64 or "unlimited".',
+        },
         historyControls: historyControlsSpec(UPDATE_BOT_HISTORY_CONTROLS_DESCRIPTION),
         disableTools: {
           type: "array",
