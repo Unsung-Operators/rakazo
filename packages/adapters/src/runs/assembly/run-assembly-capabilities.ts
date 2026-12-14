@@ -77,6 +77,7 @@ import {
 import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";
 import { TASK_CATALOG_GUIDANCE } from "../../tasks/task-catalog.prompt.js";
 import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
+import { closeThreadToolEnabled } from "../../tools/thread-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { APPROVED_EFFECT_REPLAY_ORDER } from "../lifecycle/run-effects.js";
 import { createRunWorkspaceCheckpoint, failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
@@ -818,6 +819,7 @@ export async function selectRunTools(
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,
       routineItemsEnabled: Boolean(parts.records.routineItems),
+      closeThreadEnabled: closeThreadToolEnabled() && !conversationThread.groupId,
       meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
       teamChatCapabilities: await teamChatRunCapabilities(deps, run, conversationThread),
       memoryArchiveAvailable: parts.turnContext.memoryArchiveAvailable,

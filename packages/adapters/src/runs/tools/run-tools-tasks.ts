@@ -45,6 +45,7 @@ import {
   skillReadFromTool,
   skillUpdateFromTool,
 } from "../../tools/skill-tools.js";
+import { closeThreadFromTool } from "../../tools/thread-tools.js";
 import type { RunContext } from "../assembly/run-context.js";
 import type { ToolHandlers } from "./run-tool-gate.js";
 
@@ -101,6 +102,21 @@ export const taskTools: ToolHandlers = {
       visible: await routineVisibilityFor(ctx, bot.id),
       ...(thread.groupId ? { groupThreadId: thread.id } : {}),
     });
+  },
+  async close_thread(ctx, call) {
+    const { deps, run, bot, thread } = ctx;
+    return call.finish(
+      await closeThreadFromTool(
+        {
+          prisma: deps.prisma,
+          spaceId: run.spaceId,
+          userId: run.userId,
+          botId: bot.id,
+          thread,
+        },
+        call.args,
+      ),
+    );
   },
   async scratchpad_list(ctx, call) {
     const { deps, run, bot } = ctx;

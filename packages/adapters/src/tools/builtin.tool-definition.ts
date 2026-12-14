@@ -14,6 +14,7 @@ import { fleetTools } from "./builtin-fleet.tool-definition.js";
 import { memoryTools } from "./builtin-memory.tool-definition.js";
 import { serviceTools } from "./builtin-services.tool-definition.js";
 import { workTools } from "./builtin-work.tool-definition.js";
+import { closeThreadTool } from "./thread-tools.js";
 
 export const DELEGATION_TOOL_NAMES = new Set<string>([
   "run_subagent",
@@ -30,6 +31,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   meetingTranscriptTool,
   ...teamChatTools,
   routineItemsTool,
+  closeThreadTool,
   ...serviceTools,
   connectCredentialProxyTool(),
   ...memoryTools,
