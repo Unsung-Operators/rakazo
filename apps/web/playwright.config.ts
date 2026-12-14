@@ -15,6 +15,7 @@ const skipNightly = Boolean(process.env.E2E_SKIP_NIGHTLY);
 const skipHeavy = process.env.E2E_SKIP_HEAVY === "1";
 const heavySpecs = ["page-browser", "pages"];
 const prSmokeSpecs = [
+  "chat/reply-in-thread.spec.ts",
   "golden.spec.ts",
   "account/first-account-setup.spec.ts",
   "approvals/consequential-approval.spec.ts",

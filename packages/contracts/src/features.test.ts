@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clientFeatureEnabled, featureEnabled, resolveFeatureFlags } from "./features.js";
+import {
+  clientFeatureEnabled,
+  FEATURE_FLAG_ENV,
+  FEATURE_FLAGS,
+  featureEnabled,
+  resolveFeatureFlags,
+} from "./features.js";
 
 describe("feature flags", () => {
   it("defaults on when unset or empty", () => {
@@ -20,5 +26,15 @@ describe("feature flags", () => {
   it("clients default a missing flag to on", () => {
     expect(clientFeatureEnabled(undefined, "parallel_threads")).toBe(true);
     expect(clientFeatureEnabled({ parallel_threads: false }, "parallel_threads")).toBe(false);
+  });
+});
+
+describe("every flag", () => {
+  it.each(FEATURE_FLAGS)("%s reads its own variable, independent of the others", (flag) => {
+    const off = { [FEATURE_FLAG_ENV[flag]]: "false" };
+    const resolved = resolveFeatureFlags(off);
+    expect(resolved[flag]).toBe(false);
+    for (const other of FEATURE_FLAGS.filter((f) => f !== flag)) expect(resolved[other]).toBe(true);
+    expect(resolveFeatureFlags({})[flag]).toBe(true);
   });
 });

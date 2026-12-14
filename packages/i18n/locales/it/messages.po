@@ -9227,6 +9227,8 @@ msgstr "Cartelle di posta"
 msgid "Mailbox"
 msgstr "Casella di posta"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Main chat"
 msgstr ""
@@ -10204,6 +10206,10 @@ msgstr "Nuovo spazio"
 #: apps/web/src/pages/space/Board.tsx
 msgid "New task"
 msgstr "Nuova attività"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "New thread"
+msgstr ""
 
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
@@ -12603,6 +12609,10 @@ msgstr "Rinomina"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "Rinomina sezione"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
@@ -15670,6 +15680,10 @@ msgstr "Ragionamento"
 msgid "Thread"
 msgstr "Conversazione"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
+
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"
 msgstr ""
@@ -15686,6 +15700,7 @@ msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Threads"
 msgstr ""
@@ -16174,6 +16189,7 @@ msgstr "Riunione senza titolo"
 #: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Untitled thread"
 msgstr ""
 

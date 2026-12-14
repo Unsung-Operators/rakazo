@@ -11,8 +11,8 @@ import {
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
-import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
@@ -26,6 +26,12 @@ export type SubThreadsModel = {
   /** Opens the thread a message started, or starts one from it. */
   replyInThread: (message: ThreadMessage) => void;
   open: (threadId: string) => void;
+  /** The id of the thread shown in place of the main chat, if one is. */
+  openId?: string | undefined;
+  /** Switches back to the main chat. */
+  openMain: () => void;
+  /** Starts an empty thread, tied to no message, and opens it. */
+  newThread: () => void;
   /** Remembers a main-chat message's text so the thread it started can quote it. */
   rememberQuote?: (messageId: string, text: string) => void;
   /** The thread shown in place of the main chat, with the actions its bar offers. */
@@ -73,8 +79,12 @@ export function SubThreadsProvider({
   });
   const { data } = useQuery(read);
   const setOpenId = (id: string | undefined) => onOpenChange?.(id);
-  const create = useSave<string, { threadId: string }>({
-    save: (parentMessageId, rpc) => rpc.subThreads.create({ botId: botId ?? "", parentMessageId }),
+  const create = useSave<string | undefined, { threadId: string }>({
+    save: (parentMessageId, rpc) =>
+      rpc.subThreads.create({
+        botId: botId ?? "",
+        ...(parentMessageId ? { parentMessageId } : {}),
+      }),
     stale: [read.queryKey],
     onSaved: (created) => setOpenId(created.threadId),
     onFailed: (error) => toast.error(errorText(error, t`Could not start a thread`)),
@@ -103,6 +113,9 @@ export function SubThreadsProvider({
       threads: data ?? [],
       startedBy,
       open: setOpenId,
+      openId,
+      openMain: () => setOpenId(undefined),
+      newThread: () => createRun.current(undefined),
       rememberQuote: (messageId, text) => quotes.current.set(messageId, text),
       replyInThread: (message) => {
         const text = copyableMessageText(message);
@@ -126,7 +139,7 @@ export function SubThreadsProvider({
           }
         : {}),
     };
-  }, [botId, data, opened, rename.pending, toggle.pending, onOpenChange]);
+  }, [botId, data, opened, openId, rename.pending, toggle.pending, onOpenChange]);
   return <SubThreadsContext value={value}>{children}</SubThreadsContext>;
 }
 
@@ -146,13 +159,28 @@ export function SubThreadBarSlot() {
   );
 }
 
+/**
+ * The thread shown in place of the main chat sits below the floating header, so the bar is
+ * not covered; the transcript under the bar then needs only a small gap of its own.
+ */
+export function SubThreadBody({ children }: { children: ReactNode }) {
+  const opened = useSubThreads()?.opened;
+  if (!opened) return <>{children}</>;
+  return (
+    <div className="contents" style={{ "--chat-top-clearance": "0.75rem" } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
 /** Header menu: the bot's threads, and the way back to a closed one. */
 export function SubThreadsMenu() {
   const { t } = useLingui();
   const model = useSubThreads();
-  if (!model || model.threads.length === 0) return null;
+  const [menuOpen, setMenuOpen] = useState(false);
+  if (!model) return null;
   return (
-    <DropdownMenu>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger
         aria-label={t`Threads`}
         render={<Button variant="floating" size="icon-lg" className="app-no-drag" />}
@@ -160,7 +188,22 @@ export function SubThreadsMenu() {
         <MessagesSquare strokeWidth={1.75} className="size-4.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-96 w-80 overflow-y-auto p-2">
-        <SubThreadListView threads={model.threads} onOpen={model.open} />
+        <SubThreadListView
+          threads={model.threads}
+          onOpen={(threadId) => {
+            setMenuOpen(false);
+            model.open(threadId);
+          }}
+          activeId={model.openId}
+          onNew={() => {
+            setMenuOpen(false);
+            model.newThread();
+          }}
+          onMain={() => {
+            setMenuOpen(false);
+            model.openMain();
+          }}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatCapabilities, chatKey, chatRpcTarget } from "./chat-target";
+import { chatCapabilities, chatKey, chatRpcTarget, chatScreenParams } from "./chat-target";
 
 describe("chat target", () => {
   it("keys a main chat by its bot and a thread by bot and thread", () => {
@@ -30,5 +30,12 @@ describe("chat target", () => {
       canSaveOffline: false,
       showMainChatBar: true,
     });
+  });
+});
+
+describe("chatScreenParams", () => {
+  it("addresses the main chat without a subThreadId and a thread with one", () => {
+    expect(chatScreenParams("b1", "Bot")).toEqual({ botId: "b1", name: "Bot" });
+    expect(chatScreenParams("b1", undefined, "t1")).toEqual({ botId: "b1", subThreadId: "t1" });
   });
 });

@@ -9233,6 +9233,8 @@ msgstr "E-Mail-Ordner"
 msgid "Mailbox"
 msgstr "Postfach"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Main chat"
 msgstr ""
@@ -10210,6 +10212,10 @@ msgstr "Neuer Space"
 #: apps/web/src/pages/space/Board.tsx
 msgid "New task"
 msgstr "Neue Aufgabe"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "New thread"
+msgstr ""
 
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
@@ -12609,6 +12615,10 @@ msgstr "Umbenennen"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "Abschnitt umbenennen"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
@@ -15676,6 +15686,10 @@ msgstr "Nachgedacht"
 msgid "Thread"
 msgstr "Thread"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
+
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"
 msgstr ""
@@ -15692,6 +15706,7 @@ msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Threads"
 msgstr ""
@@ -16180,6 +16195,7 @@ msgstr "Unbenanntes Meeting"
 #: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
 msgid "Untitled thread"
 msgstr ""
 
