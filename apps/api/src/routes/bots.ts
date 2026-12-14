@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import {
   accountVaultSpaces,
   archiveBot,
+  assertFeatureEnabled,
   carriedBotModelPin,
   defaultVaultItemTitle,
   forgetBotSecret,
@@ -397,6 +398,8 @@ export function botsRoutes(ctx: RouterContext) {
             throw new ClientError("CONFLICT", "Tool settings changed. Try again.");
           }
         }
+        if (input.historyControls !== undefined || input.historySearchDefaultScope !== undefined)
+          assertFeatureEnabled("history_controls");
         if (input.sectionId) {
           const section = await deps.prisma.botSection.findFirst({
             where: {

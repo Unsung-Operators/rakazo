@@ -4,6 +4,7 @@ import type { Actor, BotSettingsValues, VoiceInfo } from "@rakazo/contracts";
 import { ThinkingLevelSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findDefaultVoiceCredential, ModelLockedError, readSpacePolicy } from "@rakazo/db";
+import { serverFeatureEnabled } from "../features.js";
 import {
   connectedModelChoices,
   echoedQuery,
@@ -129,7 +130,9 @@ export async function readOwnBotSettings(
     // Rules can be long, so only a whole read carries them, never a page of instructions.
     ...(bot.teamChatRules && !paging ? { teamChatRules: bot.teamChatRules } : {}),
     ...(bot.memoryScope ? { memoryScope: bot.memoryScope } : {}),
-    ...(bot.historyControls ? { historyControls: bot.historyControls } : {}),
+    ...(bot.historyControls && serverFeatureEnabled("history_controls")
+      ? { historyControls: bot.historyControls }
+      : {}),
     disabledTools: bot.disabledBuiltinTools,
     models,
     ...(moreProviders ? { moreProviders } : {}),

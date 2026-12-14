@@ -18,6 +18,7 @@ import {
   searchHistory,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { serverFeatureEnabled } from "../../features.js";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
@@ -76,6 +77,7 @@ export function withoutBlankFields(args: Record<string, unknown>): Record<string
 
 /** The bot's default search scope, or undefined to search this chat as built in. */
 async function defaultSearchScope(ctx: RunContext): Promise<string | undefined> {
+  if (!serverFeatureEnabled("history_controls")) return undefined;
   const bot = await ctx.deps.prisma.bot.findUnique({
     where: { id: ctx.run.botId },
     select: { historySearchDefaultScope: true },

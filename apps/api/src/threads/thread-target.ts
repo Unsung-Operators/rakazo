@@ -5,7 +5,7 @@ import type {
   ProductAnalytics,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { notifyMemberMessage, wakeRun } from "@rakazo/adapters";
+import { assertFeatureEnabled, notifyMemberMessage, wakeRun } from "@rakazo/adapters";
 import type {
   Actor,
   GroupMember,
@@ -416,6 +416,7 @@ export async function resolveThreadTarget(
 ): Promise<ThreadTarget> {
   const repos = createRepos(prisma);
   const groupRepos = createGroupRepos(prisma);
+  if (input.subThreadId) assertFeatureEnabled("sub_threads");
   if (input.subThreadId && !options.allowSubThread)
     throw new ClientError("BAD_REQUEST", "This is not available in a thread");
   if (input.botId) {

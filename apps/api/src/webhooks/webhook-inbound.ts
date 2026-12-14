@@ -11,6 +11,7 @@ import {
   OwnerChatMovedError,
   ownerChatThreadId,
   routineRunTitle,
+  serverFeatureEnabled,
   wakeRun,
 } from "@rakazo/adapters";
 import type { MessageBlock } from "@rakazo/contracts";
@@ -502,8 +503,11 @@ export async function deliverWebhookEvent(
         (routine.memberUserId === memberUserId && memberUserId === owner.userId),
     );
     if (input.routines.length && !routines.length) return null;
-    if (input.thread) return sendDirected(threadId, routines, input.thread);
-    const own = routines.filter((routine) => routine.threadMode && routine.threadMode !== "main");
+    if (input.thread && serverFeatureEnabled("thread_keys"))
+      return sendDirected(threadId, routines, input.thread);
+    const own = serverFeatureEnabled("routine_thread_mode")
+      ? routines.filter((routine) => routine.threadMode && routine.threadMode !== "main")
+      : [];
     const inChat = routines.filter((routine) => !own.includes(routine));
     // A delivery that starts no routine, or only chat ones, is the one message it always was.
     let first =
