@@ -75,6 +75,7 @@ export const BOT_SETTING_ARGS = [
   "teamChatAmbientEnabled",
   "teamChatRules",
   "memoryScope",
+  "maxParallelThreads",
   "historyControls",
   "disableTools",
 ] as const;
@@ -82,7 +83,12 @@ export const BOT_SETTING_ARGS = [
 /** The settings an `update_bot` call changes; `disableTools` holds only tools not yet off. */
 export type BotSettingsPatch = Pick<
   UpdateBotInput,
-  "replyMode" | "teamChatAmbientEnabled" | "teamChatRules" | "memoryScope" | "historyControls"
+  | "replyMode"
+  | "teamChatAmbientEnabled"
+  | "teamChatRules"
+  | "memoryScope"
+  | "maxParallelThreads"
+  | "historyControls"
 > & { disableTools?: string[] };
 
 /** What an approved `update_bot` on another bot applies besides its profile, as stored for replay. */
@@ -97,6 +103,7 @@ export const ChildBotSettingsSchema = z
     teamChatAmbientEnabled: true,
     teamChatRules: true,
     memoryScope: true,
+    maxParallelThreads: true,
     historyControls: true,
     disableTools: true,
     autoSpeak: true,
@@ -106,6 +113,21 @@ export const ChildBotSettingsSchema = z
   .partial()
   .strict();
 export type ChildBotSettings = z.infer<typeof ChildBotSettingsSchema>;
+
+/**
+ * `maxParallelThreads` as a tool call writes it: a whole number, or "unlimited" to lift the cap.
+ * Absent stays `undefined` (no change); `null` is the unlimited value itself.
+ */
+export function parseMaxParallelThreads(
+  raw: unknown,
+): { error: string } | { value: number | null | undefined } {
+  if (!argumentGiven(raw)) return { value: undefined };
+  if (typeof raw === "string" && raw.trim().toLowerCase() === "unlimited") return { value: null };
+  const n = typeof raw === "string" ? Number(raw.trim()) : raw;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 64)
+    return { error: 'maxParallelThreads must be a whole number from 1 to 64, or "unlimited".' };
+  return { value: n };
+}
 
 /** The settings among `args`, checked as the settings API checks them. */
 export function parseBotSettingsPatch(
@@ -120,6 +142,8 @@ export function parseBotSettingsPatch(
         ...new Set(disableTools.map((name) => (typeof name === "string" ? name.trim() : name))),
       ].filter((name) => !bot.disabledBuiltinTools.includes(name))
     : [];
+  const parsedLimit = parseMaxParallelThreads(args.maxParallelThreads);
+  if ("error" in parsedLimit) return parsedLimit;
   const given = (key: string) => (argumentGiven(args[key]) ? args[key] : undefined);
   const parsed = UpdateBotInput.safeParse({
     botId: bot.id,
@@ -127,6 +151,7 @@ export function parseBotSettingsPatch(
     teamChatAmbientEnabled: given("teamChatAmbientEnabled"),
     teamChatRules: given("teamChatRules"),
     memoryScope: given("memoryScope"),
+    maxParallelThreads: parsedLimit.value,
     historyControls: given("historyControls"),
     disabledBuiltinTools: added.length ? added : undefined,
   });
@@ -177,6 +202,7 @@ export type OwnBotCurrentValues = {
   teamChatAmbientEnabled: boolean;
   teamChatRules: string;
   memoryScope: string | null;
+  maxParallelThreads: number | null;
   disabledBuiltinTools: string[];
 };
 
@@ -211,6 +237,9 @@ export function dropUnchangedOwnBotArgs(
     teamChatAmbientEnabled: [current.teamChatAmbientEnabled],
     teamChatRules: [current.teamChatRules],
     memoryScope: [current.memoryScope ?? "default"],
+    maxParallelThreads: current.maxParallelThreads
+      ? [current.maxParallelThreads, String(current.maxParallelThreads)]
+      : ["unlimited"],
     use_attached_image: [false],
     // Reading from the start is the default, not a request to page.
     instructions_offset: [0],

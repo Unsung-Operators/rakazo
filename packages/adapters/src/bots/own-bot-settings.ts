@@ -33,6 +33,7 @@ export type OwnBotSettingsRow = {
   teamChatAmbientEnabled: boolean;
   teamChatRules: string;
   memoryScope: string | null;
+  maxParallelThreads?: number | null;
   /** Stored as the settings API reads it; null replays as built in. */
   historyControls?: unknown;
   disabledBuiltinTools: string[];
@@ -129,6 +130,7 @@ export async function readOwnBotSettings(
     // Rules can be long, so only a whole read carries them, never a page of instructions.
     ...(bot.teamChatRules && !paging ? { teamChatRules: bot.teamChatRules } : {}),
     ...(bot.memoryScope ? { memoryScope: bot.memoryScope } : {}),
+    maxParallelThreads: bot.maxParallelThreads ?? "unlimited",
     ...(bot.historyControls ? { historyControls: bot.historyControls } : {}),
     disabledTools: bot.disabledBuiltinTools,
     models,

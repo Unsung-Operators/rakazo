@@ -132,6 +132,7 @@ function builtinParameters(tool: ConnectorTool) {
       teamChatAmbientEnabled: Type.Optional(Type.Boolean()),
       teamChatRules: Type.Optional(Type.String()),
       memoryScope: Type.Optional(stringEnum(MemoryScopeSchema.options, {})),
+      maxParallelThreads: Type.Optional(Type.String()),
       historyControls: Type.Optional(
         Type.Unsafe(historyControlsSpec(UPDATE_BOT_HISTORY_CONTROLS_DESCRIPTION)),
       ),
@@ -428,6 +429,7 @@ const FLEET_STRING_ARGS = [
   "replyMode",
   "teamChatRules",
   "memoryScope",
+  "maxParallelThreads",
   "computer",
 ] as const;
 const FLEET_LIST_ARGS = [
