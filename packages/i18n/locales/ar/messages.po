@@ -11403,6 +11403,7 @@ msgstr "لم ينتج عن الاقتران جلسة"
 msgid "Pairing link"
 msgstr "رابط الاقتران"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr ""
@@ -12000,14 +12001,14 @@ msgstr "رمز QR لفتح {app}"
 msgid "Questions, approvals, takeover"
 msgstr "الأسئلة والموافقات والتحكم"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
-msgid "Queued"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "في قائمة الانتظار"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr ""
 
 #. placeholder {0}: thread.messageCount
 #: apps/mobile/app/sub-threads/index.tsx
@@ -16090,6 +16091,7 @@ msgstr "إزالة التثبيت"
 msgid "Unit"
 msgstr "الوحدة"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr ""

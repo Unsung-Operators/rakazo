@@ -11403,6 +11403,7 @@ msgstr "При привязке не получен сеанс"
 msgid "Pairing link"
 msgstr "Ссылка для привязки"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr ""
@@ -12000,14 +12001,14 @@ msgstr "QR-код для открытия {app}"
 msgid "Questions, approvals, takeover"
 msgstr "Вопросы, подтверждения, передача управления"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
-msgid "Queued"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "В очереди"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr ""
 
 #. placeholder {0}: thread.messageCount
 #: apps/mobile/app/sub-threads/index.tsx
@@ -16090,6 +16091,7 @@ msgstr "Удалить"
 msgid "Unit"
 msgstr "Единица"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr ""

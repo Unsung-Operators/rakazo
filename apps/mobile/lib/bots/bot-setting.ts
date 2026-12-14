@@ -118,3 +118,35 @@ export function useNotifyOnFinish(botId: string, saved: boolean, onFailed: (erro
     onFailed,
   });
 }
+
+/**
+ * How many threads of a bot may run at once, saved as it changes; null is unlimited. The row
+ * shows the change at once and the latest value wins.
+ */
+export function useParallelThreadsSetting(
+  botId: string,
+  saved: number | null,
+  onFailed: (error: Error) => void,
+) {
+  const [shown, setShown] = useState<number | null | undefined>(undefined);
+  const save = useSave({
+    save: async ({ value }: { value: number | null }, send) => {
+      const reads = botReadsIn(botId);
+      await send("bots/update", { botId, maxParallelThreads: value } as RpcInput<"bots/update">);
+      reads.patch({ maxParallelThreads: value });
+      await reads.refresh();
+    },
+    onFailed: (error) => {
+      setShown(undefined);
+      onFailed(error);
+    },
+  });
+  return {
+    value: save.pending && shown !== undefined ? shown : saved,
+    pending: save.pending,
+    set(value: number | null) {
+      setShown(value);
+      save.run({ value });
+    },
+  };
+}

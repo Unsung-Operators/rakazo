@@ -11403,6 +11403,7 @@ msgstr "L’association n’a renvoyé aucune session"
 msgid "Pairing link"
 msgstr "Lien d’association"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr ""
@@ -12000,14 +12001,14 @@ msgstr "Code QR pour ouvrir {app}"
 msgid "Questions, approvals, takeover"
 msgstr "Questions, approbations, interventions"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
-msgid "Queued"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "En file d'attente"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr ""
 
 #. placeholder {0}: thread.messageCount
 #: apps/mobile/app/sub-threads/index.tsx
@@ -16090,6 +16091,7 @@ msgstr "Désinstaller"
 msgid "Unit"
 msgstr "Unité"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr ""

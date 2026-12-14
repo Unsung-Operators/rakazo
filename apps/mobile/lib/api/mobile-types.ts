@@ -40,6 +40,7 @@ export type MobileBot = Pick<
   | "crossSpaceCommunication"
   | "dailyCheckIns"
   | "meetingsEnabled"
+  | "maxParallelThreads"
 > &
   Partial<Pick<Bot, "parentBotId" | "spaceId" | "instructions" | "snoozedUntil">>;
 export type MobileBotSection = BotSection;
@@ -60,6 +61,7 @@ export type MobileMe = Pick<
   | "billingEnabled"
   | "paymentWalletProvider"
   | "labs"
+  | "features"
   | "labsAvailable"
   | "botAvatarSet"
   | "chatPreferences"

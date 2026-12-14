@@ -11403,6 +11403,7 @@ msgstr "페어링 세션을 가져오지 못했습니다"
 msgid "Pairing link"
 msgstr "페어링 링크"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr ""
@@ -12000,14 +12001,14 @@ msgstr "{app} 앱을 여는 QR 코드"
 msgid "Questions, approvals, takeover"
 msgstr "질문, 승인, 제어권 가져오기"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
-msgid "Queued"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "대기 중"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr ""
 
 #. placeholder {0}: thread.messageCount
 #: apps/mobile/app/sub-threads/index.tsx
@@ -16090,6 +16091,7 @@ msgstr "제거"
 msgid "Unit"
 msgstr "단위"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr ""

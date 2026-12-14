@@ -11403,6 +11403,7 @@ msgstr "Pairing did not return a session"
 msgid "Pairing link"
 msgstr "Pairing link"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr "Parallel threads"
@@ -12000,12 +12001,12 @@ msgstr "QR code to open {app}"
 msgid "Questions, approvals, takeover"
 msgstr "Questions, approvals, takeover"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "Queued"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Queued"
 msgstr "Queued"
 
@@ -16090,6 +16091,7 @@ msgstr "Uninstall"
 msgid "Unit"
 msgstr "Unit"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr "Unlimited"

@@ -5,6 +5,7 @@ import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
+  clientFeatureEnabled,
   hasLab,
   memberLimits,
   resolveBotAvatarSet,
@@ -49,7 +50,13 @@ import { MenuPicker, MenuPickerMenu } from "../components/ui/menu-picker";
 import { Chevron } from "../components/ui/row-accessories";
 import type { MobileModel, MobileModelCredential } from "../lib/api/mobile-types";
 import { errorText } from "../lib/api/user-error";
-import { botReadsIn, useBotSetting, useNotifyOnFinish } from "../lib/bots/bot-setting";
+import {
+  botReadsIn,
+  useBotSetting,
+  useNotifyOnFinish,
+  useParallelThreadsSetting,
+} from "../lib/bots/bot-setting";
+import { nextParallelThreads } from "../lib/bots/parallel-threads";
 import { CallKeyboardContext } from "../lib/calls/call-keyboard-context";
 import { loadSpeechRate, speechRate } from "../lib/calls/speech-rate-preference";
 import { COMPUTER_LIFECYCLE_TIMEOUT_MS } from "../lib/computers/computer";
@@ -158,6 +165,11 @@ function BotSettings() {
   const replyMode = useBotSetting(botId, "replyMode", bot?.replyMode ?? "chat", {
     onFailed: saveFailed,
   });
+  const parallelThreads = useParallelThreadsSetting(
+    botId,
+    bot?.maxParallelThreads ?? null,
+    saveFailed,
+  );
   const conversationMode = useBotSetting(
     botId,
     "conversationMode",
@@ -729,6 +741,22 @@ function BotSettings() {
                     if (!botId) return;
                     setError(null);
                     replyMode.set(value ? "messages" : "chat");
+                  }}
+                />
+              </SettingsGroup>
+            ) : null}
+            {clientFeatureEnabled(me?.features, "parallel_threads") ? (
+              <SettingsGroup>
+                <SettingsRow
+                  accessibilityRole="button"
+                  title={t`Parallel threads`}
+                  value={
+                    parallelThreads.value === null ? t`Unlimited` : String(parallelThreads.value)
+                  }
+                  onPress={() => {
+                    if (!botId || saving.pending) return;
+                    setError(null);
+                    parallelThreads.set(nextParallelThreads(parallelThreads.value));
                   }}
                 />
               </SettingsGroup>

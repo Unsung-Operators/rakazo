@@ -11403,6 +11403,7 @@ msgstr "配对未返回会话"
 msgid "Pairing link"
 msgstr "配对链接"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr "并行话题"
@@ -12000,14 +12001,14 @@ msgstr "用于打开 {app} 的二维码"
 msgid "Questions, approvals, takeover"
 msgstr "提问、审批和接管"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
-msgid "Queued"
-msgstr "已排队"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "排队中"
+
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr "已排队"
 
 #. placeholder {0}: thread.messageCount
 #: apps/mobile/app/sub-threads/index.tsx
@@ -16090,6 +16091,7 @@ msgstr "卸载"
 msgid "Unit"
 msgstr "单位"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr "不限"

@@ -11403,6 +11403,7 @@ msgstr "Parowanie nie zwróciło sesji"
 msgid "Pairing link"
 msgstr "Link do parowania"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Parallel threads"
 msgstr "Wątki równoległe"
@@ -12000,12 +12001,12 @@ msgstr "Kod QR do otwarcia {app}"
 msgid "Questions, approvals, takeover"
 msgstr "Pytania, zatwierdzenia, przejęcie kontroli"
 
-#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "W kolejce"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Queued"
 msgstr "W kolejce"
 
@@ -16090,6 +16091,7 @@ msgstr "Odinstaluj"
 msgid "Unit"
 msgstr "Jednostka"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
 msgid "Unlimited"
 msgstr "Bez limitu"
