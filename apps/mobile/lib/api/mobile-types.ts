@@ -40,9 +40,10 @@ export type MobileBot = Pick<
   | "crossSpaceCommunication"
   | "dailyCheckIns"
   | "meetingsEnabled"
-  | "maxParallelThreads"
 > &
-  Partial<Pick<Bot, "parentBotId" | "spaceId" | "instructions" | "snoozedUntil">>;
+  Partial<
+    Pick<Bot, "parentBotId" | "spaceId" | "instructions" | "snoozedUntil" | "maxParallelThreads">
+  >;
 export type MobileBotSection = BotSection;
 export type MobileMe = Pick<
   Me,
