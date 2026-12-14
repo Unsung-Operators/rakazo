@@ -10,6 +10,7 @@ function bot(id = "bot-1"): Bot {
     preview: "",
     title: "",
     color: "gray",
+    maxParallelThreads: null,
     notifyOnFinish: true,
     threadId: `thread-${id}`,
     pinned: false,
