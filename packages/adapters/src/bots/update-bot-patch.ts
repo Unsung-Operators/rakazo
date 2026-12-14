@@ -9,6 +9,7 @@ import {
 import { argumentGiven } from "@rakazo/core";
 import { Prisma } from "@rakazo/db";
 import * as z from "zod";
+import { FEATURE_OFF_MESSAGE, serverFeatureEnabled } from "../features.js";
 
 export type UpdateBotPatch = {
   name?: string;
@@ -121,6 +122,8 @@ export function parseBotSettingsPatch(
       ].filter((name) => !bot.disabledBuiltinTools.includes(name))
     : [];
   const given = (key: string) => (argumentGiven(args[key]) ? args[key] : undefined);
+  if (given("historyControls") !== undefined && !serverFeatureEnabled("history_controls"))
+    return { error: FEATURE_OFF_MESSAGE.history_controls };
   const parsed = UpdateBotInput.safeParse({
     botId: bot.id,
     replyMode: given("replyMode"),

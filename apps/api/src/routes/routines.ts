@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
 import {
+  assertFeatureEnabled,
   botsWithEventRoutines,
   eventFiltersAfterUpdate,
   firstWatchCheck,
@@ -255,6 +256,7 @@ export function routinesRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       create: authed.routines.create.handler(async ({ context, input }) => {
+        assertRoutineFeatures(input);
         assertRoutineSchedule(input);
         const bot = await repos.getBot(context.actor, input.botId);
         // Webhook, GitHub, and email deliveries run as the bot's creator and select only their routines.
@@ -298,6 +300,7 @@ export function routinesRoutes(ctx: RouterContext) {
         return await routineView(deps, context.actor, row, new Map([[bot.id, bot.userId]]));
       }),
       update: authed.routines.update.handler(async ({ context, input }) => {
+        assertRoutineFeatures(input);
         // Archived bots keep their routines paused, so resolve an active parent before any write.
         const existing = await deps.prisma.routine.findFirst({
           where: {
@@ -719,4 +722,12 @@ export function routinesRoutes(ctx: RouterContext) {
       }),
     },
   };
+}
+
+/** A routine's history controls and thread mode belong to features a deployment can switch off. */
+function assertRoutineFeatures(input: { historyControls?: unknown; threadMode?: string }) {
+  if (input.historyControls !== undefined && input.historyControls !== null)
+    assertFeatureEnabled("history_controls");
+  if (input.threadMode !== undefined && input.threadMode !== "main")
+    assertFeatureEnabled("routine_thread_mode");
 }

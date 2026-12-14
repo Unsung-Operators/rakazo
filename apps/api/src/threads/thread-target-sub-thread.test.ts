@@ -1,6 +1,6 @@
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resolveThreadTarget } from "./thread-target.js";
 
@@ -15,6 +15,22 @@ function prismaWith(found: { id: string } | null) {
 }
 
 describe("resolveThreadTarget with a sub-thread", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("refuses a thread when this server has threads switched off", async () => {
+    vi.stubEnv("RAKAZO_FEATURE_SUB_THREADS", "false");
+    const { prisma, findFirst } = prismaWith({ id: "sub-1" });
+    await expect(
+      resolveThreadTarget(
+        prisma,
+        actor,
+        { botId: "bot-1", subThreadId: "sub-1" },
+        { allowSubThread: true },
+      ),
+    ).rejects.toThrow("turned off");
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
   it("targets the sub-thread of the caller's own chat with the bot", async () => {
     const { prisma, findFirst } = prismaWith({ id: "sub-1" });
     const target = await resolveThreadTarget(

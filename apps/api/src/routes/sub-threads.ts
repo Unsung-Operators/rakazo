@@ -1,3 +1,4 @@
+import { assertFeatureEnabled } from "@rakazo/adapters";
 import type { Actor, SubThreadView } from "@rakazo/contracts";
 import type { SubThread } from "@rakazo/db";
 import {
@@ -31,6 +32,7 @@ export function subThreadsRoutes(ctx: RouterContext) {
   const { prisma } = deps;
   /** Reads a sub-thread, refusing one whose bot the caller can no longer reach. */
   const reachable = async (actor: Actor, threadId: string) => {
+    assertFeatureEnabled("sub_threads");
     const thread = await getSubThread(prisma, actor, threadId);
     await resolveThreadTarget(prisma, actor, { botId: thread.botId });
     return thread;
@@ -38,6 +40,8 @@ export function subThreadsRoutes(ctx: RouterContext) {
   return {
     subThreads: {
       create: authed.subThreads.create.handler(async ({ context, input }) => {
+        assertFeatureEnabled("sub_threads");
+        if (input.key !== undefined) assertFeatureEnabled("thread_keys");
         const { actor } = context;
         const parent = await resolveThreadTarget(prisma, actor, { botId: input.botId });
         return view(
@@ -50,6 +54,8 @@ export function subThreadsRoutes(ctx: RouterContext) {
         );
       }),
       list: authed.subThreads.list.handler(async ({ context, input }) => {
+        assertFeatureEnabled("sub_threads");
+        if (input.key !== undefined) assertFeatureEnabled("thread_keys");
         const parent = await resolveThreadTarget(prisma, context.actor, { botId: input.botId });
         const threads = await listSubThreads(prisma, context.actor, {
           parentThreadId: parent.threadId,

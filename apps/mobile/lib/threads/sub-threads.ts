@@ -1,4 +1,5 @@
 import type { SubThreadView } from "@rakazo/contracts";
+import { clientFeatureEnabled } from "@rakazo/contracts";
 import { threadsByParentMessage } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useIsFocused } from "expo-router";
@@ -6,10 +7,17 @@ import { useCallback } from "react";
 import { useSpaceChanges } from "../api/roster-signals";
 import { queryClient, rpcQuery, useSave } from "../query/query";
 
+/** Whether this server has threads on; a deployment can switch them off. */
+export function useSubThreadsEnabled(): boolean {
+  const me = useQuery(rpcQuery("me"), queryClient);
+  return me.isSuccess && clientFeatureEnabled(me.data.features, "sub_threads");
+}
+
 /** A bot's threads (open and closed), read on focus and whenever runs change. */
 export function useSubThreads(botId: string) {
+  const enabled = useSubThreadsEnabled();
   const read = rpcQuery("subThreads/list", { botId, state: "all" });
-  const query = useQuery({ ...read, enabled: Boolean(botId) }, queryClient);
+  const query = useQuery({ ...read, enabled: Boolean(botId) && enabled }, queryClient);
   const { refetch } = query;
   useFocusEffect(
     useCallback(() => {
@@ -73,6 +81,7 @@ export function useReplyInThread(
   open: (threadId: string) => void,
   onFailed: (error: unknown) => void,
 ): ((messageId: string) => void) | undefined {
+  const threadsOn = useSubThreadsEnabled();
   const { threads, queryKey } = useSubThreads(botId ?? "");
   const create = useSave<string, { threadId: string }>({
     save: (parentMessageId, rpc) =>
@@ -84,7 +93,7 @@ export function useReplyInThread(
     onFailed,
   });
   const started = threadsByParentMessage(threads ?? []);
-  if (!botId) return undefined;
+  if (!botId || !threadsOn) return undefined;
   return (messageId) => {
     const existing = started.get(messageId);
     if (existing) open(existing.threadId);

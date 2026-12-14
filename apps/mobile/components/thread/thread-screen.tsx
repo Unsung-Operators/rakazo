@@ -85,7 +85,7 @@ import {
   useThreadVoiceCall,
 } from "../../lib/thread/thread-voice";
 import { liveEndRunError } from "../../lib/thread/thread-window";
-import { useReplyInThread } from "../../lib/threads/sub-threads";
+import { useReplyInThread, useSubThreadsEnabled } from "../../lib/threads/sub-threads";
 import { RunErrorSheet } from "../cards/run-error-sheet";
 import { ThreadComposer } from "../composer/thread-composer";
 import { SelectTextSheet } from "../messages/select-text-sheet";
@@ -541,7 +541,9 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     jump,
   });
 
+  const threadsOn = useSubThreadsEnabled();
   const headerOptions = useThreadHeader({
+    threadsOn,
     botId,
     groupId,
     inGroup,

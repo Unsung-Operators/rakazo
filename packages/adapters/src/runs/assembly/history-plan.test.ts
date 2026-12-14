@@ -1,10 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEGACY_HISTORY_WINDOW_SIZE } from "../../runtime/context/history-compaction.js";
 import { historyPlan } from "./history-plan.js";
 
 const chat = { trigger: "user" };
 const alongside = { trigger: "routine", routine: { inChat: false } };
 const inChat = { trigger: "routine", routine: { inChat: true } };
+
+describe("historyPlan with history controls switched off", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("replays as built in whatever the bot and routine stored", () => {
+    const stored = { replay: "none", recentMessages: 4 };
+    const on = historyPlan(chat, stored);
+    expect(on.reach).toBe("none");
+    vi.stubEnv("RAKAZO_FEATURE_HISTORY_CONTROLS", "false");
+    expect(historyPlan(chat, stored)).toEqual(historyPlan(chat, null));
+    expect(historyPlan(alongside, null)).toMatchObject({ reach: "recent", controls: null });
+    expect(
+      historyPlan(
+        { trigger: "routine", routine: { inChat: false, historyControls: stored } },
+        null,
+      ),
+    ).toEqual(historyPlan(alongside, null));
+  });
+});
 
 describe("historyPlan", () => {
   it("is the built-in replay when nothing is set", () => {
