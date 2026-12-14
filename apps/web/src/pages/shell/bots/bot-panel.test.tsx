@@ -199,6 +199,7 @@ function bot(description = "Billing", overrides: Partial<Bot> = {}): Bot {
     unread: false,
     parentBotId: null,
     historySearchDefaultScope: null,
+    maxParallelThreads: null,
     historyControls: null,
     memoryScope: null,
     threadId: "thread-1",
