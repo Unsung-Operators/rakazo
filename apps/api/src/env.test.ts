@@ -166,6 +166,13 @@ describe("loadEnv", () => {
     );
   });
 
+  it("reads feature flags, default on", () => {
+    expect(loadEnv(base).features.parallel_threads).toBe(true);
+    expect(
+      loadEnv({ ...base, RAKAZO_FEATURE_PARALLEL_THREADS: "off" }).features.parallel_threads,
+    ).toBe(false);
+  });
+
   it("keeps the ticket board off unless explicitly enabled", () => {
     expect(loadEnv(base).deploymentLabs).toEqual([]);
     for (const value of ["false", "1", ""])

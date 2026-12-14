@@ -3,6 +3,7 @@ import {
   BOT_NAME_MAX_LENGTH,
   ComputerModeSchema,
   DisabledBuiltinToolsSchema,
+  featureEnabled,
   normalizeHistoryControls,
   UpdateBotInput,
 } from "@rakazo/contracts";
@@ -122,6 +123,8 @@ export function parseMaxParallelThreads(
   raw: unknown,
 ): { error: string } | { value: number | null | undefined } {
   if (!argumentGiven(raw)) return { value: undefined };
+  if (!featureEnabled("parallel_threads", process.env))
+    return { error: "Parallel threads is turned off on this server." };
   if (typeof raw === "string" && raw.trim().toLowerCase() === "unlimited") return { value: null };
   const n = typeof raw === "string" ? Number(raw.trim()) : raw;
   if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 64)

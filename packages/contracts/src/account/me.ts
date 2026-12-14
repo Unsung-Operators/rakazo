@@ -2,6 +2,7 @@ import * as z from "zod";
 import { BotSectionSchema, ListedBotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { NavLinkSchema } from "../clients/nav-links.js";
+import { FeatureFlagsSchema } from "../features.js";
 import { Id } from "../ids.js";
 import { LabFeatureSchema } from "../labs.js";
 import { RoutineSchema } from "../routines/routine.js";
@@ -24,6 +25,8 @@ export const MeSchema = z.object({
   labsAvailable: z.array(LabFeatureSchema).default([]),
   /** Deprecated: whether `labs` includes "board", kept for apps that predate Labs. */
   ticketBoardEnabled: z.boolean(),
+  /** Deployment feature flags (RAKAZO_FEATURE_*). A flag missing from an older server means on. */
+  features: FeatureFlagsSchema.optional(),
   phoneCallsEnabled: z.boolean().default(false),
   /** Operator-configured menu links. Absent from older servers. */
   navLinks: z.array(NavLinkSchema).default([]),

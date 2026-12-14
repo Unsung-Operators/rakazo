@@ -27,11 +27,12 @@ import {
 } from "@rakazo/adapters";
 import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
 import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, socialAuthFromFields } from "@rakazo/auth";
-import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
+import type { FeatureFlag, LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
 import {
   isPrivateNetworkHost,
   parseMinimumClientBuilds,
   parseNavLinks,
+  resolveFeatureFlags,
   secureHttpOrigin,
 } from "@rakazo/contracts";
 import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
@@ -106,6 +107,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   piSessionRecording: boolean;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs: LabFeature[];
+  /** Which enhancements this deployment has switched on (RAKAZO_FEATURE_*). */
+  features: Record<FeatureFlag, boolean>;
   /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
   userDevicesEnabled: boolean;
   /** Private address peers use to reach this instance's desktop sockets, if different from its bind address. */
@@ -370,6 +373,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     dataDir: source.DATA_DIR ?? "./data",
     piSessionRecording: source.PI_SESSION_RECORDING === "true",
     deploymentLabs: deploymentLabsFromEnv(source),
+    features: resolveFeatureFlags(source),
     userDevicesEnabled: parseEnvFlag("USER_DEVICES_ENABLED", source.USER_DEVICES_ENABLED, true),
     userDeviceForwardOrigin: userDeviceForwardOrigin(source.USER_DEVICE_FORWARD_ORIGIN),
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",

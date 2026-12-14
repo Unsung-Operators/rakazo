@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseBotSettingsPatch, parseMaxParallelThreads } from "./update-bot-patch.js";
 
 describe("maxParallelThreads in update_bot", () => {
@@ -22,5 +22,24 @@ describe("maxParallelThreads in update_bot", () => {
     expect(parseBotSettingsPatch({ maxParallelThreads: "unlimited" }, bot)).toEqual({
       patch: { maxParallelThreads: null },
     });
+  });
+});
+
+describe("maxParallelThreads with the feature flag off", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects the setting in update_bot", () => {
+    vi.stubEnv("RAKAZO_FEATURE_PARALLEL_THREADS", "false");
+    expect(parseMaxParallelThreads(2)).toEqual({
+      error: "Parallel threads is turned off on this server.",
+    });
+    expect(
+      parseBotSettingsPatch({ maxParallelThreads: 2 }, { id: "b", disabledBuiltinTools: [] }),
+    ).toHaveProperty("error");
+  });
+
+  it("still accepts an absent value", () => {
+    vi.stubEnv("RAKAZO_FEATURE_PARALLEL_THREADS", "false");
+    expect(parseMaxParallelThreads(undefined)).toEqual({ value: undefined });
   });
 });

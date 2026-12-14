@@ -398,6 +398,9 @@ export function botsRoutes(ctx: RouterContext) {
             throw new ClientError("CONFLICT", "Tool settings changed. Try again.");
           }
         }
+        if (input.maxParallelThreads !== undefined && !deps.env.features.parallel_threads) {
+          throw new ClientError("BAD_REQUEST", "Parallel threads is turned off on this server.");
+        }
         if (input.sectionId) {
           const section = await deps.prisma.botSection.findFirst({
             where: {
