@@ -21,6 +21,7 @@ import {
   LAB_FEATURES,
   modelCreditsUsd,
   resolveBotAvatarSet,
+  resolveFeatureFlags,
   resolveLabs,
 } from "@rakazo/contracts";
 import { chatPreferencesSelect } from "@rakazo/db";
@@ -64,6 +65,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const labs = resolveLabs(user.labs, deploymentLabs);
   return {
     labs,
+    features: deps.env.features ?? resolveFeatureFlags({}),
     labsAvailable: LAB_FEATURES.filter((feature) => !deploymentLabs.includes(feature)),
     ticketBoardEnabled: labs.includes("board"),
     meetingsEnabled,
