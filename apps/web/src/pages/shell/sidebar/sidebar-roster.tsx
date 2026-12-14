@@ -44,7 +44,7 @@ import { ChatMenu } from "../chat/chat-context-menu";
 import type { useOpenSubThread } from "../chat/use-open-sub-thread";
 import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
 import { ClosedThreadsHost } from "./closed-threads-dialog";
-import { BotThreads, ThreadChevron } from "./sidebar-threads";
+import { BotThreads, botRowThreadOpen, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 import { useSidebarThreads } from "./use-sidebar-threads";
 
@@ -299,6 +299,7 @@ export function SidebarRoster({
                   (item.kind === "bot" && !inGroup && active?.id === item.chat.id) ||
                   (item.kind === "group" && inGroup && activeGroup?.id === item.chat.id);
                 const compact = botsSidebarDensity === "compact";
+                const threadOpen = botRowThreadOpen(selected, threads?.currentThreadId);
                 const botThreads =
                   item.kind === "bot" && !tiles && !mini
                     ? threads?.byBot.get(item.chat.id)
@@ -366,7 +367,7 @@ export function SidebarRoster({
                     data-roster-bot-id={item.kind === "bot" ? item.chat.id : undefined}
                     data-roster-unread={item.chat.unread ? "true" : undefined}
                     data-roster-error={rowError && (compact || mini || tiles) ? "true" : undefined}
-                    aria-current={selected ? "page" : undefined}
+                    aria-current={selected && !threadOpen ? "page" : undefined}
                     aria-label={mini ? item.chat.name : undefined}
                     aria-describedby={
                       mini || tiles
@@ -478,10 +479,10 @@ export function SidebarRoster({
                             ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1.5"
                             : "w-full gap-3 rounded-xl px-2.5 py-[10px]"
                     } ${hasThreads ? "pe-10" : ""} text-start ${
-                      selected || rosterDropKey === rowDropKey
+                      (selected && !threadOpen) || rosterDropKey === rowDropKey
                         ? "bg-sidebar-accent"
                         : "group-hover/row:bg-accent"
-                    }`}
+                    } ${selected && threadOpen ? "font-medium" : ""}`}
                   >
                     {mini || tiles ? (
                       <span className="relative shrink-0">

@@ -26,6 +26,11 @@ export function orderSidebarThreads(threads: readonly SubThreadView[]): SubThrea
   ];
 }
 
+/** True while one of the selected bot's threads is open: the thread row, not the bot row, is active. */
+export function botRowThreadOpen(selected: boolean, currentThreadId: string | undefined): boolean {
+  return selected && Boolean(currentThreadId);
+}
+
 /** The chevron on the right of a bot row that has open threads. It only toggles the list. */
 export function ThreadChevron({
   botName,
@@ -91,7 +96,7 @@ function ThreadRow({
   return (
     <li
       data-testid="sidebar-thread"
-      className="group/thread relative flex items-center rounded-lg hover:bg-accent"
+      className="group/thread relative flex items-center rounded-xl hover:bg-accent"
     >
       {editing ? (
         <Input
@@ -117,7 +122,7 @@ function ThreadRow({
           data-testid="sidebar-thread-open"
           aria-current={current ? "true" : undefined}
           onClick={onOpen}
-          className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg ps-3 pe-9 text-start text-body-sm ${current ? "bg-sidebar-accent font-medium" : ""}`}
+          className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl ps-2.5 pe-9 text-start text-body-sm ${current ? "bg-sidebar-accent font-medium" : ""}`}
         >
           <span className="min-w-0 flex-1 truncate" dir="auto">
             {name}
@@ -238,7 +243,7 @@ export function BotThreads({
         disabled={creating}
         aria-label={t`New thread`}
         onClick={onNew}
-        className="mt-0.5 flex min-h-9 w-full items-center gap-2 rounded-lg ps-3 pe-9 text-start text-body-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+        className="mt-0.5 flex min-h-9 w-full items-center gap-2 rounded-xl ps-2.5 pe-9 text-start text-body-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
       >
         <Plus size={14} aria-hidden="true" />
         <Trans>New thread</Trans>
