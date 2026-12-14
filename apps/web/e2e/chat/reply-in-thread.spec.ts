@@ -152,8 +152,6 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await page.getByTestId("sidebar-new-thread").click();
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
   await expect(rows).toHaveCount(before + 1);
-  await expect(
-    page.getByTestId("bot-threads").locator('[aria-current="true"]'),
-  ).toHaveCount(1);
+  await expect(page.getByTestId("bot-threads").locator('[aria-current="true"]')).toHaveCount(1);
   await captureScreenshot(page, testInfo, "sidebar-new-thread");
 });
