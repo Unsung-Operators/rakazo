@@ -12598,6 +12598,10 @@ msgstr "이름 변경"
 msgid "Rename section"
 msgstr "섹션 이름 바꾸기"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
+
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
 msgstr "{price}에 갱신"
@@ -15657,6 +15661,10 @@ msgstr "생각 완료"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "스레드"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
 
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"

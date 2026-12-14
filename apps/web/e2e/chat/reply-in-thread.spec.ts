@@ -71,7 +71,12 @@ test("reply in thread starts a thread and the run answers inside it", async ({
 
   // The open thread's title is visible (an unnamed thread shows the start of its first
   // message), and the selector lists the main chat, marks the open thread, and switches back.
-  await expect(page.getByTestId("sub-thread-title")).toHaveValue(parentText);
+  await expect(page.getByTestId("sub-thread-title")).toHaveText(parentText);
+  // The name is plain text; the pencil swaps it for an input, and Escape cancels the edit.
+  await page.getByTestId("sub-thread-rename").click();
+  await page.getByTestId("sub-thread-title").fill("discarded name");
+  await page.getByTestId("sub-thread-title").press("Escape");
+  await expect(page.getByTestId("sub-thread-title")).toHaveText(parentText);
   await page.getByRole("button", { name: "Threads" }).click();
   await expect(page.getByTestId("sub-thread-row")).toHaveAttribute("aria-current", "true");
   const mainRow = page.getByTestId("sub-thread-main-row");
@@ -88,6 +93,9 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await page.getByTestId("sub-thread-new").click();
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
   await expect(page.getByTestId("sub-thread-quote")).toHaveCount(0);
+  await page.getByTestId("sub-thread-actions").click();
+  await expect(page.getByRole("menuitem", { name: "Close thread" })).toBeVisible();
+  await page.keyboard.press("Escape");
   const header = await page.getByTestId("chat-header").boundingBox();
   const back = await page.getByTestId("sub-thread-back").boundingBox();
   expect(back?.y ?? 0).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 1);

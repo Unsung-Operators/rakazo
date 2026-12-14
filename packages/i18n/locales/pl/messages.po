@@ -12598,6 +12598,10 @@ msgstr "Zmień nazwę"
 msgid "Rename section"
 msgstr "Zmień nazwę sekcji"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr "Zmień nazwę wątku"
+
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
 msgstr "Odnów za {price}"
@@ -15657,6 +15661,10 @@ msgstr "Przemyślano"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "Wątek"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr "Akcje wątku"
 
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"
