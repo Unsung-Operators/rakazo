@@ -51,7 +51,7 @@ import type {
 } from "@rakazo/adapters";
 import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
-import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
+import type { FeatureFlag, LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
@@ -203,6 +203,8 @@ export interface RouterDeps {
     creditCodes?: Map<string, CreditCode>;
     /** Labs features this deployment turns on for every account. */
     deploymentLabs?: LabFeature[];
+    /** RAKAZO_FEATURE_* switches resolved from the environment. */
+    features?: Record<FeatureFlag, boolean>;
     phoneCallsEnabled?: boolean;
     phoneCallRingSeconds?: number;
     maxUploadSizeBytes?: number;
@@ -288,6 +290,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     inboundEmailDomain: env.inboundEmail?.domain,
     publishedInboundOrigin: env.publishedInboundOrigin,
     deploymentLabs: env.deploymentLabs,
+    features: env.features,
     deploymentVoice: env.deploymentVoice,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
