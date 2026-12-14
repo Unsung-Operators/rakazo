@@ -13,7 +13,7 @@ export const FEATURE_FLAGS = [
   "thread_keys",
   "history_controls",
 ] as const;
-export const FeatureFlagSchema = z.enum(FEATURE_FLAGS);
+const FeatureFlagSchema = z.enum(FEATURE_FLAGS);
 export type FeatureFlag = z.infer<typeof FeatureFlagSchema>;
 
 /** What the server tells web and mobile: every flag with its resolved value. */
