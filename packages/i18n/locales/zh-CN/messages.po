@@ -12598,6 +12598,10 @@ msgstr "重命名"
 msgid "Rename section"
 msgstr "重命名分组"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr "重命名会话"
+
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
 msgstr "以 {price} 续订"
@@ -15657,6 +15661,10 @@ msgstr "已思考"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "对话"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr "会话操作"
 
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"

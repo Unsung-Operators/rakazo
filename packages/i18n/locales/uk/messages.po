@@ -12593,6 +12593,10 @@ msgstr "Перейменувати"
 msgid "Rename section"
 msgstr "Перейменувати розділ"
 
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
+
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
 msgstr "Поновити за {price}"
@@ -15652,6 +15656,10 @@ msgstr "Обдумано"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "Гілка"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
 
 #: apps/web/src/pages/shell/chat/message-threads.tsx
 msgid "Thread started"

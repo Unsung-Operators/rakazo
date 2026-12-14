@@ -175,9 +175,50 @@ it("offers the way back, a rename and close or reopen above an open thread", asy
     container.querySelector<HTMLElement>('[data-testid="sub-thread-back"]')?.click(),
   );
   expect(onBack).toHaveBeenCalledTimes(1);
-  const buttons = [...container.querySelectorAll<HTMLButtonElement>("button")];
-  await act(async () => buttons.find((button) => button.textContent === "Close thread")?.click());
+  await act(async () =>
+    container.querySelector<HTMLElement>('[data-testid="sub-thread-actions"]')?.click(),
+  );
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  await act(async () => items.find((item) => item.textContent === "Close thread")?.click());
   expect(onToggleClosed).toHaveBeenCalledTimes(1);
+});
+
+it("swaps the name for an input with the pencil: Enter saves, Escape cancels", async () => {
+  const onRename = vi.fn();
+  const render = () =>
+    root.render(
+      <SubThreadBar
+        thread={thread("t1", { title: "Login bug" })}
+        pending={false}
+        onBack={vi.fn()}
+        onRename={onRename}
+        onToggleClosed={vi.fn()}
+      />,
+    );
+  await act(async () => render());
+  const pencil = () => container.querySelector<HTMLElement>('[data-testid="sub-thread-rename"]');
+  const field = () =>
+    container.querySelector<HTMLInputElement>('input[data-testid="sub-thread-title"]');
+  expect(field()).toBeNull();
+  await act(async () => pencil()?.click());
+  const setValue = async (value: string) => {
+    const input = field();
+    if (!input) throw new Error("no input");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  await setValue("Dropped");
+  await act(async () =>
+    field()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+  expect(onRename).not.toHaveBeenCalled();
+  expect(field()).toBeNull();
+  await act(async () => pencil()?.click());
+  await setValue("Renamed");
+  await act(async () => field()?.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+  expect(onRename).toHaveBeenCalledWith("Renamed");
 });
 
 it("shows an unnamed thread by the start of its first message", async () => {
@@ -193,8 +234,8 @@ it("shows an unnamed thread by the start of its first message", async () => {
       />,
     ),
   );
-  const title = container.querySelector<HTMLInputElement>('[data-testid="sub-thread-title"]');
-  expect(title?.value).toBe("Where is the invoice?");
+  const title = container.querySelector<HTMLElement>('[data-testid="sub-thread-title"]');
+  expect(title?.textContent).toBe("Where is the invoice?");
   await act(async () =>
     root.render(
       <SubThreadBar
@@ -206,7 +247,7 @@ it("shows an unnamed thread by the start of its first message", async () => {
       />,
     ),
   );
-  expect(container.querySelector<HTMLInputElement>('[data-testid="sub-thread-title"]')?.value).toBe(
+  expect(container.querySelector('[data-testid="sub-thread-title"]')?.textContent).toBe(
     "Untitled thread",
   );
 });
