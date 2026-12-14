@@ -6,7 +6,12 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sortClosedThreads } from "./closed-threads-dialog";
-import { activeThreadCount, BotThreads, orderSidebarThreads } from "./sidebar-threads";
+import {
+  activeThreadCount,
+  BotThreads,
+  botRowThreadOpen,
+  orderSidebarThreads,
+} from "./sidebar-threads";
 
 const thread = (id: string, over: Partial<SubThreadView> = {}): SubThreadView => ({
   threadId: id,
@@ -46,6 +51,7 @@ const render = (props: Partial<Parameters<typeof BotThreads>[0]>) =>
         onOpen={vi.fn()}
         onRename={vi.fn()}
         onClose={vi.fn()}
+        onNew={vi.fn()}
         {...props}
       />,
     ),
@@ -108,4 +114,27 @@ it("sorts closed threads newest activity first", () => {
     thread("open"),
   ]);
   expect(sorted.map((item) => item.threadId)).toEqual(["new", "old"]);
+});
+
+it("renders a New thread button below the list, even with no threads, and calls onNew", async () => {
+  const onNew = vi.fn();
+  await render({ threads: [], onNew });
+  const button = container.querySelector<HTMLButtonElement>('[data-testid="sidebar-new-thread"]');
+  expect(button?.textContent).toBe("New thread");
+  expect(container.querySelector('[data-testid="bot-threads"]')?.contains(button)).toBe(false);
+  await act(async () => button?.click());
+  expect(onNew).toHaveBeenCalledTimes(1);
+});
+
+it("marks only the thread row active while a thread is open", () => {
+  expect(botRowThreadOpen(true, "t1")).toBe(true);
+  expect(botRowThreadOpen(true, undefined)).toBe(false);
+  expect(botRowThreadOpen(false, "t1")).toBe(false);
+});
+
+it("marks the current thread row with aria-current and no other row", async () => {
+  await render({ threads: [thread("a"), thread("b")], currentId: "b" });
+  const current = container.querySelectorAll('[data-testid="sidebar-thread-open"][aria-current]');
+  expect(current).toHaveLength(1);
+  expect(current[0]?.textContent).toContain("b");
 });

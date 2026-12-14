@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
   Input,
 } from "@rakazo/ui-web";
-import { ChevronRight, Ellipsis } from "lucide-react";
+import { ChevronRight, Ellipsis, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
 /** Open threads that have a run working or waiting, shown first and counted when collapsed. */
@@ -24,6 +24,11 @@ export function orderSidebarThreads(threads: readonly SubThreadView[]): SubThrea
     ...open.filter((thread) => thread.runState),
     ...open.filter((thread) => !thread.runState),
   ];
+}
+
+/** True while one of the selected bot's threads is open: the thread row, not the bot row, is active. */
+export function botRowThreadOpen(selected: boolean, currentThreadId: string | undefined): boolean {
+  return selected && Boolean(currentThreadId);
 }
 
 /** The chevron on the right of a bot row that has open threads. It only toggles the list. */
@@ -91,7 +96,7 @@ function ThreadRow({
   return (
     <li
       data-testid="sidebar-thread"
-      className="group/thread relative flex items-center rounded-lg hover:bg-accent"
+      className="group/thread relative flex items-center rounded-xl hover:bg-accent"
     >
       {editing ? (
         <Input
@@ -117,7 +122,7 @@ function ThreadRow({
           data-testid="sidebar-thread-open"
           aria-current={current ? "true" : undefined}
           onClick={onOpen}
-          className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg ps-3 pe-9 text-start text-body-sm ${current ? "bg-sidebar-accent font-medium" : ""}`}
+          className={`flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl ps-2.5 pe-9 text-start text-body-sm ${current ? "bg-sidebar-accent font-medium" : ""}`}
         >
           <span className="min-w-0 flex-1 truncate" dir="auto">
             {name}
@@ -184,6 +189,8 @@ export function BotThreads({
   onOpen,
   onRename,
   onClose,
+  onNew,
+  creating = false,
 }: {
   botId: string;
   threads: readonly SubThreadView[];
@@ -193,7 +200,11 @@ export function BotThreads({
   onOpen: (threadId: string) => void;
   onRename: (threadId: string, title: string) => void;
   onClose: (threadId: string) => void;
+  /** Starts an empty thread for this bot and opens it. */
+  onNew: () => void;
+  creating?: boolean;
 }) {
+  const { t } = useLingui();
   const ordered = orderSidebarThreads(threads);
   const running = activeThreadCount(ordered);
   if (!expanded) {
@@ -210,21 +221,33 @@ export function BotThreads({
     );
   }
   return (
-    <ul
-      id={`bot-threads-${botId}`}
-      data-testid="bot-threads"
-      className="rk-scroll ms-6 flex max-h-[11.25rem] flex-col gap-0.5 overflow-y-auto border-s border-sidebar-border ps-1"
-    >
-      {ordered.map((thread) => (
-        <ThreadRow
-          key={thread.threadId}
-          thread={thread}
-          current={thread.threadId === currentId}
-          onOpen={() => onOpen(thread.threadId)}
-          onRename={(title) => onRename(thread.threadId, title)}
-          onClose={() => onClose(thread.threadId)}
-        />
-      ))}
-    </ul>
+    <div id={`bot-threads-${botId}`} className="ms-6 border-s border-sidebar-border ps-1">
+      <ul
+        data-testid="bot-threads"
+        className="rk-scroll flex max-h-[11.25rem] flex-col gap-0.5 overflow-y-auto"
+      >
+        {ordered.map((thread) => (
+          <ThreadRow
+            key={thread.threadId}
+            thread={thread}
+            current={thread.threadId === currentId}
+            onOpen={() => onOpen(thread.threadId)}
+            onRename={(title) => onRename(thread.threadId, title)}
+            onClose={() => onClose(thread.threadId)}
+          />
+        ))}
+      </ul>
+      <button
+        type="button"
+        data-testid="sidebar-new-thread"
+        disabled={creating}
+        aria-label={t`New thread`}
+        onClick={onNew}
+        className="mt-0.5 flex min-h-9 w-full items-center gap-2 rounded-xl ps-2.5 pe-9 text-start text-body-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+      >
+        <Plus size={14} aria-hidden="true" />
+        <Trans>New thread</Trans>
+      </button>
+    </div>
   );
 }

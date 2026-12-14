@@ -44,7 +44,7 @@ import { ChatMenu } from "../chat/chat-context-menu";
 import type { useOpenSubThread } from "../chat/use-open-sub-thread";
 import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
 import { ClosedThreadsHost } from "./closed-threads-dialog";
-import { BotThreads, ThreadChevron } from "./sidebar-threads";
+import { BotThreads, botRowThreadOpen, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 import { useSidebarThreads } from "./use-sidebar-threads";
 
@@ -299,11 +299,13 @@ export function SidebarRoster({
                   (item.kind === "bot" && !inGroup && active?.id === item.chat.id) ||
                   (item.kind === "group" && inGroup && activeGroup?.id === item.chat.id);
                 const compact = botsSidebarDensity === "compact";
+                const threadOpen = botRowThreadOpen(selected, threads?.currentThreadId);
                 const botThreads =
                   item.kind === "bot" && !tiles && !mini
                     ? threads?.byBot.get(item.chat.id)
                     : undefined;
-                const hasThreads = Boolean(botThreads?.length);
+                // Every bot gets the control while threads are on: with none, it expands to "New thread".
+                const hasThreads = item.kind === "bot" && !tiles && !mini && Boolean(threads);
                 const threadsOpen = hasThreads && Boolean(threads?.expanded.has(item.chat.id));
                 const workStatusLabel =
                   item.kind === "bot" ? rosterWorkStatusLabel(item.chat.status) : null;
@@ -365,7 +367,7 @@ export function SidebarRoster({
                     data-roster-bot-id={item.kind === "bot" ? item.chat.id : undefined}
                     data-roster-unread={item.chat.unread ? "true" : undefined}
                     data-roster-error={rowError && (compact || mini || tiles) ? "true" : undefined}
-                    aria-current={selected ? "page" : undefined}
+                    aria-current={selected && !threadOpen ? "page" : undefined}
                     aria-label={mini ? item.chat.name : undefined}
                     aria-describedby={
                       mini || tiles
@@ -477,10 +479,10 @@ export function SidebarRoster({
                             ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1.5"
                             : "w-full gap-3 rounded-xl px-2.5 py-[10px]"
                     } ${hasThreads ? "pe-10" : ""} text-start ${
-                      selected || rosterDropKey === rowDropKey
+                      (selected && !threadOpen) || rosterDropKey === rowDropKey
                         ? "bg-sidebar-accent"
                         : "group-hover/row:bg-accent"
-                    }`}
+                    } ${selected && threadOpen ? "font-medium" : ""}`}
                   >
                     {mini || tiles ? (
                       <span className="relative shrink-0">
@@ -621,12 +623,13 @@ export function SidebarRoster({
                 return (
                   <div
                     key={`${item.kind}:${item.chat.id}`}
-                    className="group/row relative"
+                    className="relative"
                     style={{
                       opacity: item.kind === "bot" && draggedBotId === item.chat.id ? 0.55 : 1,
                     }}
                   >
-                    <div className="relative">
+                    {/* group/row wraps only the bot row so hovering a thread row doesn't light the bot row too. */}
+                    <div className="group/row relative">
                       <ChatMenu
                         target={{ kind: item.kind, id: item.chat.id }}
                         state={chatMenu}
@@ -691,10 +694,10 @@ export function SidebarRoster({
                         />
                       ) : null}
                     </div>
-                    {hasThreads && threads && botThreads ? (
+                    {hasThreads && threads ? (
                       <BotThreads
                         botId={item.chat.id}
-                        threads={botThreads}
+                        threads={botThreads ?? []}
                         expanded={threadsOpen}
                         currentId={selected && !inGroup ? threads.currentThreadId : undefined}
                         onToggle={() => threads.setExpanded(item.chat.id, !threadsOpen)}
@@ -703,6 +706,8 @@ export function SidebarRoster({
                         }
                         onRename={threads.rename}
                         onClose={threads.close}
+                        onNew={() => threads.startThread(item.chat.spaceId, item.chat.id)}
+                        creating={threads.creating}
                       />
                     ) : null}
                   </div>
