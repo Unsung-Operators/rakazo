@@ -21,4 +21,17 @@ describe("server feature flags", () => {
     expect(serverFeatureEnabled("routine_thread_mode", env)).toBe(false);
     expect(serverFeatureEnabled("parallel_threads", env)).toBe(true);
   });
+
+  it("switches the close-thread tool off on its own flag or with threads", () => {
+    expect(serverFeatureEnabled("thread_close_tool", {})).toBe(true);
+    expect(
+      serverFeatureEnabled("thread_close_tool", { RAKAZO_FEATURE_THREAD_CLOSE_TOOL: "off" }),
+    ).toBe(false);
+    expect(serverFeatureEnabled("thread_close_tool", { RAKAZO_FEATURE_SUB_THREADS: "0" })).toBe(
+      false,
+    );
+    expect(serverFeatureEnabled("sub_threads", { RAKAZO_FEATURE_THREAD_CLOSE_TOOL: "0" })).toBe(
+      true,
+    );
+  });
 });

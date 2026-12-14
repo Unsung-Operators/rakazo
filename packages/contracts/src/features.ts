@@ -12,6 +12,7 @@ export const FEATURE_FLAGS = [
   "routine_thread_mode",
   "thread_keys",
   "history_controls",
+  "thread_close_tool",
 ] as const;
 const FeatureFlagSchema = z.enum(FEATURE_FLAGS);
 export type FeatureFlag = z.infer<typeof FeatureFlagSchema>;
@@ -26,6 +27,7 @@ export const FEATURE_FLAG_ENV: Record<FeatureFlag, string> = {
   routine_thread_mode: "RAKAZO_FEATURE_ROUTINE_THREAD_MODE",
   thread_keys: "RAKAZO_FEATURE_THREAD_KEYS",
   history_controls: "RAKAZO_FEATURE_HISTORY_CONTROLS",
+  thread_close_tool: "RAKAZO_FEATURE_THREAD_CLOSE_TOOL",
 };
 
 const OFF_VALUES = new Set(["0", "false", "off", "no", "disabled"]);

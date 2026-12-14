@@ -42,6 +42,7 @@ import {
   SCHEDULE_TOOL_NAMES,
 } from "../../tools/schedule-tools.js";
 import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
+import { CLOSE_THREAD_TOOL } from "../../tools/thread-tools.js";
 import {
   backgroundRunToolUnavailableReason,
   computerUnavailableToolReason,
@@ -218,6 +219,8 @@ export function selectBuiltinToolsForRun(options: {
   };
   memoryArchiveAvailable?: boolean;
   routineItemsEnabled?: boolean;
+  /** close_thread: the server has it on, and the run is in a chat that takes sub-threads. */
+  closeThreadEnabled?: boolean;
   /** False when the bot's computer provider is unavailable (e.g. SANDBOX_PROVIDER=none). */
   computerAvailable?: boolean;
   graphicalToolsAllowed: boolean;
@@ -356,6 +359,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.userComputerScreen || !USER_COMPUTER_SCREEN_TOOLS.has(tool.name)) &&
       (options.phoneAppUsage || tool.name !== PHONE_APP_USAGE_TOOL) &&
       (options.routineItemsEnabled || tool.name !== ROUTINE_ITEMS_TOOL) &&
+      (options.closeThreadEnabled || tool.name !== CLOSE_THREAD_TOOL) &&
       // Already on a call, or reached through a messaging channel that cannot ring.
       ((options.phoneCallsEnabled &&
         !options.groupId &&
