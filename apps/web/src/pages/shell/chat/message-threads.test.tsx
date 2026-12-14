@@ -11,9 +11,7 @@ import {
   SubThreadBody,
   SubThreadMarker,
   SubThreadsContext,
-  SubThreadsMenu,
 } from "./message-threads";
-import { SubThreadListView } from "./sub-thread-list-view";
 import { SubThreadBar } from "./sub-thread-view";
 
 const thread = (id: string, over: Partial<SubThreadView> = {}): SubThreadView => ({
@@ -51,51 +49,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
-});
-
-it("lists open threads and keeps closed ones collapsed", async () => {
-  const onOpen = vi.fn();
-  await act(async () =>
-    root.render(
-      <SubThreadListView
-        threads={[
-          thread("a", { title: "Login bug", messageCount: 3 }),
-          thread("b", { key: "PROJ-1", closedAt: "2026-02-01T00:00:00.000Z" }),
-        ]}
-        onOpen={onOpen}
-      />,
-    ),
-  );
-  const rows = [...container.querySelectorAll<HTMLElement>('[data-testid="sub-thread-row"]')];
-  expect(rows.map((row) => row.textContent)).toEqual(["Login bug3", "PROJ-1" + "0"]);
-  expect(
-    container.querySelector("[data-slot=disclosure] button")?.getAttribute("aria-expanded"),
-  ).toBe("false");
-  await act(async () => rows[0]?.click());
-  expect(onOpen).toHaveBeenCalledWith("a");
-});
-
-it("marks threads that are running or queued, and nothing for idle ones", async () => {
-  await act(async () =>
-    root.render(
-      <SubThreadListView
-        threads={[
-          thread("a", { runState: "running" }),
-          thread("b", { runState: "queued" }),
-          thread("c"),
-        ]}
-        onOpen={vi.fn()}
-      />,
-    ),
-  );
-  expect(container.querySelectorAll('[data-testid="sub-thread-running"]')).toHaveLength(1);
-  expect(container.querySelectorAll('[data-testid="sub-thread-queued"]')).toHaveLength(1);
-  expect(container.querySelectorAll('[data-testid="sub-thread-row"]')).toHaveLength(3);
-});
-
-it("says how to start a thread when there are none", async () => {
-  await act(async () => root.render(<SubThreadListView threads={[]} onOpen={vi.fn()} />));
-  expect(container.textContent).toContain("Reply in thread");
 });
 
 it("marks the message that started a thread and opens it on click", async () => {
@@ -268,96 +221,6 @@ it("shows an unnamed thread by the start of its first message", async () => {
   expect(container.querySelector('[data-testid="sub-thread-title"]')?.textContent).toBe(
     "Untitled thread",
   );
-});
-
-it("lists the main chat first, marks the active entry and switches back", async () => {
-  const onMain = vi.fn();
-  const onOpen = vi.fn();
-  const threads = [thread("a", { title: "Login bug" })];
-  const render = (activeId?: string) =>
-    root.render(
-      <SubThreadListView threads={threads} onOpen={onOpen} onMain={onMain} activeId={activeId} />,
-    );
-  await act(async () => render("a"));
-  const main = container.querySelector<HTMLElement>('[data-testid="sub-thread-main-row"]');
-  const row = container.querySelector<HTMLElement>('[data-testid="sub-thread-row"]');
-  expect(container.querySelector("button")).toBe(main);
-  expect(main?.getAttribute("aria-current")).toBeNull();
-  expect(row?.getAttribute("aria-current")).toBe("true");
-  await act(async () => main?.click());
-  expect(onMain).toHaveBeenCalledTimes(1);
-  await act(async () => render(undefined));
-  expect(
-    container.querySelector('[data-testid="sub-thread-main-row"]')?.getAttribute("aria-current"),
-  ).toBe("true");
-  expect(
-    container.querySelector('[data-testid="sub-thread-row"]')?.getAttribute("aria-current"),
-  ).toBeNull();
-});
-
-it("offers the main chat even when the bot has no other thread", async () => {
-  await act(async () =>
-    root.render(<SubThreadListView threads={[]} onOpen={vi.fn()} onMain={vi.fn()} />),
-  );
-  expect(container.querySelector('[data-testid="sub-thread-main-row"]')).not.toBeNull();
-});
-
-it("closes the threads menu once a thread or the main chat is picked", async () => {
-  const open = vi.fn();
-  const openMain = vi.fn();
-  const newThread = vi.fn();
-  const model: SubThreadsModel = {
-    threads: [thread("a", { title: "Login bug" })],
-    startedBy: new Map(),
-    replyInThread: vi.fn(),
-    open,
-    openMain,
-    newThread,
-    rememberQuote: vi.fn(),
-  };
-  await act(async () =>
-    root.render(
-      <SubThreadsContext value={model}>
-        <SubThreadsMenu />
-      </SubThreadsContext>,
-    ),
-  );
-  const trigger = () => container.querySelector<HTMLElement>('[aria-label="Threads"]');
-  const row = (id: string) => document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-  await act(async () => trigger()?.click());
-  expect(row("sub-thread-row")).not.toBeNull();
-  await act(async () => row("sub-thread-row")?.click());
-  expect(open).toHaveBeenCalledWith("a");
-  await vi.waitFor(() => expect(row("sub-thread-row")).toBeNull());
-  await act(async () => trigger()?.click());
-  await act(async () => row("sub-thread-main-row")?.click());
-  expect(openMain).toHaveBeenCalledTimes(1);
-  await vi.waitFor(() => expect(row("sub-thread-main-row")).toBeNull());
-});
-
-it("starts an empty thread from the menu, which also shows when the bot has no threads", async () => {
-  const newThread = vi.fn();
-  const model: SubThreadsModel = {
-    threads: [],
-    startedBy: new Map(),
-    replyInThread: vi.fn(),
-    open: vi.fn(),
-    openMain: vi.fn(),
-    newThread,
-  };
-  await act(async () =>
-    root.render(
-      <SubThreadsContext value={model}>
-        <SubThreadsMenu />
-      </SubThreadsContext>,
-    ),
-  );
-  await act(async () => container.querySelector<HTMLElement>('[aria-label="Threads"]')?.click());
-  const row = () => document.body.querySelector<HTMLElement>('[data-testid="sub-thread-new"]');
-  expect(row()).not.toBeNull();
-  await act(async () => row()?.click());
-  expect(newThread).toHaveBeenCalledTimes(1);
-  await vi.waitFor(() => expect(row()).toBeNull());
 });
 
 it("keeps the thread bar below the floating header and gives the transcript only a small gap", async () => {

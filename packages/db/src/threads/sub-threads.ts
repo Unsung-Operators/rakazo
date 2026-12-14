@@ -9,6 +9,7 @@ import { reopenClosedThreadInTransaction } from "./events.js";
 type Scope = Pick<Actor, "spaceId" | "userId">;
 
 const SUB_THREAD_LIST_LIMIT = 200;
+const SUB_THREAD_SIDEBAR_LIMIT = 500;
 
 const subThreadSelect = {
   id: true,
@@ -161,6 +162,45 @@ export async function listSubThreads(
     select: subThreadSelect,
   });
   return rows.map(toSubThread);
+}
+
+/**
+ * Every open sub-thread of the bots' chats the actor can read, newest first: what the sidebar
+ * lists under each bot. Closed threads are left out; they have their own view.
+ */
+export async function listOpenSubThreadsForActor(
+  prisma: Pick<PrismaClient, "thread">,
+  actor: Scope,
+): Promise<SubThread[]> {
+  const rows = await prisma.thread.findMany({
+    where: {
+      spaceId: actor.spaceId,
+      parentThreadId: { not: null },
+      closedAt: null,
+      parentThread: { OR: [{ botId: { not: null } }, { memberBotId: { not: null } }] },
+      ...memberVisibleWhere(actor.userId),
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: SUB_THREAD_SIDEBAR_LIMIT,
+    select: subThreadSelect,
+  });
+  return rows.map(toSubThread);
+}
+
+/** When each thread last got a message; a thread with none is absent. */
+export async function subThreadLastActivity(
+  prisma: Pick<PrismaClient, "message">,
+  threadIds: readonly string[],
+): Promise<Map<string, Date>> {
+  const latest = new Map<string, Date>();
+  if (threadIds.length === 0) return latest;
+  const rows = await prisma.message.groupBy({
+    by: ["threadId"],
+    where: { threadId: { in: [...threadIds] } },
+    _max: { createdAt: true },
+  });
+  for (const row of rows) if (row._max.createdAt) latest.set(row.threadId, row._max.createdAt);
+  return latest;
 }
 
 export async function renameSubThread(

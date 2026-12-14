@@ -11,7 +11,6 @@ import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { MessagePinsMenu } from "./message-pins";
-import { SubThreadsMenu } from "./message-threads";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
 
@@ -66,7 +65,6 @@ export function ChatHeader({
           <Menu strokeWidth={1.75} className="size-4" />
         </Button>
         <MessagePinsMenu />
-        <SubThreadsMenu />
       </div>
       {/* With no bot or group the chip has nothing to open, so it is left out. */}
       {inGroup || active ? (

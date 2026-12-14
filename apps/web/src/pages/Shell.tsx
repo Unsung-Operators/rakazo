@@ -57,6 +57,7 @@ import { isApplePlatform } from "./shell/shell-shortcuts";
 import { shouldPromptNewBot } from "./shell/should-prompt-new-bot";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
+import { ClosedThreadsDialog } from "./shell/sidebar/closed-threads-dialog";
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
 import { BotsSidebarLayout } from "./shell/sidebar/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar/sidebar-roster";
@@ -66,6 +67,7 @@ import { useMobileSidebar } from "./shell/sidebar/use-mobile-sidebar";
 import { useSidebarExpansion } from "./shell/sidebar/use-sidebar-expansion";
 import { useSidebarScroll } from "./shell/sidebar/use-sidebar-scroll";
 import { useSidebarSearch } from "./shell/sidebar/use-sidebar-search";
+import { useSidebarThreads } from "./shell/sidebar/use-sidebar-threads";
 import { useSidebarView } from "./shell/sidebar/use-sidebar-view";
 import { useSnoozeClock } from "./shell/sidebar/use-snooze-clock";
 import {
@@ -403,6 +405,24 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
+  const sidebarThreads = useSidebarThreads({
+    userId,
+    currentThreadId: subThreadId,
+    onThreadClosed: (threadId) => {
+      if (threadId === subThreadId) sub.openSubThread(undefined);
+    },
+  });
+  const [closedThreadsBot, setClosedThreadsBot] = useState<string | null>(null);
+  const threadsUi = {
+    ...sidebarThreads,
+    isMobile: isMobileSidebar,
+    openThread: (spaceId: string, botId: string, threadId: string) => {
+      sub.openThreadOf(botId, threadId);
+      setMobileSidebarOpen(false);
+      openSpaceChat(spaceId, `/app/${botId}`);
+    },
+    openMain: () => sub.openSubThread(undefined),
+  };
 
   const view = useTranscriptView({
     snapshot,
@@ -622,6 +642,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     dialogs,
     openChatSettings,
     navigate,
+    onOpenClosedThreads: sidebarThreads.enabled ? setClosedThreadsBot : undefined,
   });
   const shell = (
     <BotsSidebarLayout
@@ -702,6 +723,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             chatMenu={chatMenu}
             reorderRosterBot={roster.reorderRosterBot}
             activeSnapshot={activeSnapshot}
+            threads={sidebarThreads.enabled ? threadsUi : undefined}
           />
         }
         archived={
@@ -843,6 +865,17 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         )}
       </ChatColumn>
 
+      {closedThreadsBot ? (
+        <ClosedThreadsDialog
+          botId={closedThreadsBot}
+          botName={bots.find((bot) => bot.id === closedThreadsBot)?.name ?? ""}
+          onCancel={() => setClosedThreadsBot(null)}
+          onOpenThread={(botId, threadId) => {
+            const bot = bots.find((item) => item.id === botId);
+            threadsUi.openThread(bot?.spaceId ?? bootstrapMe?.spaceId ?? "", botId, threadId);
+          }}
+        />
+      ) : null}
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />
       <IncomingCall

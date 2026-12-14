@@ -27,6 +27,9 @@ export function useOpenSubThread({
   activeSubThreadId.current = subThreadId;
   const openSubThread = (threadId: string | undefined) =>
     setOpen(active && threadId ? { botId: active.id, threadId } : undefined);
+  /** Points the chat at a thread of any bot; the caller opens that bot's chat. */
+  const openThreadOf = (botId: string, threadId: string | undefined) =>
+    setOpen(threadId ? { botId, threadId } : undefined);
   const markThreadMessageUnread = (message: { id: string }) => {
     if (!active || !subThreadId) return;
     void bestEffort(
@@ -53,6 +56,7 @@ export function useOpenSubThread({
     subThreadId,
     activeSubThreadId,
     openSubThread,
+    openThreadOf,
     markThreadMessageUnread,
   };
 }

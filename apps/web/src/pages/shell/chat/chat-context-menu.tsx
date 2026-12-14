@@ -110,6 +110,7 @@ export function ChatContextMenu({
   dialogs,
   openChatSettings,
   navigate,
+  onOpenClosedThreads,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   bot: Bot | undefined;
@@ -123,6 +124,8 @@ export function ChatContextMenu({
   dialogs: ShellDialogsState;
   openChatSettings: (kind: "bot" | "group", id: string) => void;
   navigate: (path: string) => void;
+  /** Set where sub-threads are on; opens a bot's closed threads. */
+  onOpenClosedThreads?: ((botId: string) => void) | undefined;
 }) {
   const { t } = useLingui();
   const chat = bot ?? group;
@@ -219,6 +222,14 @@ export function ChatContextMenu({
           : rpc.groups.archive({ groupId: group!.id });
         void request.then(() => refreshBots(true));
       }}
+      onOpenClosedThreads={
+        bot && onOpenClosedThreads
+          ? () => {
+              onClose();
+              onOpenClosedThreads(bot.id);
+            }
+          : undefined
+      }
       onDelete={() => {
         if (bot) dialogs.setDeleteTarget(bot);
         else dialogs.setDeleteGroupTarget(group!);

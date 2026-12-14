@@ -2,22 +2,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
 import { clientFeatureEnabled } from "@rakazo/contracts";
 import { copyableMessageText, threadsByParentMessage } from "@rakazo/core";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  toast,
-} from "@rakazo/ui-web";
+import { Button, DropdownMenuItem, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { ChatTarget } from "../../../lib/query/query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
-import { SubThreadListView } from "./sub-thread-list-view";
 import { SubThreadBar } from "./sub-thread-view";
 
 export type SubThreadsModel = {
@@ -74,6 +66,7 @@ export function SubThreadsProvider({
   // A deployment can switch threads off: nothing is read and no thread control shows.
   const me = useQuery(queries.me.queryOptions());
   const threadsOn = me.isSuccess && clientFeatureEnabled(me.data.features, "sub_threads");
+  const openRead = queries.subThreads.listOpen.queryOptions({ input: {} });
   const read = queries.subThreads.list.queryOptions({
     input: { botId: botId ?? "", state: "all" },
     enabled: Boolean(botId) && threadsOn,
@@ -89,13 +82,13 @@ export function SubThreadsProvider({
         botId: botId ?? "",
         ...(parentMessageId ? { parentMessageId } : {}),
       }),
-    stale: [read.queryKey],
+    stale: [read.queryKey, openRead.queryKey],
     onSaved: (created) => setOpenId(created.threadId),
     onFailed: (error) => toast.error(errorText(error, t`Could not start a thread`)),
   });
   const rename = useSave<string>({
     save: (title, client) => client.subThreads.rename({ threadId: openId ?? "", title }),
-    stale: [read.queryKey],
+    stale: [read.queryKey, openRead.queryKey],
     onFailed: (error) => toast.error(errorText(error, t`Could not rename`)),
   });
   const opened = (data ?? []).find((thread) => thread.threadId === openId);
@@ -104,7 +97,7 @@ export function SubThreadsProvider({
       opened?.closedAt
         ? client.subThreads.reopen({ threadId: openId ?? "" })
         : client.subThreads.close({ threadId: openId ?? "" }),
-    stale: [read.queryKey],
+    stale: [read.queryKey, openRead.queryKey],
     onFailed: (error) => toast.error(errorText(error, t`Could not update the thread`)),
   });
   const quotes = useRef(new Map<string, string>());
@@ -177,39 +170,31 @@ export function SubThreadBody({ children }: { children: ReactNode }) {
   );
 }
 
-/** Header menu: the bot's threads, and the way back to a closed one. */
-export function SubThreadsMenu() {
-  const { t } = useLingui();
-  const model = useSubThreads();
-  const [menuOpen, setMenuOpen] = useState(false);
-  if (!model) return null;
+/**
+ * A closed thread opened from the Closed threads view is read-only: the composer gives way to a
+ * note and a Reopen button. New work from elsewhere reopens it, and the composer returns.
+ */
+export function SubThreadComposerGate({ children }: { children: ReactNode }) {
+  const opened = useSubThreads()?.opened;
+  if (!opened?.thread.closedAt) return <>{children}</>;
   return (
-    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-      <DropdownMenuTrigger
-        aria-label={t`Threads`}
-        render={<Button variant="floating" size="icon-lg" className="app-no-drag" />}
+    <div
+      data-testid="sub-thread-closed-note"
+      className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-body-sm text-muted-foreground"
+    >
+      <span>
+        <Trans>This thread is closed. Reopen it to continue.</Trans>
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        data-testid="sub-thread-reopen"
+        disabled={opened.pending}
+        onClick={opened.toggleClosed}
       >
-        <MessagesSquare strokeWidth={1.75} className="size-4.5" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-h-96 w-80 overflow-y-auto p-2">
-        <SubThreadListView
-          threads={model.threads}
-          onOpen={(threadId) => {
-            setMenuOpen(false);
-            model.open(threadId);
-          }}
-          activeId={model.openId}
-          onNew={() => {
-            setMenuOpen(false);
-            model.newThread();
-          }}
-          onMain={() => {
-            setMenuOpen(false);
-            model.openMain();
-          }}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <Trans>Reopen</Trans>
+      </Button>
+    </div>
   );
 }
 
