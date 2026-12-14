@@ -22,7 +22,7 @@ export function ParallelThreadsSetting({
   const save = useSave({
     save: (value: number | null, client) =>
       client.bots.update({ botId: bot.id, maxParallelThreads: value }),
-    stale: [queries.bots.list.key()],
+    stale: () => [queries.bots.list.key()],
     onFailed: (error: Error) => toast.error(errorText(error, t`Could not save parallel threads`)),
   });
   const saved = bot.maxParallelThreads;
@@ -47,7 +47,7 @@ export function ParallelThreadsSetting({
           ]}
         />
       </Field>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-body-sm text-muted-foreground">
         <Trans>
           Threads over the limit wait their turn. Each thread still runs one step at a time.
         </Trans>
