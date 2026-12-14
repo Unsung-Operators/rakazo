@@ -29,6 +29,7 @@ import {
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { Prisma, runAsSystem, runAsSystemInTransaction } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { FEATURE_OFF_MESSAGE, serverFeatureEnabled } from "../features.js";
 import type { McpEventClient } from "../mcp/events/event-client.js";
 import { mcpEventToolError, validateMcpRoutineEvent } from "../mcp/events/event-client.js";
 import {
@@ -685,6 +686,14 @@ export async function createScheduleFromTool(
   const prompt = input.prompt.trim();
   if (!name) return { error: "name is required." };
   if (!prompt) return { error: "prompt is required." };
+  if (isScheduleValueProvided(input.historyControls) && !serverFeatureEnabled("history_controls"))
+    return { error: FEATURE_OFF_MESSAGE.history_controls };
+  if (
+    isScheduleValueProvided(input.threadMode) &&
+    input.threadMode !== "main" &&
+    !serverFeatureEnabled("routine_thread_mode")
+  )
+    return { error: FEATURE_OFF_MESSAGE.routine_thread_mode };
   const controls = parseHistoryControlsArg(input.historyControls);
   if ("error" in controls) return controls;
   const mode = parseThreadModeArg(input.threadMode);

@@ -140,7 +140,7 @@ jobs:
   # image this run built instead of building on the production host.
   publish-server-image:
     name: Publish server images
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'rakazobot/rakazo' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     concurrency:
       group: ci-images-main
     uses: ./.github/workflows/publish-server-image.yml
@@ -154,7 +154,7 @@ jobs:
 
   publish-mobile-update:
     name: Publish compatible mobile update
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.repository == 'rakazobot/rakazo' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -306,6 +306,7 @@ jobs:
 
   deploy-production:
     if: >-
+      github.repository == 'rakazobot/rakazo' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       vars.PRODUCTION_DEPLOY_ENABLED == 'true'

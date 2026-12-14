@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import {
   accountVaultSpaces,
   archiveBot,
+  assertFeatureEnabled,
   carriedBotModelPin,
   defaultVaultItemTitle,
   forgetBotSecret,
@@ -405,6 +406,8 @@ export function botsRoutes(ctx: RouterContext) {
         ) {
           throw new ClientError("BAD_REQUEST", "Parallel threads is turned off on this server.");
         }
+        if (input.historyControls !== undefined || input.historySearchDefaultScope !== undefined)
+          assertFeatureEnabled("history_controls");
         if (input.sectionId) {
           const section = await deps.prisma.botSection.findFirst({
             where: {

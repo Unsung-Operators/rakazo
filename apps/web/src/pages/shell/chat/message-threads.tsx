@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView, ThreadMessage } from "@rakazo/contracts";
+import { clientFeatureEnabled } from "@rakazo/contracts";
 import { copyableMessageText, threadsByParentMessage } from "@rakazo/core";
 import {
   Button,
@@ -70,9 +71,12 @@ export function SubThreadsProvider({
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const botId = target && "botId" in target ? target.botId : undefined;
+  // A deployment can switch threads off: nothing is read and no thread control shows.
+  const me = useQuery(queries.me.queryOptions());
+  const threadsOn = me.isSuccess && clientFeatureEnabled(me.data.features, "sub_threads");
   const read = queries.subThreads.list.queryOptions({
     input: { botId: botId ?? "", state: "all" },
-    enabled: Boolean(botId),
+    enabled: Boolean(botId) && threadsOn,
     // New threads can start from a webhook or routine while the chat is open.
     refetchInterval: (query) =>
       query.state.data?.some((thread) => thread.runState) ? 4_000 : 15_000,
@@ -140,7 +144,7 @@ export function SubThreadsProvider({
         : {}),
     };
   }, [botId, data, opened, openId, rename.pending, toggle.pending, onOpenChange]);
-  return <SubThreadsContext value={value}>{children}</SubThreadsContext>;
+  return <SubThreadsContext value={threadsOn ? value : null}>{children}</SubThreadsContext>;
 }
 
 /** The bar above a thread shown in place of the main chat; nothing in the main chat. */

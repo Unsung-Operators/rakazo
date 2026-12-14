@@ -4,6 +4,7 @@ import type { Actor, BotSettingsValues, VoiceInfo } from "@rakazo/contracts";
 import { featureEnabled, ThinkingLevelSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findDefaultVoiceCredential, ModelLockedError, readSpacePolicy } from "@rakazo/db";
+import { serverFeatureEnabled } from "../features.js";
 import {
   connectedModelChoices,
   echoedQuery,
@@ -133,7 +134,9 @@ export async function readOwnBotSettings(
     ...(featureEnabled("parallel_threads", process.env)
       ? { maxParallelThreads: bot.maxParallelThreads ?? "unlimited" }
       : {}),
-    ...(bot.historyControls ? { historyControls: bot.historyControls } : {}),
+    ...(bot.historyControls && serverFeatureEnabled("history_controls")
+      ? { historyControls: bot.historyControls }
+      : {}),
     disabledTools: bot.disabledBuiltinTools,
     models,
     ...(moreProviders ? { moreProviders } : {}),

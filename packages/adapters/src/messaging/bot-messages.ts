@@ -34,6 +34,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { FEATURE_OFF_MESSAGE, serverFeatureEnabled } from "../features.js";
 import { runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
@@ -181,6 +182,11 @@ async function botMessageThread(
   targetBotId: string,
   input: { threadKey: string | undefined; title: string },
 ): Promise<{ error: string } | { threadId: string }> {
+  if (!serverFeatureEnabled("thread_keys")) {
+    if (input.threadKey !== undefined)
+      return { error: `thread_key: ${FEATURE_OFF_MESSAGE.thread_keys}` };
+    return { threadId: route.threadId };
+  }
   const explicit = input.threadKey?.trim();
   if (input.threadKey !== undefined && !explicit) return { threadId: route.threadId };
   if (explicit === undefined) {

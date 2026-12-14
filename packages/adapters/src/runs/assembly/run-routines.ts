@@ -26,6 +26,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { serverFeatureEnabled } from "../../features.js";
 import { routineRunModelPin } from "../../models/model-selection.js";
 import { protectedComputerLifecycleRefusal } from "../../providers/computer/desktop/desktop-command-guard.js";
 import { findPendingRoutineTick, routineTimerNonce } from "../../routines/routine-coalescing.js";
@@ -290,7 +291,9 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       (watchTick?.run ? watchTick.note : "");
     // A routine in its own threads has no chat queue to fold a tick into: a tick still unfinished
     // anywhere skips the next one, as it does in the chat.
-    const ownThreads = routine.threadMode === "new" || routine.threadMode === "keyed";
+    const ownThreads =
+      serverFeatureEnabled("routine_thread_mode") &&
+      (routine.threadMode === "new" || routine.threadMode === "keyed");
     if (timerNonce) {
       const pending = ownThreads
         ? null

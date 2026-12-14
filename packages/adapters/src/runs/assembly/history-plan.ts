@@ -1,5 +1,6 @@
 import type { HistoryControls } from "@rakazo/contracts";
 import { effectiveHistoryControls, HistoryControlsSchema } from "@rakazo/contracts";
+import { serverFeatureEnabled } from "../../features.js";
 import { LEGACY_HISTORY_WINDOW_SIZE } from "../../runtime/context/history-compaction.js";
 import type { HistoryReach } from "./run-instructions.prompt.js";
 
@@ -59,9 +60,11 @@ export function historyPlan(
   botControls: unknown,
   ownerComputerRoutine = false,
 ): HistoryPlan {
+  // A deployment with history controls switched off replays every run as it was built in.
+  const controlsOn = serverFeatureEnabled("history_controls");
   const set = effectiveHistoryControls(
-    storedControls(botControls),
-    run.trigger === "routine" ? storedControls(run.routine?.historyControls) : null,
+    controlsOn ? storedControls(botControls) : null,
+    controlsOn && run.trigger === "routine" ? storedControls(run.routine?.historyControls) : null,
   );
   const controls = Object.keys(set).length > 0 ? set : null;
   let reach = runHistoryReach(run);

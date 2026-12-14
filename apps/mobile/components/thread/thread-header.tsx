@@ -36,7 +36,10 @@ export function useThreadHeader({
   onCleared,
   onShowPins,
   subThreadId,
+  threadsOn = true,
 }: {
+  /** False where the server has threads switched off: the menu leaves out Threads. */
+  threadsOn?: boolean;
   /** A thread shown here: its header offers none of the bot's profile actions. */
   subThreadId?: string;
   botId?: string;
@@ -158,6 +161,7 @@ export function useThreadHeader({
                   botId,
                   name: titleName ?? "",
                   onShowPins: hasPins ? () => showPins.current?.() : undefined,
+                  threads: threadsOn,
                 }),
                 ...profileActions,
               ]
