@@ -205,7 +205,7 @@ export type OwnBotCurrentValues = {
   teamChatAmbientEnabled: boolean;
   teamChatRules: string;
   memoryScope: string | null;
-  maxParallelThreads: number | null;
+  maxParallelThreads?: number | null;
   disabledBuiltinTools: string[];
 };
 
