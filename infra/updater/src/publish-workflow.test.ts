@@ -140,7 +140,9 @@ describe("server image publish workflow", () => {
     expect(workflow.on).toHaveProperty("workflow_call");
     const publish = ci.jobs["publish-server-image"];
     expect(publish?.uses).toBe("./.github/workflows/publish-server-image.yml");
-    expect(publish?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
+    expect(publish?.if).toBe(
+      "github.repository == 'rakazobot/rakazo' && github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    );
     expect(ci.jobs["deploy-production"]?.needs).toEqual(["tests", "publish-server-image"]);
     expect(ci.jobs["publish-mobile-update"]?.needs).toBe("tests");
     expect(ci.jobs.tests?.uses).toBe("./.github/workflows/test-suites.yml");
