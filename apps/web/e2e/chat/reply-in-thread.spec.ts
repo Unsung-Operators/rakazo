@@ -145,4 +145,15 @@ test("reply in thread starts a thread and the run answers inside it", async ({
     subThreadId: threads.find((thread) => thread.parentMessageId)?.threadId,
   });
   expect(read.messages.some((message) => message.role === "bot")).toBe(true);
+
+  // "New thread" sits under the bot's list: it starts an empty thread, opens it and marks it current.
+  const rows = page.getByTestId("bot-threads").getByTestId("sidebar-thread");
+  const before = await rows.count();
+  await page.getByTestId("sidebar-new-thread").click();
+  await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
+  await expect(rows).toHaveCount(before + 1);
+  await expect(
+    page.getByTestId("bot-threads").locator('[aria-current="true"]'),
+  ).toHaveCount(1);
+  await captureScreenshot(page, testInfo, "sidebar-new-thread");
 });

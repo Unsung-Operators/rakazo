@@ -46,6 +46,7 @@ const render = (props: Partial<Parameters<typeof BotThreads>[0]>) =>
         onOpen={vi.fn()}
         onRename={vi.fn()}
         onClose={vi.fn()}
+        onNew={vi.fn()}
         {...props}
       />,
     ),
@@ -108,4 +109,14 @@ it("sorts closed threads newest activity first", () => {
     thread("open"),
   ]);
   expect(sorted.map((item) => item.threadId)).toEqual(["new", "old"]);
+});
+
+it("renders a New thread button below the list, even with no threads, and calls onNew", async () => {
+  const onNew = vi.fn();
+  await render({ threads: [], onNew });
+  const button = container.querySelector<HTMLButtonElement>('[data-testid="sidebar-new-thread"]');
+  expect(button?.textContent).toBe("New thread");
+  expect(container.querySelector('[data-testid="bot-threads"]')?.contains(button)).toBe(false);
+  await act(async () => button?.click());
+  expect(onNew).toHaveBeenCalledTimes(1);
 });

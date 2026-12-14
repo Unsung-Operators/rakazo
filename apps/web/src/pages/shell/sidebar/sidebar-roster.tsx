@@ -303,7 +303,8 @@ export function SidebarRoster({
                   item.kind === "bot" && !tiles && !mini
                     ? threads?.byBot.get(item.chat.id)
                     : undefined;
-                const hasThreads = Boolean(botThreads?.length);
+                // Every bot gets the control while threads are on: with none, it expands to "New thread".
+                const hasThreads = item.kind === "bot" && !tiles && !mini && Boolean(threads);
                 const threadsOpen = hasThreads && Boolean(threads?.expanded.has(item.chat.id));
                 const workStatusLabel =
                   item.kind === "bot" ? rosterWorkStatusLabel(item.chat.status) : null;
@@ -691,10 +692,10 @@ export function SidebarRoster({
                         />
                       ) : null}
                     </div>
-                    {hasThreads && threads && botThreads ? (
+                    {hasThreads && threads ? (
                       <BotThreads
                         botId={item.chat.id}
-                        threads={botThreads}
+                        threads={botThreads ?? []}
                         expanded={threadsOpen}
                         currentId={selected && !inGroup ? threads.currentThreadId : undefined}
                         onToggle={() => threads.setExpanded(item.chat.id, !threadsOpen)}
@@ -703,6 +704,8 @@ export function SidebarRoster({
                         }
                         onRename={threads.rename}
                         onClose={threads.close}
+                        onNew={() => threads.startThread(item.chat.spaceId, item.chat.id)}
+                        creating={threads.creating}
                       />
                     ) : null}
                   </div>

@@ -108,6 +108,16 @@ export function useSidebarThreads({
     },
     onFailed: (error) => toast.error(errorText(error, t`Could not close the thread`)),
   });
+  const create = useSave<{ spaceId: string; botId: string }, { threadId: string }>({
+    save: (input, rpc) => rpc.subThreads.create({ botId: input.botId }),
+    stale,
+    onSaved: (created, input) => {
+      setExpanded(input.botId, true);
+      sub.openThreadOf(input.botId, created.threadId);
+      openSpaceChat(input.spaceId, `/app/${input.botId}`);
+    },
+    onFailed: (error) => toast.error(errorText(error, t`Could not start a thread`)),
+  });
   return {
     enabled,
     byBot,
@@ -124,6 +134,9 @@ export function useSidebarThreads({
     openMain: () => sub.openSubThread(undefined),
     rename: (threadId: string, title: string) => rename.run({ threadId, title }),
     close: (threadId: string) => close.run(threadId),
+    /** Starts an empty thread of a bot, then opens it and shows it in the list. */
+    startThread: (spaceId: string, botId: string) => create.run({ spaceId, botId }),
+    creating: create.pending,
     /** Reads that a thread opened or changed elsewhere must refresh. */
     staleKey: read.queryKey,
   };
