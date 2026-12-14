@@ -623,12 +623,13 @@ export function SidebarRoster({
                 return (
                   <div
                     key={`${item.kind}:${item.chat.id}`}
-                    className="group/row relative"
+                    className="relative"
                     style={{
                       opacity: item.kind === "bot" && draggedBotId === item.chat.id ? 0.55 : 1,
                     }}
                   >
-                    <div className="relative">
+                    {/* group/row wraps only the bot row so hovering a thread row doesn't light the bot row too. */}
+                    <div className="group/row relative">
                       <ChatMenu
                         target={{ kind: item.kind, id: item.chat.id }}
                         state={chatMenu}
