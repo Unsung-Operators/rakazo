@@ -21,6 +21,8 @@ const SubThreadSchema = z.object({
   messageCount: z.number().int().nonnegative(),
   /** Whether a run is working in this thread or waits for a slot; absent when idle or the feature is off. */
   runState: z.enum(["running", "queued"]).nullable().optional(),
+  /** When the last message was written; absent for a thread with none. */
+  lastActivityAt: z.string().nullable().optional(),
 });
 export type SubThreadView = z.infer<typeof SubThreadSchema>;
 
@@ -48,6 +50,8 @@ export const subThreadsRpc = {
         }),
       )
       .output(z.array(SubThreadSchema)),
+    /** The open threads of every bot chat the caller can read: what the sidebar lists. */
+    listOpen: oc.input(z.object({})).output(z.array(SubThreadSchema)),
     get: oc.input(threadRef).output(SubThreadSchema),
     rename: oc
       .input(threadRef.extend({ title: z.string().trim().min(1).max(SUB_THREAD_TITLE_MAX_LENGTH) }))

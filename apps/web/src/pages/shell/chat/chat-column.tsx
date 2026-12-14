@@ -6,7 +6,12 @@ import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
-import { SubThreadBarSlot, SubThreadBody, SubThreadsProvider } from "./message-threads";
+import {
+  SubThreadBarSlot,
+  SubThreadBody,
+  SubThreadComposerGate,
+  SubThreadsProvider,
+} from "./message-threads";
 import "./chat-top-fade.css";
 
 /** The open chat's column beside the sidebar: its floating header, find bar, body and composer. */
@@ -88,7 +93,9 @@ export function ChatColumn({
             </AttachmentPlaybackPausedContext>
           </MessagePinsProvider>
         </div>
-        <FileDropZoneContext value={dropZone}>{composer}</FileDropZoneContext>
+        <FileDropZoneContext value={dropZone}>
+          <SubThreadComposerGate>{composer}</SubThreadComposerGate>
+        </FileDropZoneContext>
       </main>
     </SubThreadsProvider>
   );

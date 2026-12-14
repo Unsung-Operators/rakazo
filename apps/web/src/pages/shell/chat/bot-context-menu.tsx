@@ -21,6 +21,7 @@ import {
   Eraser,
   Folder,
   FolderPlus,
+  MessagesSquare,
   Pencil,
   Pin,
   Trash2,
@@ -47,6 +48,7 @@ export function BotContextMenu({
   onClear,
   onArchive,
   onDelete,
+  onOpenClosedThreads,
 }: {
   bot: ChatMenuTarget;
   onClose: () => void;
@@ -66,6 +68,8 @@ export function BotContextMenu({
   onClear: () => void;
   onArchive: () => void;
   onDelete: () => void;
+  /** Opens the bot's closed threads; given only where threads exist. */
+  onOpenClosedThreads?: (() => void) | undefined;
 }) {
   const { t, i18n } = useLingui();
   const presetLabels: Record<SnoozePreset, string> = {
@@ -161,6 +165,12 @@ export function BotContextMenu({
         <Copy />
         {t`Duplicate`}
       </ContextMenuItem>
+      {onOpenClosedThreads ? (
+        <ContextMenuItem data-testid="closed-threads-item" onClick={onOpenClosedThreads}>
+          <MessagesSquare />
+          {t`Closed threads`}
+        </ContextMenuItem>
+      ) : null}
       <ContextMenuItem onClick={onExportChat}>
         <Download />
         {t`Export chat`}

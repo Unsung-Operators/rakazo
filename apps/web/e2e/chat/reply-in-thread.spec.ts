@@ -77,20 +77,28 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   await page.getByTestId("sub-thread-title").fill("discarded name");
   await page.getByTestId("sub-thread-title").press("Escape");
   await expect(page.getByTestId("sub-thread-title")).toHaveText(parentText);
-  await page.getByRole("button", { name: "Threads" }).click();
-  await expect(page.getByTestId("sub-thread-row")).toHaveAttribute("aria-current", "true");
-  const mainRow = page.getByTestId("sub-thread-main-row");
-  await expect(mainRow).toBeVisible();
-  await mainRow.click();
+  // The sidebar lists the bot's open threads under its row; the open one is the current one.
+  const sidebarThreads = page.getByTestId("bot-threads");
+  if (!(await sidebarThreads.isVisible())) await page.getByTestId("bot-threads-toggle").click();
+  await expect(sidebarThreads.getByTestId("sidebar-thread-open")).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  // Clicking the bot opens its main chat.
+  await page.locator(`[data-roster-bot-id="${botId}"]`).click();
   await expect(page.getByTestId("sub-thread-bar")).toHaveCount(0);
   await expect(parentRow.getByTestId("sub-thread-marker")).toBeVisible();
   await expect(transcript.getByText(inThread)).toHaveCount(0);
 
-  // "New thread" starts an empty thread tied to no message and opens it. At a phone width the
-  // bar sits below the floating header, so its buttons are not covered.
+  // An empty thread tied to no message, opened from the sidebar. At a phone width the bar sits
+  // below the floating header, so its buttons are not covered.
+  const empty = await rpc<{ threadId: string }>(page, "subThreads/create", { botId });
+  await page.reload();
+  expect(empty.threadId).toBeTruthy();
+  // The expansion is remembered across the reload; the newest thread is listed first.
+  await expect(page.getByTestId("bot-threads")).toBeVisible();
+  await page.getByTestId("sidebar-thread-open").first().click();
   await page.setViewportSize({ width: 400, height: 800 });
-  await page.getByRole("button", { name: "Threads" }).click();
-  await page.getByTestId("sub-thread-new").click();
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
   await expect(page.getByTestId("sub-thread-quote")).toHaveCount(0);
   await page.getByTestId("sub-thread-actions").click();

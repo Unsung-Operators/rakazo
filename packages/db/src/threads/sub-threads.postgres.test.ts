@@ -10,6 +10,7 @@ import {
   closeSubThread,
   createSubThread,
   getSubThread,
+  listOpenSubThreadsForActor,
   listSubThreads,
   renameSubThread,
   reopenSubThread,
@@ -283,6 +284,19 @@ describePostgres("sub-threads (PostgreSQL)", () => {
     expect(
       await asSystem(prisma).event.count({ where: { threadId: thread.id, type: "thread.meta" } }),
     ).toBe(1);
+  });
+
+  it("lists only open threads for the sidebar, and a reopened thread returns to it", async () => {
+    const created = await as(ada, () =>
+      createSubThread(prisma, actor(ada), { parentThreadId: sharedMain, title: "sidebar" }),
+    );
+    const ids = async () =>
+      (await as(ada, () => listOpenSubThreadsForActor(prisma, actor(ada)))).map((item) => item.id);
+    expect(await ids()).toContain(created.id);
+    await as(ada, () => closeSubThread(prisma, actor(ada), created.id));
+    expect(await ids()).not.toContain(created.id);
+    await as(ada, () => reopenSubThread(prisma, actor(ada), created.id));
+    expect(await ids()).toContain(created.id);
   });
 
   it("deletes sub-threads with their chat", async () => {

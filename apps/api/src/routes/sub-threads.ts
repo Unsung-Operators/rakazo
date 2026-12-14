@@ -6,15 +6,21 @@ import {
   closeSubThread,
   createSubThread,
   getSubThread,
+  listOpenSubThreadsForActor,
   listSubThreads,
   renameSubThread,
   reopenSubThread,
+  subThreadLastActivity,
   subThreadRunStates,
 } from "@rakazo/db";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
 
-function view(thread: SubThread, runState?: "running" | "queued"): SubThreadView {
+function view(
+  thread: SubThread,
+  runState?: "running" | "queued",
+  lastActivityAt?: Date,
+): SubThreadView {
   return {
     threadId: thread.id,
     botId: thread.botId,
@@ -26,6 +32,7 @@ function view(thread: SubThread, runState?: "running" | "queued"): SubThreadView
     createdAt: thread.createdAt.toISOString(),
     messageCount: thread.messageCount,
     ...(runState ? { runState } : {}),
+    ...(lastActivityAt ? { lastActivityAt: lastActivityAt.toISOString() } : {}),
   };
 }
 
@@ -66,6 +73,23 @@ export function subThreadsRoutes(ctx: RouterContext) {
           key: input.key,
         });
         // Running and queued status belongs to parallel threads: off, the list is as before.
+        const states = !clientFeatureEnabled(deps.env?.features, "parallel_threads")
+          ? new Map<string, "running" | "queued">()
+          : await subThreadRunStates(
+              prisma,
+              threads.map((thread) => thread.id),
+            );
+        const activity = await subThreadLastActivity(
+          prisma,
+          threads.map((thread) => thread.id),
+        );
+        return threads.map((thread) =>
+          view(thread, states.get(thread.id), activity.get(thread.id)),
+        );
+      }),
+      listOpen: authed.subThreads.listOpen.handler(async ({ context }) => {
+        assertFeatureEnabled("sub_threads");
+        const threads = await listOpenSubThreadsForActor(prisma, context.actor);
         const states = !clientFeatureEnabled(deps.env?.features, "parallel_threads")
           ? new Map<string, "running" | "queued">()
           : await subThreadRunStates(

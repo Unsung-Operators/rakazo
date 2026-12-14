@@ -41,8 +41,12 @@ import { useQueryUserId, useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { ChatMenu } from "../chat/chat-context-menu";
+import type { useOpenSubThread } from "../chat/use-open-sub-thread";
 import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
+import { ClosedThreadsHost } from "./closed-threads-dialog";
+import { BotThreads, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
+import { useSidebarThreads } from "./use-sidebar-threads";
 
 export function SidebarRoster({
   sidebarGroups,
@@ -70,6 +74,7 @@ export function SidebarRoster({
   chatMenu,
   reorderRosterBot,
   activeSnapshot,
+  sub,
   mini = false,
 }: {
   sidebarGroups: ReturnType<
@@ -99,9 +104,13 @@ export function SidebarRoster({
   chatMenu: ChatMenuState;
   reorderRosterBot: (sourceId: string, targetId: string, groupBotIds: string[]) => void;
   activeSnapshot: ThreadSnapshot | null;
+  /** The chat view's open thread, which the sidebar's thread list points. */
+  sub: Pick<ReturnType<typeof useOpenSubThread>, "subThreadId" | "openSubThread" | "openThreadOf">;
   mini?: boolean;
 }) {
   useRedrawAtMidnight();
+  const threadsState = useSidebarThreads({ userId: useQueryUserId(), sub, openSpaceChat });
+  const threads = threadsState.enabled ? threadsState : undefined;
   const { t } = useLingui();
   const userId = useQueryUserId();
   const queries = useSpaceQueries();
@@ -129,6 +138,7 @@ export function SidebarRoster({
   });
   return (
     <>
+      <ClosedThreadsHost onOpenThread={threadsState.openThread} />
       {sidebarGroups.map((group, groupIndex) => {
         const collapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
         const groupBotIds = group.bots.flatMap((item) =>
@@ -289,6 +299,12 @@ export function SidebarRoster({
                   (item.kind === "bot" && !inGroup && active?.id === item.chat.id) ||
                   (item.kind === "group" && inGroup && activeGroup?.id === item.chat.id);
                 const compact = botsSidebarDensity === "compact";
+                const botThreads =
+                  item.kind === "bot" && !tiles && !mini
+                    ? threads?.byBot.get(item.chat.id)
+                    : undefined;
+                const hasThreads = Boolean(botThreads?.length);
+                const threadsOpen = hasThreads && Boolean(threads?.expanded.has(item.chat.id));
                 const workStatusLabel =
                   item.kind === "bot" ? rosterWorkStatusLabel(item.chat.status) : null;
                 const rowError =
@@ -439,6 +455,12 @@ export function SidebarRoster({
                             )
                     }
                     onClick={() => {
+                      if (item.kind === "bot" && threads) {
+                        // The main chat; a thread of this bot opens from its own row.
+                        threads.openMain();
+                        if (hasThreads && !threads.isMobile)
+                          threads.setExpanded(item.chat.id, true);
+                      }
                       openSpaceChat(
                         item.chat.spaceId,
                         item.kind === "bot" ? `/app/${item.chat.id}` : `/app/g/${item.chat.id}`,
@@ -454,7 +476,7 @@ export function SidebarRoster({
                           : compact
                             ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1.5"
                             : "w-full gap-3 rounded-xl px-2.5 py-[10px]"
-                    } text-start ${
+                    } ${hasThreads ? "pe-10" : ""} text-start ${
                       selected || rosterDropKey === rowDropKey
                         ? "bg-sidebar-accent"
                         : "group-hover/row:bg-accent"
@@ -604,61 +626,85 @@ export function SidebarRoster({
                       opacity: item.kind === "bot" && draggedBotId === item.chat.id ? 0.55 : 1,
                     }}
                   >
-                    <ChatMenu
-                      target={{ kind: item.kind, id: item.chat.id }}
-                      state={chatMenu}
-                      disabled={item.chat.spaceId !== bootstrapMe?.spaceId}
-                    >
-                      {mini ? (
-                        <Tooltip>
-                          <TooltipTrigger render={chatTrigger} />
-                          <TooltipContent
-                            side="inline-end"
-                            sideOffset={8}
-                            arrow={false}
-                            className="w-64 max-w-64 flex-col items-stretch gap-1 rounded-xl border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md"
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              {item.kind === "bot" ? (
-                                <BotAvatar
-                                  avatarSet={item.chat.avatarSet}
-                                  color={item.chat.color}
-                                  identity={item.chat.id}
-                                  size={18}
-                                  status={item.chat.status}
-                                />
-                              ) : (
-                                <GroupAvatar members={groupMembers} size={18} />
-                              )}
-                              <span
-                                dir="auto"
-                                className="truncate text-body-sm font-medium text-foreground"
-                              >
-                                {item.chat.name}
+                    <div className="relative">
+                      <ChatMenu
+                        target={{ kind: item.kind, id: item.chat.id }}
+                        state={chatMenu}
+                        disabled={item.chat.spaceId !== bootstrapMe?.spaceId}
+                      >
+                        {mini ? (
+                          <Tooltip>
+                            <TooltipTrigger render={chatTrigger} />
+                            <TooltipContent
+                              side="inline-end"
+                              sideOffset={8}
+                              arrow={false}
+                              className="w-64 max-w-64 flex-col items-stretch gap-1 rounded-xl border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md"
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                {item.kind === "bot" ? (
+                                  <BotAvatar
+                                    avatarSet={item.chat.avatarSet}
+                                    color={item.chat.color}
+                                    identity={item.chat.id}
+                                    size={18}
+                                    status={item.chat.status}
+                                  />
+                                ) : (
+                                  <GroupAvatar members={groupMembers} size={18} />
+                                )}
+                                <span
+                                  dir="auto"
+                                  className="truncate text-body-sm font-medium text-foreground"
+                                >
+                                  {item.chat.name}
+                                </span>
                               </span>
-                            </span>
-                            {compactStatusLabel || previewLine ? (
-                              <span
-                                dir="auto"
-                                className={`line-clamp-2 text-body-sm ${
-                                  rowError
-                                    ? "text-destructive"
-                                    : workStatusLabel
-                                      ? "font-medium text-status-working"
-                                      : compactStatusLabel
-                                        ? "font-medium text-foreground"
-                                        : "text-muted-foreground"
-                                }`}
-                              >
-                                {compactStatusLabel ?? previewLine}
-                              </span>
-                            ) : null}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        chatTrigger
-                      )}
-                    </ChatMenu>
+                              {compactStatusLabel || previewLine ? (
+                                <span
+                                  dir="auto"
+                                  className={`line-clamp-2 text-body-sm ${
+                                    rowError
+                                      ? "text-destructive"
+                                      : workStatusLabel
+                                        ? "font-medium text-status-working"
+                                        : compactStatusLabel
+                                          ? "font-medium text-foreground"
+                                          : "text-muted-foreground"
+                                  }`}
+                                >
+                                  {compactStatusLabel ?? previewLine}
+                                </span>
+                              ) : null}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          chatTrigger
+                        )}
+                      </ChatMenu>
+                      {hasThreads && threads ? (
+                        <ThreadChevron
+                          botName={item.chat.name}
+                          expanded={threadsOpen}
+                          listId={`bot-threads-${item.chat.id}`}
+                          onToggle={() => threads.setExpanded(item.chat.id, !threadsOpen)}
+                        />
+                      ) : null}
+                    </div>
+                    {hasThreads && threads && botThreads ? (
+                      <BotThreads
+                        botId={item.chat.id}
+                        threads={botThreads}
+                        expanded={threadsOpen}
+                        currentId={selected && !inGroup ? threads.currentThreadId : undefined}
+                        onToggle={() => threads.setExpanded(item.chat.id, !threadsOpen)}
+                        onOpen={(threadId) =>
+                          threads.openThread(item.chat.spaceId, item.chat.id, threadId)
+                        }
+                        onRename={threads.rename}
+                        onClose={threads.close}
+                      />
+                    ) : null}
                   </div>
                 );
               })}
