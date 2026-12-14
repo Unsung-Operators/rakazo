@@ -1,14 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, Group } from "@rakazo/contracts";
+import { clientFeatureEnabled } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
 import { ContextMenu, toast } from "@rakazo/ui-web";
+import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { lazyOverlay } from "../../../components/ErrorBoundary";
 import { downloadArtifactBytes } from "../../../lib/pages/artifact-open";
+import { useSpaceQueries } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import type { ShellDialogsState } from "../shell-dialogs";
+import { openClosedThreads } from "../sidebar/closed-threads-store";
 import type { SnoozeChat } from "../sidebar/use-chat-snooze";
 import type { useChatRead } from "./use-chat-read";
 
@@ -110,7 +114,6 @@ export function ChatContextMenu({
   dialogs,
   openChatSettings,
   navigate,
-  onOpenClosedThreads,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   bot: Bot | undefined;
@@ -124,10 +127,11 @@ export function ChatContextMenu({
   dialogs: ShellDialogsState;
   openChatSettings: (kind: "bot" | "group", id: string) => void;
   navigate: (path: string) => void;
-  /** Set where sub-threads are on; opens a bot's closed threads. */
-  onOpenClosedThreads?: ((botId: string) => void) | undefined;
 }) {
   const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const me = useQuery(queries.me.queryOptions());
+  const threadsOn = me.isSuccess && clientFeatureEnabled(me.data.features, "sub_threads");
   const chat = bot ?? group;
   if (!chat) return null;
   const target = bot
@@ -223,10 +227,10 @@ export function ChatContextMenu({
         void request.then(() => refreshBots(true));
       }}
       onOpenClosedThreads={
-        bot && onOpenClosedThreads
+        bot && threadsOn
           ? () => {
               onClose();
-              onOpenClosedThreads(bot.id);
+              openClosedThreads({ botId: bot.id, botName: bot.name, spaceId: bot.spaceId });
             }
           : undefined
       }

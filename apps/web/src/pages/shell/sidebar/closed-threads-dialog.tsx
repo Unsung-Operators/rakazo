@@ -13,6 +13,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
+import { closeClosedThreads, useClosedThreadsTarget } from "./closed-threads-store";
 import { formatRosterTime } from "./sidebar-roster";
 
 /** Closed threads, the one most recently active first. */
@@ -21,6 +22,24 @@ export function sortClosedThreads(threads: readonly SubThreadView[]): SubThreadV
   return threads
     .filter((thread) => thread.closedAt !== null)
     .sort((a, b) => at(b) - at(a) || b.threadId.localeCompare(a.threadId));
+}
+
+/** The Closed threads view while a bot's menu has asked for it. */
+export function ClosedThreadsHost({
+  onOpenThread,
+}: {
+  onOpenThread: (spaceId: string, botId: string, threadId: string) => void;
+}) {
+  const target = useClosedThreadsTarget();
+  if (!target) return null;
+  return (
+    <ClosedThreadsDialog
+      botId={target.botId}
+      botName={target.botName}
+      onCancel={closeClosedThreads}
+      onOpenThread={(botId, threadId) => onOpenThread(target.spaceId, botId, threadId)}
+    />
+  );
 }
 
 /**
@@ -60,7 +79,7 @@ export function ClosedThreadsDialog({
           </DialogDescription>
         </DialogHeader>
         {isPending ? null : isError ? (
-          <p className="text-body-sm text-destructive">
+          <p className="text-body-sm text-muted-foreground">
             <Trans>Could not load closed threads.</Trans>
           </p>
         ) : closed.length === 0 ? (

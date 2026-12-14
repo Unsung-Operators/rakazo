@@ -81,11 +81,10 @@ it("labels active threads, highlights the current one and opens on click", async
   expect(onOpen).toHaveBeenCalledWith("c");
 });
 
-it("caps the list height so it scrolls inside", async () => {
+it("lists every open thread inside one scrolling list", async () => {
   await render({ threads: Array.from({ length: 12 }, (_, i) => thread(`t${i}`)) });
   const list = container.querySelector('[data-testid="bot-threads"]');
-  expect(list?.className).toContain("max-h-[11.25rem]");
-  expect(list?.className).toContain("overflow-y-auto");
+  expect(list?.querySelectorAll('[data-testid="sidebar-thread"]')).toHaveLength(12);
 });
 
 it("collapsed, shows only a running count, or nothing when none run", async () => {

@@ -41,10 +41,12 @@ import { useQueryUserId, useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { ChatMenu } from "../chat/chat-context-menu";
+import type { useOpenSubThread } from "../chat/use-open-sub-thread";
 import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
+import { ClosedThreadsHost } from "./closed-threads-dialog";
 import { BotThreads, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
-import type { SidebarThreads } from "./use-sidebar-threads";
+import { useSidebarThreads } from "./use-sidebar-threads";
 
 export function SidebarRoster({
   sidebarGroups,
@@ -72,7 +74,7 @@ export function SidebarRoster({
   chatMenu,
   reorderRosterBot,
   activeSnapshot,
-  threads,
+  sub,
   mini = false,
 }: {
   sidebarGroups: ReturnType<
@@ -102,17 +104,13 @@ export function SidebarRoster({
   chatMenu: ChatMenuState;
   reorderRosterBot: (sourceId: string, targetId: string, groupBotIds: string[]) => void;
   activeSnapshot: ThreadSnapshot | null;
-  /** Each bot's open threads under its row; absent where threads are off. */
-  threads?:
-    | (SidebarThreads & {
-        isMobile: boolean;
-        openThread: (spaceId: string, botId: string, threadId: string) => void;
-        openMain: () => void;
-      })
-    | undefined;
+  /** The chat view's open thread, which the sidebar's thread list points. */
+  sub: Pick<ReturnType<typeof useOpenSubThread>, "subThreadId" | "openSubThread" | "openThreadOf">;
   mini?: boolean;
 }) {
   useRedrawAtMidnight();
+  const threadsState = useSidebarThreads({ userId: useQueryUserId(), sub, openSpaceChat });
+  const threads = threadsState.enabled ? threadsState : undefined;
   const { t } = useLingui();
   const userId = useQueryUserId();
   const queries = useSpaceQueries();
@@ -140,6 +138,7 @@ export function SidebarRoster({
   });
   return (
     <>
+      <ClosedThreadsHost onOpenThread={threadsState.openThread} />
       {sidebarGroups.map((group, groupIndex) => {
         const collapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
         const groupBotIds = group.bots.flatMap((item) =>

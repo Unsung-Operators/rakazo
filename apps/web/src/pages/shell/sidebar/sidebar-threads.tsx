@@ -98,7 +98,7 @@ function ThreadRow({
           autoFocus
           aria-label={t`Thread title`}
           data-testid="sidebar-thread-title"
-          className="m-1 h-7 min-w-0 flex-1"
+          className="m-1 min-w-0 flex-1"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           onBlur={finish}

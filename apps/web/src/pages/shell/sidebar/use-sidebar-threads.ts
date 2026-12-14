@@ -2,10 +2,12 @@ import { t } from "@lingui/core/macro";
 import type { SubThreadView } from "@rakazo/contracts";
 import { clientFeatureEnabled } from "@rakazo/contracts";
 import { toast } from "@rakazo/ui-web";
+import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
+import type { useOpenSubThread } from "../chat/use-open-sub-thread";
 import { orderSidebarThreads } from "./sidebar-threads";
 
 function storageKey(userId: string | null | undefined): string | null {
@@ -25,7 +27,7 @@ function readExpanded(key: string | null): Set<string> {
 }
 
 /** Which bots have their thread list open; remembered per user. */
-export function useExpandedThreadBots(userId: string | null | undefined) {
+function useExpandedThreadBots(userId: string | null | undefined) {
   const key = storageKey(userId);
   const [expanded, setExpanded] = useState(() => readExpanded(key));
   const [loadedFor, setLoadedFor] = useState(key);
@@ -60,14 +62,15 @@ export function useExpandedThreadBots(userId: string | null | undefined) {
  */
 export function useSidebarThreads({
   userId,
-  currentThreadId,
-  onThreadClosed,
+  sub,
+  openSpaceChat,
 }: {
   userId: string | null | undefined;
-  /** The thread shown in place of a main chat now. */
-  currentThreadId: string | undefined;
-  onThreadClosed: (threadId: string) => void;
+  sub: Pick<ReturnType<typeof useOpenSubThread>, "subThreadId" | "openSubThread" | "openThreadOf">;
+  openSpaceChat: (spaceId: string, path: string) => void;
 }) {
+  const isMobile = useIsMobile();
+  const currentThreadId = sub.subThreadId;
   const queries = useSpaceQueries();
   const me = useQuery(queries.me.queryOptions());
   const enabled = me.isSuccess && clientFeatureEnabled(me.data.features, "sub_threads");
@@ -100,7 +103,9 @@ export function useSidebarThreads({
   const close = useSave<string>({
     save: (threadId, rpc) => rpc.subThreads.close({ threadId }),
     stale,
-    onSaved: (_saved, threadId) => onThreadClosed(threadId),
+    onSaved: (_saved, threadId) => {
+      if (threadId === currentThreadId) sub.openSubThread(undefined);
+    },
     onFailed: (error) => toast.error(errorText(error, t`Could not close the thread`)),
   });
   return {
@@ -109,6 +114,14 @@ export function useSidebarThreads({
     expanded,
     setExpanded,
     currentThreadId,
+    isMobile,
+    /** Opens a thread of a bot: the bot's chat, pointed at the thread. */
+    openThread: (spaceId: string, botId: string, threadId: string) => {
+      sub.openThreadOf(botId, threadId);
+      openSpaceChat(spaceId, `/app/${botId}`);
+    },
+    /** Back to the main chat, as a click on the bot's row does. */
+    openMain: () => sub.openSubThread(undefined),
     rename: (threadId: string, title: string) => rename.run({ threadId, title }),
     close: (threadId: string) => close.run(threadId),
     /** Reads that a thread opened or changed elsewhere must refresh. */
