@@ -19,6 +19,8 @@ const SubThreadSchema = z.object({
   closedAt: z.string().nullable(),
   createdAt: z.string(),
   messageCount: z.number().int().nonnegative(),
+  /** Whether a run is working in this thread or waits for a slot; absent when idle or the feature is off. */
+  runState: z.enum(["running", "queued"]).nullable().optional(),
 });
 export type SubThreadView = z.infer<typeof SubThreadSchema>;
 

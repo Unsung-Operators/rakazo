@@ -12000,10 +12000,19 @@ msgstr "QR code to open {app}"
 msgid "Questions, approvals, takeover"
 msgstr "Questions, approvals, takeover"
 
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr "Queued"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "Queued"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Queued · {0}"
+msgstr "Queued · {0}"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
@@ -13110,8 +13119,14 @@ msgstr "Running"
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Running"
 msgstr "Running"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Running · {0}"
+msgstr "Running · {0}"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 msgid "Running {name}…"

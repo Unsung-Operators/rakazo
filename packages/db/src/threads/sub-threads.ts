@@ -293,3 +293,25 @@ export async function closeSubThreadForWork(
   });
   return count > 0;
 }
+
+/**
+ * Which of these threads have a run working or waiting. A thread with a run under way is
+ * running; one whose only runs are queued (waiting for a slot, its chat or a wake) is queued.
+ */
+export async function subThreadRunStates(
+  prisma: Pick<PrismaClient, "run">,
+  threadIds: readonly string[],
+): Promise<Map<string, "running" | "queued">> {
+  const states = new Map<string, "running" | "queued">();
+  if (threadIds.length === 0) return states;
+  const runs = await prisma.run.findMany({
+    where: { threadId: { in: [...threadIds] }, status: { in: ["queued", "leased", "running"] } },
+    select: { threadId: true, status: true },
+  });
+  for (const run of runs) {
+    if (run.status === "queued") {
+      if (!states.has(run.threadId)) states.set(run.threadId, "queued");
+    } else states.set(run.threadId, "running");
+  }
+  return states;
+}

@@ -12001,10 +12001,19 @@ msgstr "開啟 {app} 的 QR 碼"
 msgid "Questions, approvals, takeover"
 msgstr "提問、核准和接管"
 
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr "已排隊"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "排隊中"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Queued · {0}"
+msgstr "已排隊 · {0}"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
@@ -13111,8 +13120,14 @@ msgstr "執行中"
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Running"
 msgstr "執行中"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Running · {0}"
+msgstr "執行中 · {0}"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 msgid "Running {name}…"

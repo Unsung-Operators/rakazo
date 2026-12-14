@@ -69,6 +69,24 @@ it("lists open threads and keeps closed ones collapsed", async () => {
   expect(onOpen).toHaveBeenCalledWith("a");
 });
 
+it("marks threads that are running or queued, and nothing for idle ones", async () => {
+  await act(async () =>
+    root.render(
+      <SubThreadListView
+        threads={[
+          thread("a", { runState: "running" }),
+          thread("b", { runState: "queued" }),
+          thread("c"),
+        ]}
+        onOpen={vi.fn()}
+      />,
+    ),
+  );
+  expect(container.querySelectorAll('[data-testid="sub-thread-running"]')).toHaveLength(1);
+  expect(container.querySelectorAll('[data-testid="sub-thread-queued"]')).toHaveLength(1);
+  expect(container.querySelectorAll('[data-testid="sub-thread-row"]')).toHaveLength(3);
+});
+
 it("says how to start a thread when there are none", async () => {
   await act(async () => root.render(<SubThreadListView threads={[]} onOpen={vi.fn()} />));
   expect(container.textContent).toContain("Reply in thread");

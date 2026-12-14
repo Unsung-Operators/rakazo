@@ -68,7 +68,8 @@ export function SubThreadsProvider({
     input: { botId: botId ?? "", state: "all" },
     enabled: Boolean(botId),
     // New threads can start from a webhook or routine while the chat is open.
-    refetchInterval: 15_000,
+    refetchInterval: (query) =>
+      query.state.data?.some((thread) => thread.runState) ? 4_000 : 15_000,
   });
   const { data } = useQuery(read);
   const setOpenId = (id: string | undefined) => onOpenChange?.(id);

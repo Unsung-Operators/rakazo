@@ -31,7 +31,13 @@ export default function SubThreads() {
       key={thread.threadId}
       accessibilityRole="button"
       title={subThreadName(thread) ?? t`Untitled thread`}
-      value={String(thread.messageCount)}
+      value={
+        thread.runState === "running"
+          ? t`Running · ${thread.messageCount}`
+          : thread.runState === "queued"
+            ? t`Queued · ${thread.messageCount}`
+            : String(thread.messageCount)
+      }
       chevron="right"
       onPress={() => open(thread)}
     />

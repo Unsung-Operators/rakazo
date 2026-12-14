@@ -12000,10 +12000,19 @@ msgstr "用于打开 {app} 的二维码"
 msgid "Questions, approvals, takeover"
 msgstr "提问、审批和接管"
 
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
+msgid "Queued"
+msgstr "已排队"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "排队中"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Queued · {0}"
+msgstr "已排队 · {0}"
 
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Quit and stop bots"
@@ -13110,8 +13119,14 @@ msgstr "运行中"
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-list-view.tsx
 msgid "Running"
 msgstr "运行中"
+
+#. placeholder {0}: thread.messageCount
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Running · {0}"
+msgstr "运行中 · {0}"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 msgid "Running {name}…"

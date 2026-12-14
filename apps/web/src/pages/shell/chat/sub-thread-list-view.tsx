@@ -18,7 +18,18 @@ function Row({ thread, onOpen }: { thread: SubThreadView; onOpen: (threadId: str
         <span className="truncate" dir="auto">
           {name}
         </span>
-        <span className="shrink-0 text-body-sm text-muted-foreground">{thread.messageCount}</span>
+        <span className="flex shrink-0 items-center gap-2 text-body-sm text-muted-foreground">
+          {thread.runState === "running" ? (
+            <span data-testid="sub-thread-running" className="text-primary">
+              <Trans>Running</Trans>
+            </span>
+          ) : thread.runState === "queued" ? (
+            <span data-testid="sub-thread-queued">
+              <Trans>Queued</Trans>
+            </span>
+          ) : null}
+          {thread.messageCount}
+        </span>
       </button>
     </li>
   );
