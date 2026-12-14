@@ -1,6 +1,7 @@
 import { featureEnabled } from "@rakazo/contracts";
 import { PERSON_RUN_TRIGGERS } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 
@@ -23,10 +24,7 @@ type SlotRun = { id: string; botId: string; threadId: string };
  * Serialises slot decisions for one bot, so two claims never both take the last slot. Lock after
  * the thread row, like every other claim lock.
  */
-export async function lockBotForThreadSlots(
-  tx: Prisma.TransactionClient,
-  botId: string,
-): Promise<void> {
+async function lockBotForThreadSlots(tx: Prisma.TransactionClient, botId: string): Promise<void> {
   await tx.$queryRaw`SELECT id FROM bots WHERE id = ${botId} FOR NO KEY UPDATE`;
 }
 
@@ -34,7 +32,7 @@ export async function lockBotForThreadSlots(
  * The bot's cap, or null when unlimited or the feature is off. A plain read of the one column, so
  * a bot without a cap costs no lock.
  */
-export async function threadCap(
+async function threadCap(
   db: Pick<Prisma.TransactionClient, "$queryRaw">,
   botId: string,
 ): Promise<number | null> {
@@ -73,7 +71,15 @@ export async function threadSlotAvailable(
 }
 
 /** After a refused claim: a queued run the cap holds back looks again soon. */
-export async function holdRunForThreadSlot(
+export function holdRunForThreadSlot(
+  deps: ExecutorDeps,
+  run: SlotRun & { status: string; startedAt: Date | null; wakeAt: Date | null },
+): Promise<void> {
+  // The executor loop has no tenant of its own, so the slot count reads as the system.
+  return runAsSystem("hold a queued run for a thread slot", () => holdQueuedRun(deps, run));
+}
+
+async function holdQueuedRun(
   deps: ExecutorDeps,
   run: SlotRun & { status: string; startedAt: Date | null; wakeAt: Date | null },
 ): Promise<void> {

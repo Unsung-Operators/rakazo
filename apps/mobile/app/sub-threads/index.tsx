@@ -41,9 +41,9 @@ export default function SubThreads() {
       title={subThreadName(thread) ?? t`Untitled thread`}
       value={
         thread.runState === "running"
-          ? t`Running · ${thread.messageCount}`
+          ? `${t`Running`} ${thread.messageCount}`
           : thread.runState === "queued"
-            ? t`Queued · ${thread.messageCount}`
+            ? `${t`Queued`} ${thread.messageCount}`
             : String(thread.messageCount)
       }
       chevron={thread.threadId === activeSubThreadId ? undefined : "right"}
