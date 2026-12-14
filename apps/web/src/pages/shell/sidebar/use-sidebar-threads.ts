@@ -128,5 +128,3 @@ export function useSidebarThreads({
     staleKey: read.queryKey,
   };
 }
-
-export type SidebarThreads = ReturnType<typeof useSidebarThreads>;

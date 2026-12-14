@@ -14,7 +14,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { closeClosedThreads, useClosedThreadsTarget } from "./closed-threads-store";
-import { formatRosterTime } from "./sidebar-roster";
 
 /** Closed threads, the one most recently active first. */
 export function sortClosedThreads(threads: readonly SubThreadView[]): SubThreadView[] {
@@ -46,7 +45,7 @@ export function ClosedThreadsHost({
  * A bot's closed threads, reached from its row menu. A thread opens read-only; Reopen puts it
  * back in the sidebar list. New work in a closed thread reopens it on its own.
  */
-export function ClosedThreadsDialog({
+function ClosedThreadsDialog({
   botId,
   botName,
   onCancel,
@@ -57,7 +56,7 @@ export function ClosedThreadsDialog({
   onCancel: () => void;
   onOpenThread: (botId: string, threadId: string) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const queries = useSpaceQueries();
   const read = queries.subThreads.list.queryOptions({ input: { botId, state: "closed" } });
   const { data, isPending, isError } = useQuery(read);
@@ -107,7 +106,10 @@ export function ClosedThreadsDialog({
                     {subThreadName(thread) ?? t`Untitled thread`}
                   </span>
                   <span className="text-label text-muted-foreground">
-                    {formatRosterTime(thread.lastActivityAt ?? thread.createdAt)}
+                    {i18n.date(new Date(thread.lastActivityAt ?? thread.createdAt), {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
                   </span>
                 </button>
                 <Button
