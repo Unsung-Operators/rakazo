@@ -138,3 +138,13 @@ it("marks the current thread row with aria-current and no other row", async () =
   expect(current).toHaveLength(1);
   expect(current[0]?.textContent).toContain("b");
 });
+
+it("orders the sidebar alphabetically after the running threads", () => {
+  const ordered = orderSidebarThreads([
+    thread("c", { title: "Charlie" }),
+    thread("a", { title: "alpha" }),
+    thread("r", { title: "Zed", runState: "running" }),
+    thread("u", { title: null }),
+  ]);
+  expect(ordered.map((item) => item.threadId)).toEqual(["r", "a", "c", "u"]);
+});

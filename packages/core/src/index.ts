@@ -180,6 +180,7 @@ export * from "./skills/teach-recording.js";
 export * from "./spaces/space-selection.js";
 export * from "./threads/chat-snooze.js";
 export * from "./threads/sub-thread-list.js";
+export * from "./threads/sub-thread-order.js";
 export * from "./threads/thread-message-updates.js";
 export * from "./threads/thread-scroll.js";
 export * from "./threads/thread-snapshot-events.js";
