@@ -95,9 +95,9 @@ test("reply in thread starts a thread and the run answers inside it", async ({
   const empty = await rpc<{ threadId: string }>(page, "subThreads/create", { botId });
   await page.reload();
   expect(empty.threadId).toBeTruthy();
-  // The expansion is remembered across the reload; the newest thread is listed first.
+  // The expansion is remembered across the reload; the untitled thread is listed last.
   await expect(page.getByTestId("bot-threads")).toBeVisible();
-  await page.getByTestId("sidebar-thread-open").first().click();
+  await page.getByTestId("sidebar-thread-open").last().click();
   await page.setViewportSize({ width: 400, height: 800 });
   await expect(page.getByTestId("sub-thread-bar")).toBeVisible();
   await expect(page.getByTestId("sub-thread-quote")).toHaveCount(0);
