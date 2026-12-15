@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SubThreadView } from "@rakazo/contracts";
-import { splitSubThreads, subThreadName } from "@rakazo/core";
+import { orderOpenSubThreads, splitSubThreads, subThreadName } from "@rakazo/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView } from "react-native";
 import {
@@ -63,7 +63,9 @@ export default function SubThreads() {
       onPress={openMain}
     />
   );
-  const split = threads ? splitSubThreads(threads) : null;
+  const split = threads
+    ? { open: orderOpenSubThreads(threads), closed: splitSubThreads(threads).closed }
+    : null;
   return (
     <ScrollView
       style={[{ flex: 1, backgroundColor: native.groupedPage }, sideInsets]}

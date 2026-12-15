@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { SubThreadView } from "@rakazo/contracts";
-import { subThreadName } from "@rakazo/core";
+import { orderOpenSubThreads, subThreadName } from "@rakazo/core";
 import {
   Button,
   DropdownMenu,
@@ -17,13 +17,9 @@ export function activeThreadCount(threads: readonly SubThreadView[]): number {
   return threads.filter((thread) => thread.runState).length;
 }
 
-/** Running and queued threads first, then the rest, each group keeping its given order. */
+/** The sidebar order: running and queued first, then alphabetical; see `orderOpenSubThreads`. */
 export function orderSidebarThreads(threads: readonly SubThreadView[]): SubThreadView[] {
-  const open = threads.filter((thread) => thread.closedAt === null);
-  return [
-    ...open.filter((thread) => thread.runState),
-    ...open.filter((thread) => !thread.runState),
-  ];
+  return orderOpenSubThreads(threads);
 }
 
 /** True while one of the selected bot's threads is open: the thread row, not the bot row, is active. */
