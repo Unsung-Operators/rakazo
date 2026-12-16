@@ -38,6 +38,7 @@ import {
 } from "../../computers/computer-lifecycle.js";
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
+import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import { VaultKeyUnavailableError } from "../../secrets/bot-secrets.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
 import {
@@ -127,6 +128,7 @@ export async function failRunBeforeTurn(
   botName: string,
   lease: { attemptId: string; workerId: string; fence: number },
   message: string,
+  options?: { pauseRoutineOnRepeat?: boolean },
 ): Promise<boolean> {
   const failed = await deps.events.finalizeRun({
     spaceId: run.spaceId,
@@ -142,6 +144,14 @@ export async function failRunBeforeTurn(
   });
   if (!failed) return false;
   await enqueueSteeringContinuation(deps, failed.continuationRunId);
+  if (options?.pauseRoutineOnRepeat && run.trigger === "routine" && run.routineId) {
+    await pauseRoutineAfterRepeatedFailures(deps, {
+      routineId: run.routineId,
+      userId: run.userId,
+      spaceId: run.spaceId,
+      botId: run.botId,
+    });
+  }
   if (run.trigger === "bot_message") {
     await returnBotMessageOutcome(
       deps,
@@ -593,6 +603,7 @@ export async function retryRunSetup(
       bot?.name ?? "",
       { attemptId: attempt.id, workerId, fence },
       setupMessage,
+      { pauseRoutineOnRepeat: diskTooLarge || recoveryRequired },
     );
     return;
   }

@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, Group, Me, Space, ThreadSnapshot } from "@rakazo/contracts";
+import { formatShortHistoryDate, inboxFilterPicker } from "@rakazo/core";
 import type { RosterDropAction, RosterDropTarget } from "@rakazo/core/bot-sections";
 import {
   BotAvatar,
@@ -14,6 +15,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
   GroupAvatar,
+  OptionSelect,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -47,8 +49,11 @@ import { ClosedThreadsHost } from "./closed-threads-dialog";
 import { BotThreads, botRowThreadOpen, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 import { useSidebarThreads } from "./use-sidebar-threads";
+import type { useSidebarView } from "./use-sidebar-view";
 
 export function SidebarRoster({
+  inbox,
+  setFilter,
   sidebarGroups,
   collapsedSidebarSections,
   bootstrapMe,
@@ -77,6 +82,8 @@ export function SidebarRoster({
   sub,
   mini = false,
 }: {
+  inbox: ReturnType<typeof useSidebarView>["inbox"];
+  setFilter: (value: string | null) => void;
   sidebarGroups: ReturnType<
     typeof sidebarGroupsForSpaces<Space["bots"][number], Space["groups"][number]>
   >;
@@ -112,20 +119,20 @@ export function SidebarRoster({
   const threadsState = useSidebarThreads({ userId: useQueryUserId(), sub, openSpaceChat });
   const threads = threadsState.enabled ? threadsState : undefined;
   const { t } = useLingui();
+  const picker = inboxFilterPicker(inbox, t`All organizations`);
   const userId = useQueryUserId();
   const queries = useSpaceQueries();
   const rpc = useSpaceRpc();
   const currentSpaceId = bootstrapMe?.spaceId ?? null;
   const preloadTargets = currentSpaceId
     ? sidebarGroups.flatMap((group) =>
-        group.spaceId !== currentSpaceId
-          ? []
-          : group.bots.flatMap((item): ChatTarget[] => {
-              if (item.kind === "bot") {
-                return !inGroup && active?.id === item.chat.id ? [] : [{ botId: item.chat.id }];
-              }
-              return inGroup && activeGroup?.id === item.chat.id ? [] : [{ groupId: item.chat.id }];
-            }),
+        group.bots.flatMap((item): ChatTarget[] => {
+          if (item.chat.spaceId !== currentSpaceId) return [];
+          if (item.kind === "bot") {
+            return !inGroup && active?.id === item.chat.id ? [] : [{ botId: item.chat.id }];
+          }
+          return inGroup && activeGroup?.id === item.chat.id ? [] : [{ groupId: item.chat.id }];
+        }),
       )
     : [];
   const onPrefetchChat = useChatPreload({
@@ -139,11 +146,21 @@ export function SidebarRoster({
   return (
     <>
       <ClosedThreadsHost onOpenThread={threadsState.openThread} />
+      {!mini && inbox.options.length > 1 ? (
+        <OptionSelect
+          size="sm"
+          aria-label={t`Filter by organization`}
+          className="w-full"
+          options={picker.options}
+          value={picker.current.value}
+          onValueChange={(value) => setFilter(picker.organizationId(value))}
+        />
+      ) : null}
       {sidebarGroups.map((group, groupIndex) => {
         const collapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
-        const groupBotIds = group.bots.flatMap((item) =>
-          item.kind === "bot" ? [item.chat.id] : [],
-        );
+        const groupBotIds = inbox.labels.size
+          ? []
+          : group.bots.flatMap((item) => (item.kind === "bot" ? [item.chat.id] : []));
         const settingsLabel = group.canOpenSpaceSettings
           ? t`Settings for ${group.spaceName}`
           : null;
@@ -295,6 +312,7 @@ export function SidebarRoster({
               }
             >
               {group.bots.map((item) => {
+                const origin = inbox.labels.get(item.chat.spaceId);
                 const selected =
                   (item.kind === "bot" && !inGroup && active?.id === item.chat.id) ||
                   (item.kind === "group" && inGroup && activeGroup?.id === item.chat.id);
@@ -327,7 +345,7 @@ export function SidebarRoster({
                       item.chat.members.map((member) => member.name).join(", "));
                 const rosterLine = compact ? compactStatusLabel : previewLine;
                 const rowDropTarget: RosterDropTarget | null =
-                  item.chat.spaceId !== bootstrapMe?.spaceId
+                  inbox.labels.size || item.chat.spaceId !== bootstrapMe?.spaceId
                     ? null
                     : item.kind === "bot"
                       ? { kind: "bot", chat: item.chat }
@@ -363,12 +381,14 @@ export function SidebarRoster({
                 const chatTrigger = (
                   <ContextMenuTrigger
                     render={<button type="button" />}
-                    draggable={item.kind === "bot"}
+                    draggable={!inbox.labels.size && item.kind === "bot"}
                     data-roster-bot-id={item.kind === "bot" ? item.chat.id : undefined}
                     data-roster-unread={item.chat.unread ? "true" : undefined}
                     data-roster-error={rowError && (compact || mini || tiles) ? "true" : undefined}
                     aria-current={selected && !threadOpen ? "page" : undefined}
-                    aria-label={mini ? item.chat.name : undefined}
+                    aria-label={
+                      mini ? [item.chat.name, origin].filter(Boolean).join(", ") : undefined
+                    }
                     aria-describedby={
                       mini || tiles
                         ? [
@@ -530,6 +550,11 @@ export function SidebarRoster({
                         {item.chat.name}
                       </span>
                     ) : null}
+                    {tiles && origin ? (
+                      <span className="w-full truncate text-center text-label text-muted-foreground">
+                        {origin}
+                      </span>
+                    ) : null}
                     {tiles && item.woke ? (
                       <span data-roster-woke className="text-label font-medium text-foreground/75">
                         <Trans>Woke</Trans>
@@ -547,6 +572,11 @@ export function SidebarRoster({
                             >
                               {item.chat.name}
                             </span>
+                            {origin ? (
+                              <span className="truncate text-label text-muted-foreground">
+                                {origin}
+                              </span>
+                            ) : null}
                             {item.chat.unread ? (
                               <span className="sr-only">
                                 <Trans> (unread)</Trans>
@@ -752,7 +782,7 @@ export function formatRosterTime(isoDate?: string | null, now = new Date()): str
     if (dayDiff >= 2 && dayDiff < 7) {
       return d.toLocaleDateString(locale, { weekday: "short" });
     }
-    return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
+    return formatShortHistoryDate(d, now, locale);
   } catch {
     return "";
   }

@@ -19,10 +19,17 @@ export function chatMenuLead(
   router: ImperativeRouter,
   {
     botId,
+    threadId,
     name,
     onShowPins,
     threads = true,
-  }: { botId: string; name: string; onShowPins?: () => void; threads?: boolean },
+  }: {
+    botId: string;
+    threadId?: string;
+    name: string;
+    onShowPins?: () => void;
+    threads?: boolean;
+  },
 ): BotProfileAction[] {
   return [
     {
@@ -41,6 +48,13 @@ export function chatMenuLead(
           },
         ]
       : []),
+    {
+      id: "record-meeting",
+      text: t`Record meeting`,
+      icon: "waveform",
+      onPress: () =>
+        router.push({ pathname: "/meetings", params: { botId, threadId, record: "1" } }),
+    },
     ...(onShowPins
       ? [{ id: "pins", text: t`Pinned messages`, icon: "pin" as const, onPress: onShowPins }]
       : []),
