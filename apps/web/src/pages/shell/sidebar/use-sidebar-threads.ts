@@ -171,7 +171,8 @@ export function useSidebarThreads({
     },
     /** Back to the main chat, as a click on the bot's row does. */
     openMain: () => sub.openSubThread(undefined),
-    rename: (threadId: string, title: string) => rename.run({ threadId, title, spaceId: spaceOf.get(threadId) }),
+    rename: (threadId: string, title: string) =>
+      rename.run({ threadId, title, spaceId: spaceOf.get(threadId) }),
     close: (threadId: string) => close.run({ threadId, spaceId: spaceOf.get(threadId) }),
     /** Starts an empty thread of a bot, then opens it and shows it in the list. */
     startThread: (spaceId: string, botId: string) => create.run({ spaceId, botId }),
