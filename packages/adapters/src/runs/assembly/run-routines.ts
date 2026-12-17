@@ -294,6 +294,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       serverFeatureEnabled("routine_thread_mode") &&
       (routine.threadMode === "new" || routine.threadMode === "keyed");
     let superseded: Awaited<ReturnType<typeof expireStuckRun>> = null;
+    let supersededThreadId = thread.id;
     if (timerNonce) {
       const pending = ownThreads
         ? null
@@ -321,7 +322,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
           status: { in: [...ACTIVE_RUN_STATUSES] },
           clientNonce: { startsWith: routineTimerNonce(routine.id, "") },
         },
-        select: { id: true, status: true, updatedAt: true },
+        select: { id: true, status: true, updatedAt: true, threadId: true },
       });
       // Only a lone wait can be replaced. Another attempted tick still owns the timer.
       if (sibling) return "skipped" as const;
@@ -333,9 +334,10 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       if (fired) return "skipped" as const;
       // A question asked after this occurrence was due (a late wake) is not yet unanswered.
       if (activeTick?.status === "waiting_input" && activeTick.updatedAt <= scheduledAt) {
+        supersededThreadId = activeTick.threadId;
         superseded = await expireStuckRun(tx, {
           runId: activeTick.id,
-          threadId: thread.id,
+          threadId: activeTick.threadId,
           status: "waiting_input",
           updatedAt: activeTick.updatedAt,
           now: new Date(),
@@ -382,7 +384,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
         ...routineRunModelPin(current),
       },
     });
-    return { ...run, coalesced: false, superseded };
+    return { ...run, coalesced: false, superseded, supersededThreadId };
   };
   const claimed = await deps.prisma.$transaction(
     claim,
@@ -417,7 +419,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
         enqueueCurrentRoutineWake(tx, deps.jobs, routine.id, nextRunAt),
       );
     }
-    await deps.events.notify(thread.id, claimed.superseded.seq);
+    await deps.events.notify(claimed.supersededThreadId, claimed.superseded.seq);
     await deps.events.publishSpaceChange?.(routine.spaceId, "runs");
   }
   if (claimed.coalesced) {

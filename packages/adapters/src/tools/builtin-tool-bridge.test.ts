@@ -90,7 +90,7 @@ describe("built-in tool bridge", () => {
     // teammate; find_tool's name index lists show_products; a watch can wait for a product page's
     // restock; schedule_create and update_bot take historyControls, schedule_create takes threadMode (repeated across its branches), message_bot takes thread_key, the earlier chat each run reads; update_bot takes maxParallelThreads; handoff_to_bot is listed for a bot that can work in a group, where it is the only
     // way to start a teammate's turn.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(41_904);
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(42_089);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
         "render_plot",

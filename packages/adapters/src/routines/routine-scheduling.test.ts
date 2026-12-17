@@ -154,9 +154,11 @@ describe("routine thread mode", () => {
 
   it("skips a tick while an earlier one is active in any of its threads", async () => {
     const { executor, tx, scheduledAt } = own();
-    tx.run.findFirst.mockResolvedValueOnce({ id: "active-1" });
+    tx.run.findMany.mockResolvedValueOnce([
+      { id: "active-1", status: "running", updatedAt: scheduledAt, threadId: "sub-0" },
+    ] as never);
     await executor.wakeRoutine("routine-1", scheduledAt.toISOString());
-    expect(tx.run.findFirst.mock.calls[0]?.[0]?.where).not.toHaveProperty("threadId");
+    expect(tx.run.findMany.mock.calls[0]?.[0]?.where).not.toHaveProperty("threadId");
     expect(tx.run.create).not.toHaveBeenCalled();
   });
 });
@@ -178,7 +180,7 @@ describe("recurring routine catch-up", () => {
         status: { in: ["queued", "leased", "running", "waiting_input", "waiting_takeover"] },
         clientNonce: { startsWith: "routine-timer:routine-1:" },
       },
-      select: { id: true, status: true, updatedAt: true },
+      select: { id: true, status: true, updatedAt: true, threadId: true },
     });
     expect(tx.run.create).not.toHaveBeenCalled();
     expect(append).not.toHaveBeenCalled();

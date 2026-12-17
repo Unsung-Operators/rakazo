@@ -635,7 +635,9 @@ export function useThreadSync({
       if (
         left?.botId === active.id &&
         !left.groupId &&
-        left.threadId === (subThreadId ?? active.threadId)
+        (subThreadId
+          ? left.threadId === subThreadId
+          : !active.threadId || left.threadId === active.threadId)
       ) {
         // Live computer events update the panel independently of the transcript.
         const computer = computerRef.current;
