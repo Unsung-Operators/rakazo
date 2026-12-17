@@ -49,7 +49,7 @@ export function threadToolsEnabled(env: Env = process.env): boolean {
 }
 
 /** The most sub-threads one bot may hold open at once. */
-export function maxOpenThreads(env: Env = process.env): number {
+function maxOpenThreads(env: Env = process.env): number {
   const parsed = Number.parseInt(env.RAKAZO_THREAD_TOOLS_MAX_OPEN ?? "", 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_OPEN_THREADS;
 }
