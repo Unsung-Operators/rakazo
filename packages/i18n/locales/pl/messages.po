@@ -13584,13 +13584,13 @@ msgstr "Kod QR do otwarcia {app}"
 msgid "Questions, approvals, takeover"
 msgstr "Pytania, zatwierdzenia, przejęcie kontroli"
 
-#: apps/mobile/app/sub-threads/index.tsx
-#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "W kolejce"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Queued"
 msgstr "W kolejce"
 

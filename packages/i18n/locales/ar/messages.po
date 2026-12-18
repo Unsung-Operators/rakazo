@@ -13584,13 +13584,13 @@ msgstr "رمز QR لفتح {app}"
 msgid "Questions, approvals, takeover"
 msgstr "الأسئلة والموافقات والتحكم"
 
-#: apps/mobile/app/sub-threads/index.tsx
-#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "في قائمة الانتظار"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Queued"
 msgstr "في قائمة الانتظار"
 
