@@ -12,8 +12,9 @@ import { IconTooltip } from "../../../components/IconTooltip";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { usePreloadRecoveryState } from "../../../lib/platform/preload-recovery";
-import { canRecordMeeting } from "../meetings/recording-support";
+import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import { InviteDialog } from "../organization-dialogs";
+import { ChatCartButton } from "./chat-cart";
 import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazyOverlay(() =>
@@ -26,7 +27,6 @@ export function ChatHeader({
   active,
   activeGroup,
   activeSnapshot,
-  meetingsEnabled,
   panelOpen,
   onOpenNavigation,
   onTogglePanel,
@@ -35,7 +35,6 @@ export function ChatHeader({
   active: Bot | undefined;
   activeGroup: Group | undefined;
   activeSnapshot: ThreadSnapshot | null;
-  meetingsEnabled?: boolean;
   panelOpen: boolean;
   onOpenNavigation: () => void;
   onTogglePanel: () => void;
@@ -79,13 +78,15 @@ export function ChatHeader({
               size={26}
             />
           ) : active ? (
-            <BotAvatar
-              avatarSet={active.avatarSet}
-              color={active.color}
-              identity={active.id}
-              size={26}
-              status={active.status}
-            />
+            <AvatarDownloadMenu name={active.name}>
+              <BotAvatar
+                avatarSet={active.avatarSet}
+                color={active.color}
+                identity={active.id}
+                size={26}
+                status={active.status}
+              />
+            </AvatarDownloadMenu>
           ) : null}
           <span className="min-w-0">
             <span className="block truncate text-body-lg font-medium text-foreground" dir="auto">
@@ -99,7 +100,8 @@ export function ChatHeader({
         <div />
       )}
       <div className="flex items-center justify-self-end gap-2">
-        {(meetingsEnabled || canRecordMeeting()) && !inGroup && active ? (
+        <ChatCartButton />
+        {!inGroup && active ? (
           <MeetingsControl
             key={active.id}
             bot={meetingDestination(

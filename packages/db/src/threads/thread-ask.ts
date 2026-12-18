@@ -88,7 +88,7 @@ export interface PauseRunForInput {
   leaseFence: number;
   blocks: MessageBlock[];
   /**
-   * Unredacted choice actions for resume. Persisted only on the run checkpoint
+   * Choice actions for resume, with one-time location removed. Persisted only on the run checkpoint
    * (not in message blocks) so clients still see redacted labels.
    */
   offeredActions?: Array<{ id: string; label: string }>;
@@ -813,15 +813,9 @@ async function waitsOnAnotherMember(
   return Boolean(run);
 }
 
-/** Read-only eligibility shared by image admission and composer free-text answers. */
-export async function eligibleWaitingTextAnswer(
+export async function eligibleWaitingTextQuestion(
   tx: Prisma.TransactionClient,
-  input: {
-    spaceId: string;
-    threadId: string;
-    runId: string;
-    answeredByUserId: string;
-    answer: string;
+  input: Pick<AnswerRunInput, "spaceId" | "threadId" | "runId" | "answeredByUserId"> & {
     beforeMessageSeq?: number;
     answerMessageId?: string;
     /** Strict reaction target, which must identify this run's pending question. */
@@ -830,7 +824,6 @@ export async function eligibleWaitingTextAnswer(
     replyToMessageId?: string;
   },
 ): Promise<string | null> {
-  if (!input.answer.trim()) return null;
   const found = await findTextAnswerableAsk(tx, input);
   if (!found) return null;
   if (input.messageId !== undefined) {
@@ -874,6 +867,13 @@ export async function eligibleWaitingTextAnswer(
     }
   }
   return found.messageId;
+}
+
+export async function eligibleWaitingTextAnswer(
+  tx: Prisma.TransactionClient,
+  input: Parameters<typeof eligibleWaitingTextQuestion>[1] & { answer: string },
+) {
+  return input.answer.trim() ? eligibleWaitingTextQuestion(tx, input) : null;
 }
 
 /** Commit only answers that pass the same read-only composer eligibility check. */

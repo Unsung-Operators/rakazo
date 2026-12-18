@@ -73,7 +73,7 @@ import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { AppearancePicker } from "./AppearancePicker";
 import { AppIconPicker } from "./AppIconPicker";
-import { PointAskSettings } from "./PointAskSettings";
+import { ServerAdminRow } from "./ServerAdminRow";
 
 export type SettingsGeneralProps = {
   email?: string | null;
@@ -312,6 +312,9 @@ export function GeneralSettingsPanels({
             }
           />
         )}
+        {me?.serverAdminSetup ? (
+          <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup title={<Trans>Preferences</Trans>}>
@@ -462,8 +465,6 @@ export function GeneralSettingsPanels({
           />
         </SettingsGroup>
       ) : null}
-
-      <PointAskSettings />
 
       <TrustedLinkSitesSettings />
 

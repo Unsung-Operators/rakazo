@@ -6,10 +6,11 @@ import {
   nativeCalendarDeviceDigest,
   pendingNativeCalendar,
   settleCallRequest,
+  stopThreadRuns,
   wakeRun,
 } from "@rakazo/adapters";
 import type { Actor, CardAnswer } from "@rakazo/contracts";
-import { FIRST_BOT_SPAWN_KEY, sendHasContent } from "@rakazo/contracts";
+import { FIRST_BOT_SPAWN_KEY, MAC_DEVICE_PREFIX, sendHasContent } from "@rakazo/contracts";
 import {
   CALL_CLIENT_NONCE_PREFIX,
   ClientError,
@@ -47,6 +48,12 @@ import {
 } from "../routines/routines.js";
 import { exportChat } from "../threads/chat-export.js";
 import { assertShownThread } from "../threads/chat-moved.js";
+import {
+  addThreadCartItem,
+  assertCartCheckoutTarget,
+  clearThreadCart,
+  listThreadCart,
+} from "../threads/thread-cart.js";
 import { skipThreadImage } from "../threads/thread-images.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import {
@@ -69,7 +76,6 @@ import { retryThreadRun } from "../threads/thread-retry.js";
 import type { UserSendInput } from "../threads/thread-send.js";
 import { sendAsUser } from "../threads/thread-send.js";
 import { threadSnapshot } from "../threads/thread-snapshot.js";
-import { stopThreadRuns } from "../threads/thread-stop.js";
 import { takeoverReleaser } from "../threads/thread-takeover.js";
 import type { ThreadTarget } from "../threads/thread-target.js";
 import { resolveThreadTarget, threadHead } from "../threads/thread-target.js";
@@ -92,10 +98,15 @@ export function callMarkerClientNonce(callId: string): string {
 /** A send with routines that already has runs saved under its nonce. */
 class SavedSubmission extends Error {}
 
-function calendarDevice(
-  { actor, nativeSessionId }: { actor: Actor; nativeSessionId?: string },
-  key: string,
-) {
+type DeviceContext = { nativeSessionId?: string; desktopDevice?: boolean };
+function originatingSession(context: DeviceContext, key?: string) {
+  return key && key.startsWith(MAC_DEVICE_PREFIX) === Boolean(context.desktopDevice)
+    ? context.nativeSessionId
+    : undefined;
+}
+function calendarDevice(context: DeviceContext & { actor: Actor }, key: string) {
+  const { actor } = context;
+  const nativeSessionId = originatingSession(context, key);
   return nativeSessionId
     ? {
         spaceId: actor.spaceId,
@@ -258,6 +269,27 @@ export function threadsRoutes(ctx: RouterContext) {
         await setMessagePin(deps.prisma, threadId, input.messageId, input.pinned);
         return { ok: true };
       }),
+      cart: authed.threads.cart.handler(async ({ context, input }) => {
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
+          includeArchived: !input.checkout,
+        });
+        assertShownThread(target, input.expectedThreadId);
+        if (input.checkout)
+          await assertCartCheckoutTarget(deps.prisma, context.actor, target, input.checkout);
+        return listThreadCart(deps.prisma, target.threadId);
+      }),
+      addCartItem: authed.threads.addCartItem.handler(async ({ context, input }) => {
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        assertShownThread(target, input.expectedThreadId);
+        await addThreadCartItem(deps.prisma, target.threadId, input);
+        return { ok: true };
+      }),
+      clearCart: authed.threads.clearCart.handler(async ({ context, input }) => {
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        assertShownThread(target, input.expectedThreadId);
+        await clearThreadCart(deps.prisma, target.threadId, input.only);
+        return { ok: true };
+      }),
       messages: authed.threads.messages.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           includeArchived: true,
@@ -331,7 +363,12 @@ export function threadsRoutes(ctx: RouterContext) {
         }
       }),
       send: authed.threads.send.handler(({ context, input }) =>
-        send(context.actor, input, undefined, context.nativeSessionId),
+        send(
+          context.actor,
+          input,
+          undefined,
+          originatingSession(context, input.nativeCalendarDeviceKey),
+        ),
       ),
       nativeCalendarPending: authed.threads.nativeCalendarPending.handler(({ context, input }) => {
         const device = calendarDevice(context, input.deviceKey);
@@ -399,7 +436,12 @@ export function threadsRoutes(ctx: RouterContext) {
         try {
           if (sendHasContent(input)) {
             // A saved message for this nonce is replayed before any of this runs.
-            sent = await send(actor, input, startRoutines, context.nativeSessionId);
+            sent = await send(
+              actor,
+              input,
+              startRoutines,
+              originatingSession(context, input.nativeCalendarDeviceKey),
+            );
           } else {
             // Only the routines: they all commit or none does.
             const started = await withTransactionRetry(() =>
@@ -827,10 +869,13 @@ export function threadsRoutes(ctx: RouterContext) {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {
           allowSubThread: true,
         });
-        const unreadAfterSeq = await markThreadRead(deps.prisma, context.actor, target, {
+        const read = await markThreadRead(deps.prisma, context.actor, target, {
           displayedSeq: input.displayedSeq,
         });
-        return { ok: true as const, unreadAfterSeq };
+        if (read.unreadAfterSeq !== null) {
+          await deps.events.publishSpaceChange?.(context.actor.spaceId, "runs");
+        }
+        return { ok: true as const, ...read };
       }),
       markUnread: authed.threads.markUnread.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input, {

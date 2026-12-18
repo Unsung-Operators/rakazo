@@ -197,6 +197,7 @@ vi.mock("../native/native-action-button", () => ({
 // Cards this file doesn't exercise; each has its own tests.
 vi.mock("./ask-block", () => ({ AskBlock: () => null }));
 vi.mock("../cards/AppConnectCard", () => ({ AppConnectCard: () => null }));
+vi.mock("../integrations/plugin-icon", () => ({ PluginIcon: () => null }));
 vi.mock("../cards/PhoneCallCard", () => ({ PhoneCallCard: () => null }));
 vi.mock("./routine-event-row", () => ({ RoutineEventRows: () => null }));
 vi.mock("../media/audio-attachment", () => ({ AudioAttachment: () => null }));
@@ -976,6 +977,16 @@ describe("thread cards", () => {
     expect(card?.textContent).toContain(longQuestion);
     expect(styleOf(card)).toMatchObject({ maxWidth: 576 });
     expect(styleOf(card).width).toBeUndefined();
+  });
+
+  it("only routes opted-in question details to Markdown", () => {
+    const detail = "The **total** is set.";
+    for (const detailMarkdown of [true, undefined] as const) {
+      renderAsk({ detail, detailFormat: "text", detailMarkdown }, true);
+      const lines = [...container.querySelectorAll("p")].map((line) => line.textContent);
+      expect(lines.includes(detail)).toBe(Boolean(detailMarkdown));
+      expect(container.textContent).toContain(detail);
+    }
   });
 
   it.each([

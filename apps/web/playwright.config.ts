@@ -18,6 +18,7 @@ const prSmokeSpecs = [
   "chat/reply-in-thread.spec.ts",
   "golden.spec.ts",
   "account/first-account-setup.spec.ts",
+  "account/onboarding-model-required.spec.ts",
   "approvals/consequential-approval.spec.ts",
   "bots/bot-crud.spec.ts",
   "bots/routine-execution.spec.ts",
@@ -33,6 +34,7 @@ const prSmokeSpecs = [
   "computers/computer-boot-leave.spec.ts",
   "pages/page-web-app.spec.ts",
   "settings/integration-setup.spec.ts",
+  "shell/point-ask.spec.ts",
   "shell/space-switch.spec.ts",
   "spaces/spaces.spec.ts",
 ];
