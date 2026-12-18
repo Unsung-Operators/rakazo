@@ -353,7 +353,7 @@ it("shows the profile and folds the settings away", async () => {
     [...card.querySelectorAll('label, button[id$="-model"]')].map(
       (node) => node.firstChild?.textContent,
     ),
-  ).toEqual(["Model", "Notifications", "Own computer", "Manage other bots", "Parallel threads"]);
+  ).toEqual(["Model", "Notifications", "Own computer", "Parallel threads", "Manage other bots"]);
 });
 
 it.each([
