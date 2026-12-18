@@ -970,6 +970,10 @@ msgstr "剩餘 {remaining}%"
 msgid "{reviews, plural, one {# review} other {# reviews}}"
 msgstr "{reviews, plural, other {# 則評價}}"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "{running} running"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{runs} runs, {tokens} tokens"
 msgstr "{runs} 次執行，{tokens} 個 token"
@@ -1198,6 +1202,10 @@ msgstr "**星期四**\n"
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "/ month"
 msgstr "/ 月"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr "← 返回主聊天"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
@@ -1431,6 +1439,7 @@ msgstr "{label} 的操作"
 
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Actions for {name}"
 msgstr "{name} 的操作"
 
@@ -4138,6 +4147,7 @@ msgstr "用戶端密鑰（選填）"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "關閉"
@@ -4210,6 +4220,11 @@ msgstr "關閉技能"
 msgid "Close table"
 msgstr "關閉表格"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr "關閉討論串"
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "關閉使用者設定"
@@ -4218,6 +4233,15 @@ msgstr "關閉使用者設定"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "關閉語音設定"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr "已關閉"
+
+#: apps/web/src/pages/shell/chat/bot-context-menu.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Closed threads"
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5154,6 +5178,10 @@ msgstr "無法清除本機工作階段"
 msgid "Could not clear the previous server session"
 msgstr "無法清除上一臺伺服器的工作階段"
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not close the thread"
+msgstr ""
+
 #: apps/mobile/components/cards/ChoiceCard.tsx
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/mobile/components/computers/computer-update-progress.tsx
@@ -5622,6 +5650,10 @@ msgstr "無法載入行事曆。"
 msgid "Could not load chats"
 msgstr "無法載入聊天清單"
 
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not load closed threads."
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "無法載入留言。請再試一次。"
@@ -5825,6 +5857,10 @@ msgstr "無法載入此檔案。"
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "無法載入此頁面。"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr "無法載入討論串列表"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -6066,6 +6102,11 @@ msgstr "無法移除此項目"
 msgid "Could not remove the server"
 msgstr "無法移除伺服器"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr "無法重新命名"
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -6085,6 +6126,10 @@ msgstr "無法重新命名空間"
 msgid "Could not rename the page."
 msgstr "無法重新命名頁面。"
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not rename the thread"
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not rename this page. Try again."
@@ -6093,6 +6138,10 @@ msgstr "無法重新命名此頁面。請再試一次。"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not render chart"
 msgstr "無法渲染圖表"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not reopen the thread"
+msgstr ""
 
 #: apps/mobile/lib/inbox/use-bot-reorder.ts
 msgid "Could not reorder bots"
@@ -6218,6 +6267,10 @@ msgstr "無法儲存模型設定"
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Could not save organization model"
 msgstr "無法儲存組織模型"
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Could not save parallel threads"
+msgstr "無法儲存並行討論串"
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
@@ -6438,6 +6491,12 @@ msgstr "無法朗讀"
 msgid "Could not speak that."
 msgstr "無法朗讀。"
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not start a thread"
+msgstr "無法開始討論串"
+
 #: apps/mobile/lib/calls/live-voice-client.ts
 msgid "Could not start live voice audio."
 msgstr "無法啟動即時語音音訊。"
@@ -6647,6 +6706,11 @@ msgstr "無法更新購物車"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "無法更新預設記憶範圍"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr "無法更新討論串"
 
 #: apps/mobile/lib/pages/page-widget.tsx
 msgid "Could not update the widget"
@@ -8637,6 +8701,10 @@ msgstr "要比較的欄位（選填）"
 msgid "File"
 msgstr "檔案"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr "討論串中暫時無法附加檔案。"
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "電腦上的檔案或資料夾"
@@ -9242,6 +9310,10 @@ msgstr "隱藏側邊欄"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Hide sidebar ([)"
 msgstr "隱藏側邊欄 ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Hide threads of {botName}"
+msgstr ""
 
 #: apps/mobile/components/calls/floating-call.ios.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -10438,6 +10510,11 @@ msgstr "郵件資料夾"
 msgid "Mailbox"
 msgstr "信箱"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr "主聊天"
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -11476,6 +11553,10 @@ msgstr "新增空間"
 msgid "New task"
 msgstr "新增任務"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "New thread"
+msgstr "新增討論串"
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
 msgstr "新增變數"
@@ -11618,6 +11699,10 @@ msgstr "沒有符合的機器人"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "No chat app connected"
 msgstr "尚未連接聊天應用程式"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "No closed threads."
+msgstr ""
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 msgid "No comments yet."
@@ -11883,6 +11968,10 @@ msgstr "尚無任務"
 #: apps/mobile/app/board.tsx
 msgid "No tasks yet."
 msgstr "尚無任務。"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr "還沒有討論串"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
@@ -12474,6 +12563,10 @@ msgstr "結帳前，請先開啟聊天輸入框。"
 msgid "Open the setup link from your server."
 msgstr "請開啟伺服器提供的設定連結。"
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr "開啟討論串"
+
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Open Voice"
@@ -12829,6 +12922,11 @@ msgstr "配對適用於在你電腦上執行的 Rakazo。若要連線到獨立�
 #: apps/mobile/app/pair.tsx
 msgid "Pairing link"
 msgstr "配對連結"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Parallel threads"
+msgstr "並行討論串"
 
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
@@ -13486,6 +13584,11 @@ msgstr "開啟 {app} 的 QR 碼"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Questions, approvals, takeover"
 msgstr "提問、核准和接管"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Queued"
+msgstr "已排隊"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -14161,6 +14264,7 @@ msgstr "正在移除…"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Rename"
 msgstr "重新命名"
 
@@ -14173,6 +14277,10 @@ msgstr "重新命名"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "重新命名分組"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr "重新命名討論串"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
@@ -14194,8 +14302,12 @@ msgid "Renews {day}"
 msgstr "於 {day} 續訂"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "重新開啟"
@@ -14282,6 +14394,11 @@ msgstr "已取消回覆"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "以簡短訊息回覆"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr "在討論串中回覆"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -14745,9 +14862,11 @@ msgid "Running"
 msgstr "執行中"
 
 #: apps/mobile/app/bot-profile.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Running"
 msgstr "執行中"
 
@@ -15895,6 +16014,10 @@ msgstr "顯示側邊欄"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Show sidebar ([)"
 msgstr "顯示側邊欄 ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Show threads of {botName}"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -17654,6 +17777,10 @@ msgstr "此範本已無法使用。"
 msgid "This template was just updated. Check it again."
 msgstr "此範本剛剛更新，請重新查看。"
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "This thread is closed. Reopen it to continue."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
@@ -17672,6 +17799,39 @@ msgstr "已思考"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "對話"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr "討論串操作"
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr "討論串已開始"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Thread title"
+msgstr "討論串標題"
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr "討論串：{0} 則訊息"
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "Threads"
+msgstr "討論串"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Threads of {botName} that were closed. New work in one reopens it."
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Threads over the limit wait their turn. Each thread still runs one step at a time."
+msgstr "超出上限的討論串會排隊等候。每個討論串一次仍只執行一步。"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -17953,6 +18113,7 @@ msgstr "受信任的網站"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -18113,6 +18274,11 @@ msgstr "解除安裝"
 msgid "Unit"
 msgstr "單位"
 
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Unlimited"
+msgstr "不限"
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -18205,6 +18371,14 @@ msgstr "未命名"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "未命名會議"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Untitled thread"
+msgstr "未命名討論串"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"

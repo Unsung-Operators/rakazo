@@ -963,6 +963,10 @@ msgstr "เหลือ {remaining}%"
 msgid "{reviews, plural, one {# review} other {# reviews}}"
 msgstr "{reviews, plural, other {# รีวิว}}"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "{running} running"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{runs} runs, {tokens} tokens"
 msgstr "{runs} การรัน, {tokens} token"
@@ -1191,6 +1195,10 @@ msgstr "**วันพฤหัสบดี**\n"
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "/ month"
 msgstr "/ เดือน"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
@@ -1424,6 +1432,7 @@ msgstr "การดำเนินการสำหรับ {label}"
 
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Actions for {name}"
 msgstr "การดำเนินการสำหรับ {name}"
 
@@ -4131,6 +4140,7 @@ msgstr "Client secret (ไม่บังคับ)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "ปิด"
@@ -4203,6 +4213,11 @@ msgstr "ปิดสกิล"
 msgid "Close table"
 msgstr "ปิดตาราง"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr ""
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "ปิดการตั้งค่าผู้ใช้"
@@ -4211,6 +4226,15 @@ msgstr "ปิดการตั้งค่าผู้ใช้"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "ปิดการตั้งค่าเสียง"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/bot-context-menu.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Closed threads"
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5147,6 +5171,10 @@ msgstr "ล้างเซสชันในเครื่องไม่สำ
 msgid "Could not clear the previous server session"
 msgstr "ล้างเซสชันเซิร์ฟเวอร์ก่อนหน้าไม่สำเร็จ"
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not close the thread"
+msgstr ""
+
 #: apps/mobile/components/cards/ChoiceCard.tsx
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/mobile/components/computers/computer-update-progress.tsx
@@ -5615,6 +5643,10 @@ msgstr "โหลดปฏิทินไม่ได้"
 msgid "Could not load chats"
 msgstr "โหลดแชทไม่สำเร็จ"
 
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not load closed threads."
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "โหลดความคิดเห็นไม่สำเร็จ ลองอีกครั้ง"
@@ -5818,6 +5850,10 @@ msgstr "โหลดไฟล์นี้ไม่สำเร็จ"
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "โหลดหน้านี้ไม่สำเร็จ"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -6059,6 +6095,11 @@ msgstr "นำรายการออกไม่สำเร็จ"
 msgid "Could not remove the server"
 msgstr "นำเซิร์ฟเวอร์ออกไม่สำเร็จ"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr ""
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -6078,6 +6119,10 @@ msgstr "เปลี่ยนชื่อสเปซไม่สำเร็จ
 msgid "Could not rename the page."
 msgstr "เปลี่ยนชื่อหน้าไม่สำเร็จ"
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not rename the thread"
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not rename this page. Try again."
@@ -6086,6 +6131,10 @@ msgstr "เปลี่ยนชื่อหน้านี้ไม่สำเ
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not render chart"
 msgstr "แสดงแผนภูมิไม่สำเร็จ"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not reopen the thread"
+msgstr ""
 
 #: apps/mobile/lib/inbox/use-bot-reorder.ts
 msgid "Could not reorder bots"
@@ -6211,6 +6260,10 @@ msgstr "บันทึกการตั้งค่าโมเดลไม่
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Could not save organization model"
 msgstr "บันทึกโมเดลขององค์กรไม่สำเร็จ"
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Could not save parallel threads"
+msgstr ""
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
@@ -6431,6 +6484,12 @@ msgstr "อ่านออกเสียงไม่สำเร็จ"
 msgid "Could not speak that."
 msgstr "อ่านออกเสียงไม่สำเร็จ"
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not start a thread"
+msgstr ""
+
 #: apps/mobile/lib/calls/live-voice-client.ts
 msgid "Could not start live voice audio."
 msgstr "เริ่มเสียงแบบสดไม่สำเร็จ"
@@ -6640,6 +6699,11 @@ msgstr "อัปเดตตะกร้าไม่ได้"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "อัปเดตขอบเขตความจำเริ่มต้นไม่สำเร็จ"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr ""
 
 #: apps/mobile/lib/pages/page-widget.tsx
 msgid "Could not update the widget"
@@ -8630,6 +8694,10 @@ msgstr "ฟิลด์ที่จะเปรียบเทียบ (ไม�
 msgid "File"
 msgstr "ไฟล์"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "ไฟล์หรือโฟลเดอร์ในคอมพิวเตอร์"
@@ -9235,6 +9303,10 @@ msgstr "ซ่อนแถบด้านข้าง"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Hide sidebar ([)"
 msgstr "ซ่อนแถบด้านข้าง ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Hide threads of {botName}"
+msgstr ""
 
 #: apps/mobile/components/calls/floating-call.ios.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -10431,6 +10503,11 @@ msgstr "โฟลเดอร์อีเมล"
 msgid "Mailbox"
 msgstr "กล่องจดหมาย"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -11469,6 +11546,10 @@ msgstr "สเปซใหม่"
 msgid "New task"
 msgstr "งานใหม่"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "New thread"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
 msgstr "ตัวแปรใหม่"
@@ -11611,6 +11692,10 @@ msgstr "ไม่มีบอทที่ตรงกัน"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "No chat app connected"
 msgstr "ยังไม่ได้เชื่อมต่อแอปแชท"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "No closed threads."
+msgstr ""
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 msgid "No comments yet."
@@ -11876,6 +11961,10 @@ msgstr "ยังไม่มีงาน"
 #: apps/mobile/app/board.tsx
 msgid "No tasks yet."
 msgstr "ยังไม่มีงาน"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr ""
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
@@ -12467,6 +12556,10 @@ msgstr "เปิดช่องเขียนข้อความแชตก
 msgid "Open the setup link from your server."
 msgstr "เปิดลิงก์ตั้งค่าจากเซิร์ฟเวอร์ของคุณ"
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr ""
+
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Open Voice"
@@ -12822,6 +12915,11 @@ msgstr "การจับคู่ใช้สำหรับ Rakazo ที่�
 #: apps/mobile/app/pair.tsx
 msgid "Pairing link"
 msgstr "ลิงก์จับคู่"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Parallel threads"
+msgstr ""
 
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
@@ -13479,6 +13577,11 @@ msgstr "โค้ด QR สำหรับเปิด {app}"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Questions, approvals, takeover"
 msgstr "คำถาม, การอนุมัติ, การเข้าควบคุมแทน"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Queued"
+msgstr "อยู่ในคิว"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -14154,6 +14257,7 @@ msgstr "กำลังนำออก…"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Rename"
 msgstr "เปลี่ยนชื่อ"
 
@@ -14166,6 +14270,10 @@ msgstr "เปลี่ยนชื่อ"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "เปลี่ยนชื่อส่วน"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
@@ -14187,8 +14295,12 @@ msgid "Renews {day}"
 msgstr "ต่ออายุวันที่ {day}"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "เปิดอีกครั้ง"
@@ -14275,6 +14387,11 @@ msgstr "ยกเลิกการตอบกลับแล้ว"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "ตอบเป็นข้อความสั้น ๆ"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -14738,9 +14855,11 @@ msgid "Running"
 msgstr "กำลังรัน"
 
 #: apps/mobile/app/bot-profile.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Running"
 msgstr "กำลังรัน"
 
@@ -15888,6 +16007,10 @@ msgstr "แสดงแถบด้านข้าง"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Show sidebar ([)"
 msgstr "แสดงแถบด้านข้าง ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Show threads of {botName}"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -17647,6 +17770,10 @@ msgstr "เทมเพลตนี้ไม่พร้อมใช้งาน
 msgid "This template was just updated. Check it again."
 msgstr "เทมเพลตนี้เพิ่งอัปเดต ให้ตรวจสอบอีกครั้ง"
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "This thread is closed. Reopen it to continue."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
@@ -17665,6 +17792,39 @@ msgstr "คิดแล้ว"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "เธรด"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr ""
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Thread title"
+msgstr ""
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr ""
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "Threads"
+msgstr ""
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Threads of {botName} that were closed. New work in one reopens it."
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Threads over the limit wait their turn. Each thread still runs one step at a time."
+msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -17946,6 +18106,7 @@ msgstr "เว็บไซต์ที่เชื่อถือ"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -18106,6 +18267,11 @@ msgstr "ถอนการติดตั้ง"
 msgid "Unit"
 msgstr "หน่วย"
 
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Unlimited"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -18198,6 +18364,14 @@ msgstr "ไม่มีชื่อ"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "การประชุมไม่มีชื่อ"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Untitled thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"

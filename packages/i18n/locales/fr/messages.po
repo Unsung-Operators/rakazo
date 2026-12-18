@@ -969,6 +969,10 @@ msgstr "{remaining} % restants"
 msgid "{reviews, plural, one {# review} other {# reviews}}"
 msgstr "{reviews, plural, one {# avis} other {# avis}}"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "{running} running"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{runs} runs, {tokens} tokens"
 msgstr "{runs} exécutions, {tokens} jetons"
@@ -1197,6 +1201,10 @@ msgstr "**Jeudi**\n"
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "/ month"
 msgstr "/ mois"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
@@ -1430,6 +1438,7 @@ msgstr "Actions pour {label}"
 
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Actions for {name}"
 msgstr "Actions pour {name}"
 
@@ -4137,6 +4146,7 @@ msgstr "Secret client (optionnel)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "Fermer"
@@ -4209,6 +4219,11 @@ msgstr "Fermer les compétences"
 msgid "Close table"
 msgstr "Fermer le tableau"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr ""
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "Fermer les paramètres utilisateur"
@@ -4217,6 +4232,15 @@ msgstr "Fermer les paramètres utilisateur"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "Fermer les paramètres vocaux"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/bot-context-menu.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Closed threads"
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5153,6 +5177,10 @@ msgstr "Impossible d'effacer la session locale"
 msgid "Could not clear the previous server session"
 msgstr "Impossible d'effacer la session du serveur précédent"
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not close the thread"
+msgstr ""
+
 #: apps/mobile/components/cards/ChoiceCard.tsx
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/mobile/components/computers/computer-update-progress.tsx
@@ -5621,6 +5649,10 @@ msgstr "Impossible de charger le calendrier."
 msgid "Could not load chats"
 msgstr "Impossible de charger les discussions"
 
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not load closed threads."
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "Impossible de charger les commentaires. Réessayez."
@@ -5824,6 +5856,10 @@ msgstr "Impossible de charger ce fichier."
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "Impossible de charger cette page."
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -6065,6 +6101,11 @@ msgstr "Impossible de retirer l'élément"
 msgid "Could not remove the server"
 msgstr "Impossible de supprimer le serveur"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr ""
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -6084,6 +6125,10 @@ msgstr "Impossible de renommer l'espace"
 msgid "Could not rename the page."
 msgstr "Impossible de renommer la page."
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not rename the thread"
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not rename this page. Try again."
@@ -6092,6 +6137,10 @@ msgstr "Impossible de renommer cette page. Réessayez."
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not render chart"
 msgstr "Impossible d'afficher le graphique"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not reopen the thread"
+msgstr ""
 
 #: apps/mobile/lib/inbox/use-bot-reorder.ts
 msgid "Could not reorder bots"
@@ -6217,6 +6266,10 @@ msgstr "Impossible d'enregistrer les paramètres du modèle"
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Could not save organization model"
 msgstr "Impossible d'enregistrer le modèle d'organisation"
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Could not save parallel threads"
+msgstr ""
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
@@ -6437,6 +6490,12 @@ msgstr "Impossible de parler"
 msgid "Could not speak that."
 msgstr "Impossible de lire ce texte à voix haute."
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not start a thread"
+msgstr ""
+
 #: apps/mobile/lib/calls/live-voice-client.ts
 msgid "Could not start live voice audio."
 msgstr "Impossible de démarrer l’audio de la voix en direct."
@@ -6646,6 +6705,11 @@ msgstr "Impossible de mettre à jour le panier"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "Impossible de mettre à jour la portée de mémoire par défaut"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr ""
 
 #: apps/mobile/lib/pages/page-widget.tsx
 msgid "Could not update the widget"
@@ -8636,6 +8700,10 @@ msgstr "Champs à comparer (optionnel)"
 msgid "File"
 msgstr "Fichier"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "Fichiers ou dossiers de l’ordinateur"
@@ -9241,6 +9309,10 @@ msgstr "Masquer la barre latérale"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Hide sidebar ([)"
 msgstr "Masquer la barre latérale ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Hide threads of {botName}"
+msgstr ""
 
 #: apps/mobile/components/calls/floating-call.ios.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -10437,6 +10509,11 @@ msgstr "Dossiers de messagerie"
 msgid "Mailbox"
 msgstr "Boîte mail"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -11475,6 +11552,10 @@ msgstr "Nouvel espace"
 msgid "New task"
 msgstr "Nouvelle tâche"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "New thread"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
 msgstr "Nouvelle variable"
@@ -11617,6 +11698,10 @@ msgstr "Aucun bot ne correspond"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "No chat app connected"
 msgstr "Aucune application de messagerie connectée"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "No closed threads."
+msgstr ""
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 msgid "No comments yet."
@@ -11882,6 +11967,10 @@ msgstr "Aucune tâche pour l'instant"
 #: apps/mobile/app/board.tsx
 msgid "No tasks yet."
 msgstr "Aucune tâche pour l'instant."
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr ""
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
@@ -12473,6 +12562,10 @@ msgstr "Ouvrez le champ de saisie du chat avant de passer la commande."
 msgid "Open the setup link from your server."
 msgstr "Ouvrez le lien de configuration fourni par votre serveur."
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr ""
+
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Open Voice"
@@ -12828,6 +12921,11 @@ msgstr "L’association concerne Rakazo exécuté sur votre ordinateur. Pour un 
 #: apps/mobile/app/pair.tsx
 msgid "Pairing link"
 msgstr "Lien d’association"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Parallel threads"
+msgstr ""
 
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
@@ -13485,6 +13583,11 @@ msgstr "Code QR pour ouvrir {app}"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Questions, approvals, takeover"
 msgstr "Questions, approbations, interventions"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Queued"
+msgstr "En file d'attente"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -14160,6 +14263,7 @@ msgstr "Retrait en cours…"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Rename"
 msgstr "Renommer"
 
@@ -14172,6 +14276,10 @@ msgstr "Renommer"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "Renommer la section"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
@@ -14193,8 +14301,12 @@ msgid "Renews {day}"
 msgstr "Renouvellement le {day}"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "Rouvrir"
@@ -14281,6 +14393,11 @@ msgstr "Réponse annulée"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "Répondre en messages courts"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -14744,9 +14861,11 @@ msgid "Running"
 msgstr "En cours"
 
 #: apps/mobile/app/bot-profile.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Running"
 msgstr "En cours"
 
@@ -15894,6 +16013,10 @@ msgstr "Afficher la barre latérale"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Show sidebar ([)"
 msgstr "Afficher la barre latérale ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Show threads of {botName}"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -17653,6 +17776,10 @@ msgstr "Ce modèle n'est plus disponible."
 msgid "This template was just updated. Check it again."
 msgstr "Ce modèle vient d'être mis à jour. Vérifiez-le à nouveau."
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "This thread is closed. Reopen it to continue."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
@@ -17671,6 +17798,39 @@ msgstr "Réflexion"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "Fil"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr ""
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Thread title"
+msgstr ""
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr ""
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "Threads"
+msgstr ""
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Threads of {botName} that were closed. New work in one reopens it."
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Threads over the limit wait their turn. Each thread still runs one step at a time."
+msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -17952,6 +18112,7 @@ msgstr "Sites de confiance"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -18112,6 +18273,11 @@ msgstr "Désinstaller"
 msgid "Unit"
 msgstr "Unité"
 
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Unlimited"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -18204,6 +18370,14 @@ msgstr "Sans titre"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "Réunion sans titre"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Untitled thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"

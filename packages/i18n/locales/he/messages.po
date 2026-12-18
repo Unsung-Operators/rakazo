@@ -969,6 +969,10 @@ msgstr "נותרו {remaining}%"
 msgid "{reviews, plural, one {# review} other {# reviews}}"
 msgstr "{reviews, plural, one {ביקורת אחת (#)} two {# ביקורות} other {# ביקורות}}"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "{running} running"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{runs} runs, {tokens} tokens"
 msgstr "{runs} הרצות, {tokens} טוקנים"
@@ -1197,6 +1201,10 @@ msgstr "**יום חמישי**\n"
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "/ month"
 msgstr "/ חודש"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "← Main chat"
+msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
@@ -1430,6 +1438,7 @@ msgstr "פעולות עבור {label}"
 
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Actions for {name}"
 msgstr "פעולות עבור {name}"
 
@@ -4137,6 +4146,7 @@ msgstr "סוד לקוח (אופציונלי)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "סגירה"
@@ -4209,6 +4219,11 @@ msgstr "סגירת המיומנויות"
 msgid "Close table"
 msgstr "סגירת טבלה"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Close thread"
+msgstr ""
+
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 msgid "Close user settings"
 msgstr "סגירת הגדרות המשתמש"
@@ -4217,6 +4232,15 @@ msgstr "סגירת הגדרות המשתמש"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Close voice settings"
 msgstr "סגירת הגדרות הקול"
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Closed"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/bot-context-menu.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Closed threads"
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/shell/bots/browser-routing-setting.tsx
@@ -5153,6 +5177,10 @@ msgstr "לא ניתן לנקות את הסשן המקומי"
 msgid "Could not clear the previous server session"
 msgstr "לא ניתן לנקות את הסשן של השרת הקודם"
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not close the thread"
+msgstr ""
+
 #: apps/mobile/components/cards/ChoiceCard.tsx
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/mobile/components/computers/computer-update-progress.tsx
@@ -5621,6 +5649,10 @@ msgstr "לא ניתן לטעון את לוח השנה."
 msgid "Could not load chats"
 msgstr "לא ניתן לטעון את הצ׳אטים"
 
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not load closed threads."
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "לא ניתן לטעון את התגובות. כדאי לנסות שוב."
@@ -5824,6 +5856,10 @@ msgstr "לא ניתן לטעון את הקובץ הזה."
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "לא ניתן לטעון את הדף הזה."
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "Could not load threads"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -6065,6 +6101,11 @@ msgstr "לא ניתן להסיר את הפריט"
 msgid "Could not remove the server"
 msgstr "לא ניתן להסיר את השרת"
 
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not rename"
+msgstr ""
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
@@ -6084,6 +6125,10 @@ msgstr "לא ניתן לשנות את שם המרחב"
 msgid "Could not rename the page."
 msgstr "לא ניתן לשנות את שם הדף."
 
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not rename the thread"
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not rename this page. Try again."
@@ -6092,6 +6137,10 @@ msgstr "לא ניתן היה לשנות את שם הדף. נסו שוב."
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not render chart"
 msgstr "לא ניתן להציג את התרשים"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Could not reopen the thread"
+msgstr ""
 
 #: apps/mobile/lib/inbox/use-bot-reorder.ts
 msgid "Could not reorder bots"
@@ -6217,6 +6266,10 @@ msgstr "לא ניתן לשמור את הגדרות המודל"
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 msgid "Could not save organization model"
 msgstr "לא ניתן לשמור את המודל הארגוני"
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Could not save parallel threads"
+msgstr ""
 
 #: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/pages/plugins/tool-permissions.tsx
@@ -6437,6 +6490,12 @@ msgstr "לא ניתן להקריא"
 msgid "Could not speak that."
 msgstr "לא ניתן להקריא את זה."
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/sidebar/use-sidebar-threads.ts
+msgid "Could not start a thread"
+msgstr ""
+
 #: apps/mobile/lib/calls/live-voice-client.ts
 msgid "Could not start live voice audio."
 msgstr "לא ניתן לייצא את האודיו. ההקלטה עדיין כאן."
@@ -6646,6 +6705,11 @@ msgstr "לא ניתן היה לעדכן את העגלה"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Could not update the default memory scope"
 msgstr "לא ניתן לעדכן את היקף הזיכרון המוגדר כברירת מחדל"
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Could not update the thread"
+msgstr ""
 
 #: apps/mobile/lib/pages/page-widget.tsx
 msgid "Could not update the widget"
@@ -8636,6 +8700,10 @@ msgstr "שדות להשוואה (אופציונלי)"
 msgid "File"
 msgstr "קובץ"
 
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "Files can't be attached in a thread yet."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "קבצים או תיקיות במחשב"
@@ -9241,6 +9309,10 @@ msgstr "הסתרת סרגל הצד"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Hide sidebar ([)"
 msgstr "הסתרת סרגל הצד ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Hide threads of {botName}"
+msgstr ""
 
 #: apps/mobile/components/calls/floating-call.ios.tsx
 #: apps/mobile/components/cards/PhoneCallCard.tsx
@@ -10437,6 +10509,11 @@ msgstr "תיקיות דואר"
 msgid "Mailbox"
 msgstr "תיבת דואר"
 
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Main chat"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Main memory"
@@ -11475,6 +11552,10 @@ msgstr "מרחב חדש"
 msgid "New task"
 msgstr "משימה חדשה"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "New thread"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New variable"
 msgstr "משתנה חדש"
@@ -11617,6 +11698,10 @@ msgstr "אין בוטים תואמים"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "No chat app connected"
 msgstr "אין אפליקציית צ׳אט מחוברת"
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "No closed threads."
+msgstr ""
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 msgid "No comments yet."
@@ -11882,6 +11967,10 @@ msgstr "אין משימות עדיין"
 #: apps/mobile/app/board.tsx
 msgid "No tasks yet."
 msgstr "אין משימות עדיין."
+
+#: apps/mobile/app/sub-threads/index.tsx
+msgid "No threads yet"
+msgstr ""
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No trigger"
@@ -12473,6 +12562,10 @@ msgstr "יש לפתוח את תיבת הכתיבה של הצ'אט לפני המ�
 msgid "Open the setup link from your server."
 msgstr "יש לפתוח את קישור ההגדרה מהשרת שלך."
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Open thread"
+msgstr ""
+
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Open Voice"
@@ -12828,6 +12921,11 @@ msgstr "צימוד מיועד ל-Rakazo שפועל במחשב שלך. עבור �
 #: apps/mobile/app/pair.tsx
 msgid "Pairing link"
 msgstr "קישור צימוד"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Parallel threads"
+msgstr ""
 
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
@@ -13485,6 +13583,11 @@ msgstr "קוד QR לפתיחת {app}"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Questions, approvals, takeover"
 msgstr "שאלות, אישורים, השתלטות"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Queued"
+msgstr "בתור"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -14160,6 +14263,7 @@ msgstr "מסיר…"
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/components/pages/PageView.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Rename"
 msgstr "שינוי שם"
 
@@ -14172,6 +14276,10 @@ msgstr "שינוי שם"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Rename section"
 msgstr "שינוי שם המקטע"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Rename thread"
+msgstr ""
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Renew for {price}"
@@ -14193,8 +14301,12 @@ msgid "Renews {day}"
 msgstr "מתחדש ב-{day}"
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
 msgid "Reopen"
 msgstr "פתיחה מחדש"
@@ -14281,6 +14393,11 @@ msgstr "התשובה בוטלה"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Reply in short texts"
 msgstr "מענה בהודעות קצרות"
+
+#: apps/mobile/components/thread/message-row.tsx
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Reply in thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Reply sent"
@@ -14744,9 +14861,11 @@ msgid "Running"
 msgstr "פועל"
 
 #: apps/mobile/app/bot-profile.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
 msgid "Running"
 msgstr "פועל"
 
@@ -15894,6 +16013,10 @@ msgstr "הצגת סרגל הצד"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Show sidebar ([)"
 msgstr "הצגת סרגל הצד ([)"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Show threads of {botName}"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -17653,6 +17776,10 @@ msgstr "התבנית הזו כבר לא זמינה."
 msgid "This template was just updated. Check it again."
 msgstr "התבנית הזו עודכנה עכשיו. כדאי לבדוק אותה שוב."
 
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "This thread is closed. Reopen it to continue."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
@@ -17671,6 +17798,39 @@ msgstr "חשב"
 #: apps/mobile/components/thread/thread-header.tsx
 msgid "Thread"
 msgstr "שרשור"
+
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+msgid "Thread actions"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread started"
+msgstr ""
+
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Thread title"
+msgstr ""
+
+#. placeholder {0}: thread.messageCount
+#: apps/web/src/pages/shell/chat/message-threads.tsx
+msgid "Thread: {0} messages"
+msgstr ""
+
+#: apps/mobile/app/_layout.tsx
+#: apps/mobile/components/thread/header/thread-header-right.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+msgid "Threads"
+msgstr ""
+
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+msgid "Threads of {botName} that were closed. New work in one reopens it."
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Threads over the limit wait their turn. Each thread still runs one step at a time."
+msgstr ""
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -17952,6 +18112,7 @@ msgstr "אתרים מהימנים"
 #: apps/mobile/app/peer-chat.tsx
 #: apps/mobile/app/routines.tsx
 #: apps/mobile/app/search.tsx
+#: apps/mobile/app/sub-threads/index.tsx
 #: apps/mobile/components/cards/run-error-actions.tsx
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -18112,6 +18273,11 @@ msgstr "הסרת התקנה"
 msgid "Unit"
 msgstr "יחידה"
 
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bots/parallel-threads-setting.tsx
+msgid "Unlimited"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -18204,6 +18370,14 @@ msgstr "ללא שם"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Untitled meeting"
 msgstr "פגישה ללא שם"
+
+#: apps/mobile/app/sub-threads/index.tsx
+#: apps/mobile/components/thread/sub-thread-bar.tsx
+#: apps/web/src/pages/shell/chat/sub-thread-view.tsx
+#: apps/web/src/pages/shell/sidebar/closed-threads-dialog.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-threads.tsx
+msgid "Untitled thread"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Unverified"
