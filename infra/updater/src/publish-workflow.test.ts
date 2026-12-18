@@ -158,7 +158,9 @@ describe("server image publish workflow", () => {
     expect(production?.if).toContain("vars.PRODUCTION_DEPLOY_ENABLED == 'true'");
     // The fork publishes and deploys nothing; only the upstream repository does.
     expect(production?.if).toContain("github.repository == 'rakazobot/rakazo'");
-    expect(ci.jobs["publish-mobile-update"]?.if).toContain("github.repository == 'rakazobot/rakazo'");
+    expect(ci.jobs["publish-mobile-update"]?.if).toContain(
+      "github.repository == 'rakazobot/rakazo'",
+    );
     expect(ci.jobs["deploy-production"]?.if).toContain("github.repository == 'rakazobot/rakazo'");
     const steps = production?.steps ?? [];
     const build = steps.findIndex((step) => step.uses === nativeAction);
