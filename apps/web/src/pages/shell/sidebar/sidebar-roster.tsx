@@ -40,7 +40,7 @@ import { ClosedThreadsHost } from "./closed-threads-dialog";
 import { SidebarSpace } from "./sidebar-space";
 import { BotThreads, botRowThreadOpen, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
-import { useSidebarThreads } from "./use-sidebar-threads";
+import { sidebarThreadSpaces, useSidebarThreads } from "./use-sidebar-threads";
 import type { useSidebarView } from "./use-sidebar-view";
 
 export function SidebarRoster({
@@ -124,7 +124,12 @@ export function SidebarRoster({
   searching?: boolean;
 }) {
   useRedrawAtMidnight();
-  const threadsState = useSidebarThreads({ userId: useQueryUserId(), sub, openSpaceChat });
+  const threadsState = useSidebarThreads({
+    userId: useQueryUserId(),
+    spaceIds: sidebarThreadSpaces(sidebarGroups),
+    sub,
+    openSpaceChat,
+  });
   const threads = threadsState.enabled ? threadsState : undefined;
   const { t } = useLingui();
   const picker = inboxFilterPicker(inbox, t`All organizations`);

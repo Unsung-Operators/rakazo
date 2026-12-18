@@ -81,6 +81,7 @@ import {
 } from "../../storage/thread-artifacts.prompt.js";
 import { helperToolAllowed } from "../../tasks/background-helpers.js";
 import { TASK_CATALOG_GUIDANCE } from "../../tasks/task-catalog.prompt.js";
+import { threadToolsOffered } from "../../tasks/thread-tasks.js";
 import { agentConnectionTools } from "../../tools/builtin.tool-definition.js";
 import { closeThreadToolEnabled } from "../../tools/thread-tools.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
@@ -821,6 +822,8 @@ export async function selectRunTools(
       ownPromptOnly: ownerComputerRoutine,
       routineItemsEnabled: Boolean(parts.records.routineItems),
       closeThreadEnabled: closeThreadToolEnabled() && !conversationThread.groupId,
+      threadToolsEnabled:
+        threadToolsOffered(conversationThread) && run.trigger !== BACKGROUND_HELPER_TRIGGER,
       meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
       teamChatCapabilities: await teamChatRunCapabilities(deps, run, conversationThread),
       nativeMemoryEnabled: parts.turnContext.nativeMemoryEnabled,
