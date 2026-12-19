@@ -30,6 +30,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from 
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
+import { ComputerAwake } from "../../../components/computers/ComputerAwake";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { PagesList } from "../../../components/pages/PagesList";
@@ -782,6 +783,7 @@ export function BotSettings({
                 onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}
               />
               {/* Read only once the settings are open: listing versions reads object storage. */}
+              {settingsOpen && canEdit ? <ComputerAwake botId={bot.id} /> : null}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}
               {settingsOpen ? <BrowserRoutingSetting key={bot.id} botId={bot.id} /> : null}
               {settingsOpen && clientFeatureEnabled(meQuery.data?.features, "parallel_threads") ? (

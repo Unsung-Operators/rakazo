@@ -24,6 +24,7 @@ export function describeRoutineTiming(row: {
 export type RoutineView = {
   name: string;
   prompt: string;
+  sendToMessagingApp: boolean;
   inChat: boolean;
   historyControls?: unknown;
   threadMode?: string;
@@ -42,6 +43,7 @@ export function routineChanges(before: RoutineView, after: RoutineView) {
   for (const key of [
     "name",
     "prompt",
+    "sendToMessagingApp",
     "inChat",
     "historyControls",
     "threadMode",
@@ -98,6 +100,7 @@ export function routineApprovalLines(changes: RoutineApprovalChange[]): string[]
     schedule: "Schedule",
     timezone: "Time zone",
     nextRun: "Next run",
+    sendToMessagingApp: "Send replies to linked messaging app",
     inChat: "Where it runs",
     prompt: "Instructions",
   };
@@ -106,6 +109,7 @@ export function routineApprovalLines(changes: RoutineApprovalChange[]): string[]
       // Put continuation lines inside the value, so they cannot look like another approval field.
       if (typeof value === "string") return value.replace(/\r\n|[\r\n\u2028\u2029]/g, "\n    ");
       if (value === null) return "None";
+      if (field === "sendToMessagingApp") return value ? "On" : "Off";
       return field === "inChat"
         ? value
           ? "In this chat"

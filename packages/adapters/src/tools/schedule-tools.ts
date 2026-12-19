@@ -176,6 +176,7 @@ type ScheduleCreateInput = {
   target?: { botId: string; threadId: string };
   name: string;
   prompt: string;
+  sendToMessagingApp?: boolean;
   inChat?: boolean;
   /** The tool's `historyControls`, checked here. */
   historyControls?: unknown;
@@ -354,6 +355,7 @@ export async function createScheduleFromTool(deps: ScheduleToolDeps, input: Sche
         crons: eventsOnly ? [] : [resolved.cron],
         timezone,
         notify: true,
+        sendToMessagingApp: input.sendToMessagingApp,
         inChat: input.inChat ?? false,
         ...historyControlsData(controls),
         threadMode: threadMode ?? defaultRoutineThreadMode(events),
@@ -430,6 +432,8 @@ export function scheduleCreateFields(args: Record<string, unknown>) {
   return {
     name: String(args.name ?? ""),
     prompt: String(args.prompt ?? ""),
+    sendToMessagingApp:
+      typeof args.sendToMessagingApp === "boolean" ? args.sendToMessagingApp : undefined,
     inChat: args.inChat === true,
     historyControls: isScheduleValueProvided(args.historyControls)
       ? args.historyControls
@@ -498,6 +502,7 @@ async function createWatchFromTool(
     prompt: string;
     timezone?: string;
     schedule: Record<string, unknown>;
+    sendToMessagingApp?: boolean;
     events: RoutineEvents;
     threadMode?: RoutineThreadMode | undefined;
     endAt?: string;
@@ -553,6 +558,7 @@ async function createWatchFromTool(
         crons: [],
         timezone,
         notify: true,
+        sendToMessagingApp: input.sendToMessagingApp,
         active: true,
         ...historyControlsData(input.historyControls),
         ...(input.threadMode ? { threadMode: input.threadMode } : {}),
@@ -649,6 +655,7 @@ export async function listSchedulesFromTool(
       name: row.name,
       prompt: row.prompt,
       crons: row.crons,
+      sendToMessagingApp: row.sendToMessagingApp,
       inChat: row.inChat,
       ...(row.threadMode !== "main" ? { threadMode: row.threadMode } : {}),
       active: row.active,

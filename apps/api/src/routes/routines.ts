@@ -681,6 +681,7 @@ export function routinesRoutes(ctx: RouterContext) {
                   }
                 : {}),
               ...(input.threadMode !== undefined ? { threadMode: input.threadMode } : {}),
+              sendToMessagingApp: input.sendToMessagingApp,
               rememberItems: input.rememberItems,
               // Changing the prompt without this clears it (see the routines table's trigger).
               ...(computerPromptHash === undefined ? {} : { computerPromptHash }),

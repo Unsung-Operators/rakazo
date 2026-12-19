@@ -17,6 +17,7 @@ import {
   isMidTurnCardMessage,
   isPeerReceiptBlocks,
   liveMessageComposing,
+  replyPageBlocks,
   selectableMessageText,
   skippableMessageImages,
   speechFromBlocks,
@@ -75,6 +76,7 @@ export type MessageRowActions = {
   speak: (message: MobileMessage) => void;
   react: (message: MobileMessage, reaction: MessageReaction) => Promise<boolean>;
   markUnread: (message: MobileMessage) => void;
+  sharePage: (messageId: string, hasChart: boolean) => void;
   skipImage: (input: { messageId: string; artifactId: string }) => void;
   setPin: (input: { messageId: string; pinned: boolean }) => void;
   answer: (
@@ -288,6 +290,19 @@ export const MessageRow = memo(function MessageRow({
         onPress: () => actions.skipImage({ messageId: message.id, artifactId: image.artifactId }),
       }),
     );
+    const sharePage =
+      !readOnly && replyPageBlocks(message).length
+        ? {
+            name: "sharePage",
+            text: t`Share as page`,
+            icon: "document-outline" as const,
+            onPress: () =>
+              actions.sharePage(
+                message.id,
+                message.blocks.some((block) => block.kind === "chart"),
+              ),
+          }
+        : undefined;
     const menuActions = [
       ...(!readOnly ? [{ name: "reply", text: t`Reply`, onPress: reply }] : []),
       ...(includeUnread ? [{ name: "unread", text: t`Mark as unread`, onPress: markUnread }] : []),
@@ -316,6 +331,7 @@ export const MessageRow = memo(function MessageRow({
         : []),
       ...(includeSpeak ? [{ name: "speak", text: t`Speak message`, onPress: speakMessage }] : []),
       ...(includeSelect ? [{ name: "select", text: t`Select text`, onPress: select }] : []),
+      ...(sharePage ? [sharePage] : []),
       { name: "copy", text: t`Copy`, onPress: copy },
       ...(includeSelectMessages
         ? [{ name: "selectMessages", text: t`Select messages`, onPress: selectMessages }]
@@ -353,6 +369,7 @@ export const MessageRow = memo(function MessageRow({
         thread: includeThread,
       },
     });
+    if (sharePage) menu.push({ id: sharePage.name, title: sharePage.text });
     menu.push(...imageActions.map(({ name, text }) => ({ id: name, title: text })));
     const openSheet = (event: GestureResponderEvent) =>
       presentMessageMenu({
@@ -405,6 +422,7 @@ export const MessageRow = memo(function MessageRow({
               : []),
           ],
           [
+            ...(sharePage ? [sharePage] : []),
             { name: "copy", text: t`Copy`, icon: "copy-outline" as const, onPress: copy },
             ...imageActions.map((action) => ({ ...action, icon: "image-outline" as const })),
             ...(includeSelectMessages
@@ -475,6 +493,7 @@ export const MessageRow = memo(function MessageRow({
         }
         if (id === "reply") reply();
         if (id === "thread") replyInThread();
+        if (id === sharePage?.name) sharePage.onPress();
         if (id === "copy") copy();
         if (id === "copyId") copyId();
         if (id === "quote") quote();

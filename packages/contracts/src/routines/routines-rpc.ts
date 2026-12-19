@@ -61,6 +61,7 @@ export const routinesRpc = {
             /** Null makes the routine follow its bot's controls again. */
             historyControls: HistoryControlsSchema.nullable().optional(),
             threadMode: RoutineThreadModeSchema.optional(),
+            sendToMessagingApp: z.boolean().optional(),
             rememberItems: z.boolean().optional(),
             /**
              * Only the owner of the routine and its bot, with a computer paired, may send it. Turning

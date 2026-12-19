@@ -96,6 +96,7 @@ export function routineRowData(
         webhookEnabled: input.webhookEnabled,
         githubEnabled: input.githubEnabled,
       }),
+    sendToMessagingApp: input.sendToMessagingApp,
     rememberItems: input.rememberItems,
     active: input.active,
     webhookEnabled: input.webhookEnabled,
@@ -136,6 +137,7 @@ export function mapRoutine(row: {
   inChat: boolean;
   historyControls?: unknown;
   threadMode?: "main" | "new" | "keyed";
+  sendToMessagingApp?: boolean;
   rememberItems?: boolean;
   webhookEnabled: boolean;
   githubEnabled: boolean;
@@ -164,6 +166,7 @@ export function mapRoutine(row: {
     inChat: row.inChat,
     historyControls: readHistoryControls(row.historyControls, { table: "routines", id: row.id }),
     threadMode: row.threadMode ?? "main",
+    sendToMessagingApp: row.sendToMessagingApp ?? false,
     rememberItems: row.rememberItems ?? false,
     webhookEnabled: row.webhookEnabled,
     githubEnabled: row.githubEnabled,

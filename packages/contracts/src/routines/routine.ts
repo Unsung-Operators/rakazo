@@ -233,6 +233,7 @@ export const RoutineSchema = z.object({
   historyControls: HistoryControlsSchema.nullable().default(null),
   /** Where its runs happen. Absent on older servers, which run everything in the chat. */
   threadMode: RoutineThreadModeSchema.default("main"),
+  sendToMessagingApp: z.boolean().optional(),
   rememberItems: z.boolean().optional(),
   webhookEnabled: z.boolean(),
   githubEnabled: z.boolean(),
@@ -296,6 +297,7 @@ export const CreateRoutineInput = z
     historyControls: HistoryControlsSchema.nullable().default(null),
     /** Left out, a routine started by events gets `new` and any other `main`. */
     threadMode: RoutineThreadModeSchema.optional(),
+    sendToMessagingApp: z.boolean().optional(),
     rememberItems: z.boolean().optional(),
     active: z.boolean().default(false),
     webhookEnabled: z.boolean().default(false),
