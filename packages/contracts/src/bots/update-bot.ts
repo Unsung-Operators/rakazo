@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { ConversationModeSchema, Id, ReplyModeSchema, ThinkingLevelSchema } from "../ids.js";
-import { HistoryDefaultScopeSchema } from "../threads/history.js";
 import { TEAM_CHAT_RULES_MAX_LENGTH } from "../threads/external-conversations.js";
+import { HistoryDefaultScopeSchema } from "../threads/history.js";
 import { BotSettingsValuesSchema } from "../threads/message-blocks.js";
 import {
   BOT_DESCRIPTION_MAX_LENGTH,
