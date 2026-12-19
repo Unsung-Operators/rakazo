@@ -6,6 +6,7 @@ import {
   firstWatchCheck,
   listAgentSkillRecords,
   ownerComputerRefusal,
+  parsePlaybook,
   parseRoutineWatch,
   parseRoutineWatchState,
   routineComputerFingerprint,
@@ -20,13 +21,17 @@ import {
   RoutineEmailSendersSchema,
   RoutineEventFiltersSchema,
 } from "@rakazo/contracts";
+import type { SkillRecord } from "@rakazo/core";
 import {
   ClientError,
   displayName,
+  formatSkillRunPrompt,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
   nextCronDateAcrossStrict,
+  promptInvokesSkill,
   routineScheduleDelayed,
+  routineSkillSnapshot,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -91,6 +96,7 @@ export function routineRowData(
         webhookEnabled: input.webhookEnabled,
         githubEnabled: input.githubEnabled,
       }),
+    sendToMessagingApp: input.sendToMessagingApp,
     rememberItems: input.rememberItems,
     active: input.active,
     webhookEnabled: input.webhookEnabled,
@@ -131,6 +137,7 @@ export function mapRoutine(row: {
   inChat: boolean;
   historyControls?: unknown;
   threadMode?: "main" | "new" | "keyed";
+  sendToMessagingApp?: boolean;
   rememberItems?: boolean;
   webhookEnabled: boolean;
   githubEnabled: boolean;
@@ -159,6 +166,7 @@ export function mapRoutine(row: {
     inChat: row.inChat,
     historyControls: readHistoryControls(row.historyControls, { table: "routines", id: row.id }),
     threadMode: row.threadMode ?? "main",
+    sendToMessagingApp: row.sendToMessagingApp ?? false,
     rememberItems: row.rememberItems ?? false,
     webhookEnabled: row.webhookEnabled,
     githubEnabled: row.githubEnabled,
@@ -436,12 +444,50 @@ export async function findRoutineTestRun(
   });
 }
 
+/** Resolve both kinds of skills before computing a Page revision or queuing a manual run. */
+export async function manualRoutineInstructions(
+  prisma: PrismaClient,
+  actor: Actor,
+  target: Awaited<ReturnType<typeof routineTestTarget>>,
+  skills: readonly SkillRecord[],
+) {
+  const { routine, botId, threadId } = target;
+  const snapshot = routineSkillSnapshot(routine.prompt, skills);
+  if (routine.computerPromptHash) return snapshot;
+  const taught = await prisma.taughtSkill.findMany({
+    where: {
+      spaceId: actor.spaceId,
+      botId,
+      userId: actor.userId,
+      status: "saved",
+      OR: [
+        { memberUserId: null },
+        {
+          memberUserId: actor.userId,
+          space: { threads: { some: { id: threadId, memberUserId: actor.userId } } },
+        },
+      ],
+    },
+    select: { name: true, goal: true, playbook: true },
+    orderBy: { id: "asc" },
+  });
+  const match = taught.find((skill) =>
+    promptInvokesSkill(routine.prompt, skill.name || skill.goal),
+  );
+  if (!match) return snapshot;
+  const instructions = formatSkillRunPrompt(
+    match.name || match.goal.slice(0, 80),
+    parsePlaybook(match.playbook),
+  );
+  return { ...snapshot, prompt: `${instructions}\n\n${snapshot.prompt}` };
+}
+
 /** Task + run commit together; a run already saved under the nonce fails the insert. */
 export async function createRoutineTestRun(
   tx: Prisma.TransactionClient,
   actor: Actor,
   target: Awaited<ReturnType<typeof routineTestTarget>>,
-  prompt: string,
+  instructions: ReturnType<typeof routineSkillSnapshot>,
   nonce: string | undefined,
 ) {
   const { routine, botId, threadId } = target;
@@ -451,7 +497,8 @@ export async function createRoutineTestRun(
       botId,
       threadId,
       userId: actor.userId,
-      prompt,
+      ...instructions,
+      routinePromptSnapshot: true,
       status: "queued",
     },
   });

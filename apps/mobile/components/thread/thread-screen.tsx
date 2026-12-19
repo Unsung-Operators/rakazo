@@ -2,25 +2,38 @@ import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import {
+  activeThreadRuns,
   buildComposerMentionOptions,
   chatUserBubbleColors,
+  isComposingProgress,
   isRunWaitingOnUser,
   isRunWorking,
   liveActivityLine,
-  liveMessageComposing,
   messageAuthorName,
   newClientId,
   newestPageCards,
+  resolvePersonaColorDef,
   displayName as safeDisplayName,
   shownBotThreadId,
   workingRoutineName,
 } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
 import { imageSkipFailedLabel } from "@rakazo/i18n/image-skip";
+import { replyPageDescription } from "@rakazo/i18n/page-review";
+import { modelRetryLabel } from "@rakazo/i18n/run-error";
+import { workingFallback } from "@rakazo/i18n/working-label";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Alert, I18nManager, Platform, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,6 +52,7 @@ import {
   useContentBottomInset,
 } from "../../lib/layout/content-bottom-inset";
 import { useSplitView } from "../../lib/layout/split-view";
+import { announceToScreenReader } from "../../lib/native/announce";
 import { useThemedStyles } from "../../lib/native/native";
 import { NewestPageCards } from "../../lib/pages/page-card";
 import { useChatOnScreen } from "../../lib/pages/page-card-detail";
@@ -94,6 +108,8 @@ import { createThreadHeaderStyles } from "./header/thread-header-styles";
 import { QuoteSheet } from "./quote-sheet";
 import { SelectionBar } from "./selection-bar";
 import { SubThreadBar } from "./sub-thread-bar";
+import { useThreadCart } from "./thread-cart";
+import { ThreadCartContext } from "./thread-cart-context";
 import { ThreadComposerDock } from "./thread-composer-dock";
 import { ThreadEdgeFade } from "./thread-edge-fade";
 import { ThreadErrorNotice, ThreadFetchErrorNotice } from "./thread-error-notice";
@@ -128,6 +144,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const { inboxShown, contentWidth: windowWidth } = useSplitView();
   const nativeHeaderHeight = useHeaderHeight();
   const headerHeight = threadHeaderFloats() ? nativeHeaderHeight : 0;
+  const call = useCallSession();
   const insets = useSafeAreaInsets();
   // An unfolded or tablet window keeps messages and the composer in a centred reading column.
   const columnInsets = readableGutters(windowWidth, {
@@ -164,9 +181,10 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     !groupId && typeof subThreadParam === "string" && subThreadParam ? subThreadParam : undefined;
   const capabilities = chatCapabilities({ botId, groupId, subThreadId });
   const [barHeight, setBarHeight] = useState(0);
-  const headerClearance = threadHeaderClearance(headerHeight + (subThreadId ? barHeight : 0));
+  const headerClearance = threadHeaderClearance(
+    headerHeight + (call && Platform.OS === "ios" ? 88 : 0) + (subThreadId ? barHeight : 0),
+  );
   useLiveStream(focused);
-  const call = useCallSession();
   const rootAvoidsKeyboard = useContext(CallKeyboardContext);
   const contentBottomInset = useContentBottomInset();
   const onCall = Boolean(botId) && call?.botId === botId;
@@ -229,6 +247,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     readOnly,
     displayedSeq,
     snapshotReady: snap !== null,
+    hasNewerMessages: pinnedNewerCursor !== null,
   });
   const markCaughtUp = () => setReadBoundary({ visit: readVisit.current.visit, seq: null });
   const artifactTarget: MobileArtifactTarget | undefined = groupId
@@ -294,7 +313,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     [snap, threadKey],
   );
   const feedback = useThreadFeedback(threadKey, newClientId, echoed);
-  const { error, setError } = feedback;
+  const { error, errorFromFetch, setError } = feedback;
+  const setFetchError = (value: string | null) => setError(value, { fetch: true });
   const [selectableText, setSelectableText] = useState<string | null>(null);
   const transcript = useThreadTranscript(snap?.messages, inGroup);
   const { reactionView, peerTranscript, setExpandedPeerMarkers } = transcript;
@@ -354,11 +374,15 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       ? snap.run?.status
       : (titleBot?.threadStatus ?? snap?.run?.status);
   // Only reply text being written replaces the footer; earlier sentences above a tool call don't.
-  const hasLiveProgress = visibleMessages.some(
-    (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
-  );
-  const activityLine = liveActivityLine(snap?.messages ?? []);
-  const workingRoutine = workingRoutineName(snap?.activeRuns ?? (snap?.run ? [snap.run] : []));
+  const hasLiveProgress = visibleMessages.some(isComposingProgress);
+  const activity = liveActivityLine(snap?.messages ?? []);
+  const retryLabel = modelRetryLabel(activity);
+  const activityLine = retryLabel ?? (activity?.text.trim() || undefined);
+  useEffect(() => {
+    if (focused && retryLabel) announceToScreenReader(retryLabel);
+  }, [focused, retryLabel]);
+  const workingRuns = activeThreadRuns(snap ?? null).filter((run) => isRunWorking(run.status));
+  const workingRoutine = workingRoutineName(workingRuns);
   const userBubble = useMemo(
     () => (!inGroup && titleBot ? chatUserBubbleColors(titleBot.color, titleBot.id) : undefined),
     [inGroup, titleBot?.color, titleBot?.id],
@@ -436,7 +460,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     activeGroupId,
     readVisibleTarget,
     setExpandedPeerMarkers,
-    setError,
+    setError: setFetchError,
     onRefreshed: feedback.refreshed,
     refreshMentionBots,
     markReadIfVisible,
@@ -540,10 +564,21 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     readOnly,
     jump,
   });
+  const cart = useThreadCart({
+    target: groupId ? { groupId } : { botId },
+    expectedThreadId:
+      snap && (groupId ? snap.groupId === groupId : botId && snap.botId === botId)
+        ? snap.threadId
+        : undefined,
+    focused: focused && foreground && !subThreadId,
+    readOnly,
+    checkoutComposer: showingSaved || selection.ids ? undefined : composer.checkoutComposer,
+  });
 
   const threadsOn = useSubThreadsEnabled();
   const headerOptions = useThreadHeader({
     threadsOn,
+    threadId: shownThreadId,
     botId,
     groupId,
     inGroup,
@@ -553,12 +588,25 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     titleName,
     groupMembers,
     currentBotStatus,
+    canManageAccess: currentBot?.canManageAccess,
     composingBots,
     onShowPins: pins.show,
+    onShowCart: cart.show,
+    cartCount: cart.count,
     onCleared: history.clear,
     subThreadId,
   });
 
+  const retryRefresh = useSave({
+    save: () => refresh(),
+    onFailed: (err) => setFetchError(errorText(err)),
+  });
+  const replyPage = useSave({
+    save: (messageId: string, send) =>
+      send("threads/createReplyPage", { ...(groupId ? { groupId } : { botId }), messageId }),
+    onSaved: ({ pageId }) => router.push({ pathname: "/page-share", params: { pageId } }),
+    onFailed: (error) => Alert.alert(t`Could not create page`, errorText(error, t`Try again.`)),
+  });
   const skipImage = useSave<{ messageId: string; artifactId: string }>({
     save: (input, send) =>
       send("threads/skipImage", { ...chatRpcTarget({ botId, groupId, subThreadId }), ...input }),
@@ -578,6 +626,11 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     (error) => Alert.alert(t`Could not start a thread`, errorText(error)),
   );
   const rowActions = useLatestRowActions({
+    sharePage: (id, hasChart) =>
+      Alert.alert(t`Create a private page?`, replyPageDescription(hasChart), [
+        { text: t`Cancel`, style: "cancel" },
+        { text: t`Create page`, onPress: () => replyPage.run(id) },
+      ]),
     skipImage: skipImage.run,
     helperToggle: scroll.helperToggle,
     reply: replyToMessage,
@@ -620,13 +673,14 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     dismissChoice: transcript.dismissChoice,
     openPeerChat: (peer) => {
       if (!botId) return;
+      const other = mentionBots.find((bot) => bot.id === peer.peerBotId);
       router.push({
         pathname: "/peer-chat",
         params: {
           botId,
           botName: displayName,
-          botColor: currentBot?.color,
-          peerBotColor: mentionBots.find((bot) => bot.id === peer.peerBotId)?.color,
+          botColor: currentBot && resolvePersonaColorDef(botId, currentBot.color).hex,
+          peerBotColor: other && resolvePersonaColorDef(other.id, other.color).hex,
           ...peer,
         },
       });
@@ -658,7 +712,10 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   });
 
   const workingBots =
-    !inGroup && titleBot && isRunWorking(currentBotStatus) && !hasLiveProgress
+    !inGroup &&
+    titleBot &&
+    isRunWorking(currentBotStatus) &&
+    (!hasLiveProgress || Boolean(retryLabel))
       ? [
           {
             id: titleBot.id,
@@ -679,15 +736,17 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
         : [];
   const workingFooter = (
     <ThreadWorkingFooter
+      startedAt={
+        activity?.quotaRetryAt === undefined && workingRuns.length === 1
+          ? workingRuns[0]?.startedAt
+          : undefined
+      }
       bots={workingBots.map((bot) => ({
         ...bot,
         composing: composingBots.split(",").includes(bot.id),
       }))}
       atBottom={!scroll.state.detached}
-      label={
-        activityLine ??
-        (workingRoutine ? t`Running ${ph({ name: workingRoutine })}…` : t`Thinking…`)
-      }
+      label={activityLine ?? workingFallback(snap?.messages ?? [], workingRoutine)}
     />
   );
 
@@ -704,7 +763,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       key={attempt.clientNonce}
       attempt={attempt}
       needsModel={needsModel}
-      onRetry={() => composer.retry(attempt)}
+      onRetry={readOnly ? undefined : () => composer.retry(attempt)}
       onDelete={() => feedback.discard(attempt)}
       userBubble={userBubble}
     />
@@ -725,133 +784,151 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   );
 
   return (
-    <Animated.View style={[{ flex: 1, backgroundColor: tokens.background }, keyboardPadding]}>
-      <Stack.Screen options={headerOptions} />
-      {subThreadId && botId ? (
-        <SubThreadBar
-          botId={botId}
-          subThreadId={subThreadId}
-          name={typeof name === "string" ? name : undefined}
-          top={headerHeight}
-          onHeight={setBarHeight}
-        />
-      ) : null}
-      {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
-      <View style={{ flex: 1 }}>
-        <NewestPageCards.Provider value={newestPages}>
-          <ThreadMessageList
-            scroll={scroll}
-            pinnedListHandlers={paging.pinnedListHandlers}
-            threadKey={threadKey}
-            headerClearance={headerClearance}
-            bottomInset={bottomInset}
-            columnPadding={columnPadding}
-            visibleMessages={visibleMessages}
-            liveItems={liveItems}
-            renderItem={renderItem}
-            renderMessageRow={renderMessageRow}
-            extraData={listExtraData}
-            loadEarlierControl={loadEarlierControl}
-            failedSendBubbles={failedSendBubbles}
-            errorNotice={errorNotice}
-            workingFooter={workingFooter}
-            loadingNewer={paging.loadingNewer}
-            showLatest={showLatest}
-          />
-        </NewestPageCards.Provider>
-        {headerHeight > 0 ? (
-          // Ends halfway down the floating header's 44pt pills.
-          <ThreadEdgeFade
-            edge="top"
-            style={{ height: headerHeight - THREAD_HEADER_PILL_BOTTOM_INSET - 22 }}
+    <ThreadCartContext value={cart.context}>
+      <Animated.View style={[{ flex: 1, backgroundColor: tokens.background }, keyboardPadding]}>
+        <Stack.Screen options={headerOptions} />
+        {subThreadId && botId ? (
+          <SubThreadBar
+            botId={botId}
+            subThreadId={subThreadId}
+            name={typeof name === "string" ? name : undefined}
+            top={headerHeight}
+            onHeight={setBarHeight}
           />
         ) : null}
-        {/* Shrinks (the suggestion lists scroll) so the input and Send stay above the keyboard. */}
-        <ThreadComposerDock
-          hidden={readOnly}
-          keyboardProgress={keyboard.progress}
-          columnPadding={columnPadding}
-          notice={<ThreadFetchErrorNotice error={error} showingSaved={showingSaved} />}
-          onHeight={setDockHeight}
-          replyTarget={replyTarget}
-          authorOf={(message) =>
-            messageAuthorName(
-              message ?? {},
-              userId,
-              (replyBotId) => botDisplayName(snap?.members, mentionBots, replyBotId) ?? displayName,
-              { you: t`You`, bot: t`Bot` },
-            )
-          }
-          replyQuotes={replyQuotes}
-          onRemoveQuote={composer.removeQuote}
-          onCommentQuote={composer.setQuoteComment}
-          threadTarget={artifactTarget}
-          onDismissReply={() => replyToMessage(null)}
-          attachmentNotice={attachments.attachmentNotice}
-          attachments={attachments.activePendingAttachments}
-          selectionBar={
-            selection.ids ? (
-              <SelectionBar
-                count={selection.count}
-                onCancel={selection.cancel}
-                onCopy={() => void selection.copy()}
+        {/* The keyboard's padding shrinks this, so the floating composer rides above it. */}
+        <View style={{ flex: 1 }}>
+          <NewestPageCards.Provider value={newestPages}>
+            <ThreadMessageList
+              scroll={scroll}
+              pinnedListHandlers={paging.pinnedListHandlers}
+              threadKey={threadKey}
+              headerClearance={headerClearance}
+              bottomInset={bottomInset}
+              columnPadding={columnPadding}
+              visibleMessages={visibleMessages}
+              liveItems={liveItems}
+              renderItem={renderItem}
+              renderMessageRow={renderMessageRow}
+              extraData={listExtraData}
+              loadEarlierControl={loadEarlierControl}
+              failedSendBubbles={failedSendBubbles}
+              errorNotice={errorNotice}
+              workingFooter={workingFooter}
+              loadingNewer={paging.loadingNewer}
+              showLatest={showLatest}
+            />
+          </NewestPageCards.Provider>
+          {headerHeight > 0 ? (
+            // Ends halfway down the floating header's 44pt pills.
+            <ThreadEdgeFade
+              edge="top"
+              style={{ height: headerHeight - THREAD_HEADER_PILL_BOTTOM_INSET - 22 }}
+            />
+          ) : null}
+          {/* Shrinks (the suggestion lists scroll) so the input and Send stay above the keyboard. */}
+          <ThreadComposerDock
+            hidden={readOnly}
+            keyboardProgress={keyboard.progress}
+            columnPadding={columnPadding}
+            notice={
+              <ThreadFetchErrorNotice
+                error={error}
+                showingSaved={showingSaved && errorFromFetch}
+                retry={
+                  errorFromFetch && (showingSaved || !snap)
+                    ? { onPress: () => retryRefresh.run(), busy: retryRefresh.pending }
+                    : undefined
+                }
               />
-            ) : undefined
-          }
-          onRemoveAttachment={(id) =>
-            attachments.setPendingAttachments((current) => current.filter((item) => item.id !== id))
-          }
-        >
-          <ThreadComposer
-            key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
-            ref={composer.composerRef}
-            draftScope={draftScope}
-            agentSkills={agentSkills}
-            composerMentionTargets={composerMentionTargets}
-            onMentionRequested={handleMentionRequested}
-            composerPrompt={composerPrompt}
-            replyTargetId={replyTarget?.id}
-            replyQuotes={replyQuotes.map(({ message, text, comment }) => ({
-              messageId: message.id,
-              text,
-              ...(comment ? { comment } : {}),
-            }))}
-            attachmentIds={attachments.activePendingAttachments.map((attachment) => attachment.id)}
-            botId={botId}
-            onCall={onCall}
-            // Until the bot's chat is known, a send could land in a chat a mode switch replaced.
-            sending={attachments.shareImporting || Boolean(botId && !shownThreadId)}
-            styles={styles}
-            attachActions={capabilities.canAttach ? attachments.attachActions : []}
-            attachFrom={attachments.attachFrom}
-            send={composer.send}
-            startVoiceCall={capabilities.canCall ? startVoiceCall : noVoiceCall}
-            onSlashAction={composer.runSlashAction}
-            onEmptied={composer.composerEmptied}
-            model={composerModel}
-          />
-        </ThreadComposerDock>
-      </View>
-      {selectableText !== null ? (
-        <SelectTextSheet text={selectableText} onClose={() => setSelectableText(null)} />
-      ) : null}
-      <RunErrorSheet
-        details={detailsOpen ? runError : null}
-        summary={normalizedRunError?.summary}
-        onClose={() => setDetailsOpen(false)}
-        action={runErrorAction}
-        retry={visibleRetry}
-      />
-      {quoteTarget ? (
-        <QuoteSheet
-          message={quoteTarget}
-          onCancel={() => setQuoteTarget(null)}
-          onQuote={(excerpt) => {
-            composer.addQuote(quoteTarget, excerpt);
-            setQuoteTarget(null);
-          }}
+            }
+            onHeight={setDockHeight}
+            replyTarget={replyTarget}
+            authorOf={(message) =>
+              messageAuthorName(
+                message ?? {},
+                userId,
+                (replyBotId) =>
+                  botDisplayName(snap?.members, mentionBots, replyBotId) ?? displayName,
+                { you: t`You`, bot: t`Bot` },
+              )
+            }
+            replyQuotes={replyQuotes}
+            onRemoveQuote={composer.removeQuote}
+            onCommentQuote={composer.setQuoteComment}
+            threadTarget={artifactTarget}
+            onDismissReply={() => replyToMessage(null)}
+            attachmentNotice={attachments.attachmentNotice}
+            attachments={attachments.activePendingAttachments}
+            selectionBar={
+              selection.ids ? (
+                <SelectionBar
+                  count={selection.count}
+                  onCancel={selection.cancel}
+                  onCopy={() => void selection.copy()}
+                />
+              ) : undefined
+            }
+            onRemoveAttachment={(id) =>
+              attachments.setPendingAttachments((current) =>
+                current.filter((item) => item.id !== id),
+              )
+            }
+          >
+            <ThreadComposer
+              key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}
+              ref={composer.composerRef}
+              draftScope={draftScope}
+              agentSkills={agentSkills}
+              composerMentionTargets={composerMentionTargets}
+              onMentionRequested={handleMentionRequested}
+              composerPrompt={composerPrompt}
+              replyTargetId={replyTarget?.id}
+              replyQuotes={replyQuotes.map(({ message, text, comment }) => ({
+                messageId: message.id,
+                text,
+                ...(comment ? { comment } : {}),
+              }))}
+              attachmentIds={attachments.activePendingAttachments.map(
+                (attachment) => attachment.id,
+              )}
+              botId={botId}
+              onCall={call !== null}
+              // Until the bot's chat is known, a send could land in a chat a mode switch replaced.
+              sending={attachments.shareImporting || Boolean(botId && !shownThreadId)}
+              styles={styles}
+              attachActions={capabilities.canAttach ? attachments.attachActions : []}
+              attachFrom={attachments.attachFrom}
+              send={composer.send}
+              startVoiceCall={capabilities.canCall ? startVoiceCall : noVoiceCall}
+              onSlashAction={composer.runSlashAction}
+              onEmptied={composer.composerEmptied}
+              model={composerModel}
+            />
+          </ThreadComposerDock>
+        </View>
+        {selectableText !== null ? (
+          <SelectTextSheet text={selectableText} onClose={() => setSelectableText(null)} />
+        ) : null}
+        <RunErrorSheet
+          details={detailsOpen ? runError : null}
+          summary={normalizedRunError?.summary}
+          onClose={() => setDetailsOpen(false)}
+          action={runErrorAction}
+          retry={visibleRetry}
         />
-      ) : null}
-    </Animated.View>
+        {quoteTarget ? (
+          <QuoteSheet
+            message={quoteTarget}
+            onCancel={() => setQuoteTarget(null)}
+            quotes={replyQuotes}
+            onQuote={(excerpt, comment) => {
+              composer.addQuote(quoteTarget, excerpt, comment);
+              setQuoteTarget(null);
+            }}
+          />
+        ) : null}
+      </Animated.View>
+    </ThreadCartContext>
   );
 }

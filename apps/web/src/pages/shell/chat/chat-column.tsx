@@ -1,9 +1,13 @@
 import type { ReactNode, RefObject } from "react";
 import { useRef, useState } from "react";
 import { CallReturnBar } from "../../../components/call/CallCard";
+import type { CartComposer } from "../../../lib/composer/cart-composer";
+import { CartComposerContext } from "../../../lib/composer/cart-composer";
 import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-playback-context";
 import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
+import type { PointAsk } from "../point-ask/use-point-ask";
+import { ChatCartProvider } from "./chat-cart";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
 import {
@@ -23,11 +27,13 @@ export function ChatColumn({
   onCloseFind,
   header,
   pinTarget,
+  cartThreadId,
   onJumpToMessage,
   openSubThreadId,
   onOpenSubThread,
   children,
   composer,
+  pointAsk,
 }: {
   /** The phone drawer is open over the chat. */
   drawerOpen: boolean;
@@ -38,15 +44,29 @@ export function ChatColumn({
   onCloseFind: () => void;
   header: ReactNode;
   pinTarget?: ChatTarget;
+  cartThreadId?: string;
   onJumpToMessage?: (messageId: string) => void;
   /** The thread the shell has pointed the chat at, if any. */
   openSubThreadId?: string | undefined;
   onOpenSubThread?: (threadId: string | undefined) => void;
   children: ReactNode;
   composer: ReactNode;
+  pointAsk?: PointAsk | null;
 }) {
   const chatColumnRef = useRef<HTMLDivElement>(null);
+  const cartComposer = useRef<CartComposer | null>(null);
   const [dropZone, setDropZone] = useState<HTMLElement | null>(null);
+  if (pointAsk)
+    return pointAsk.Column ? (
+      <pointAsk.Column
+        pointAsk={pointAsk}
+        pinTarget={pinTarget}
+        onJump={onJumpToMessage}
+        composer={composer}
+      >
+        {children}
+      </pointAsk.Column>
+    ) : null;
   return (
     // Keep the composer's z-index inside the chat so phone overlays like the side panel cover it.
     <SubThreadsProvider target={pinTarget} openId={openSubThreadId} onOpenChange={onOpenSubThread}>
@@ -86,16 +106,25 @@ export function ChatColumn({
             </div>
           ) : null}
           <MessagePinsProvider target={pinTarget} onJump={onJumpToMessage}>
-            {header}
-            <SubThreadBarSlot />
-            <AttachmentPlaybackPausedContext value={drawerOpen || covered}>
-              <SubThreadBody>{children}</SubThreadBody>
-            </AttachmentPlaybackPausedContext>
+            <ChatCartProvider
+              key={cartThreadId}
+              target={pinTarget}
+              threadId={cartThreadId}
+              composer={cartComposer}
+            >
+              {header}
+              <SubThreadBarSlot />
+              <AttachmentPlaybackPausedContext value={drawerOpen || covered}>
+                <SubThreadBody>{children}</SubThreadBody>
+              </AttachmentPlaybackPausedContext>
+            </ChatCartProvider>
           </MessagePinsProvider>
         </div>
-        <FileDropZoneContext value={dropZone}>
-          <SubThreadComposerGate>{composer}</SubThreadComposerGate>
-        </FileDropZoneContext>
+        <CartComposerContext value={cartComposer}>
+          <FileDropZoneContext value={dropZone}>
+            <SubThreadComposerGate>{composer}</SubThreadComposerGate>
+          </FileDropZoneContext>
+        </CartComposerContext>
       </main>
     </SubThreadsProvider>
   );

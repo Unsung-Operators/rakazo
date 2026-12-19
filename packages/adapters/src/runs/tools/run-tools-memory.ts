@@ -8,6 +8,7 @@ import {
   MEMORY_SUGGESTION_MAX_LENGTH,
 } from "@rakazo/contracts";
 import { escapePromptData, REDACTED_MARKER, redactedRanges, redactSecrets } from "@rakazo/core";
+import { looksLikeCredential } from "@rakazo/core/credentials";
 import {
   canManageBotConversationMode,
   createMemorySuggestion,
@@ -18,10 +19,13 @@ import {
   searchHistory,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { z } from "zod";
 import { serverFeatureEnabled } from "../../features.js";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
-import { stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
+import { readAgentMemory } from "../../memory/memory-context.js";
+import { latestEndedDate, stampMemoryEntry, userMemoryDate } from "../../memory/memory-expiry.js";
 import { reportRecallFailure } from "../../memory/memory-failures.js";
+import { searchMemoryNotes } from "../../memory/memory-query.js";
 import {
   TEAM_LEARNING_ALREADY_SUGGESTED_NOTE,
   TEAM_LEARNING_CONTAINS_CREDENTIALS,
@@ -35,7 +39,6 @@ import { droppedQuotes, editMemory, readMemoryArchiveEntries } from "../../memor
 import { shownRecalledMemory } from "../../memory/recalled-memory.js";
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
 import { RememberInputSchema } from "../../tools/builtin-conversation.tool-definition.js";
-import { ReadMemoryArchiveInputSchema } from "../../tools/builtin-memory.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { markReadOutsideContent } from "../assembly/run-context.js";
 import { notifyMemorySuggestion } from "../lifecycle/run-notifications.js";
@@ -99,9 +102,11 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
       ? args.scope === "my_chats" || args.scope === "bot"
       : typeof args.threadId === "string" &&
         args.threadId !== (ctx.source.conversationThreadId ?? run.threadId);
+  // A search in this chat uses the grant too, to offer continuing in the user's other chats.
+  const usesGrant = name === "search_history" || crossChat;
   // Channel or webhook text claimed mid-turn revokes the grant for the rest of the run.
   const allowMyChats =
-    crossChat && ctx.source.myChatsAllowed && !(await ctx.trust.receivedOutsideMessage());
+    usesGrant && ctx.source.myChatsAllowed && !(await ctx.trust.receivedOutsideMessage());
   const scope = {
     spaceId: run.spaceId,
     threadId: ctx.source.conversationThreadId ?? run.threadId,
@@ -109,8 +114,8 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
     channelId: ctx.source.channelId,
     searchBeforeSeq: ctx.source.historySearchBeforeSeq,
     allowMyChats,
-    // Only a private chat reaches its member's other private chats; a shared chat would show them.
-    requesterUserId: ctx.privateMemberUserId ?? undefined,
+    requesterUserId: run.userId,
+    privateMemberUserId: ctx.privateMemberUserId ?? undefined,
     searchAt: run.createdAt,
     ...(run.trigger === "routine" ? { ownerOnly: run.userId } : {}),
   };
@@ -234,6 +239,49 @@ function errorLines(ctx: RunContext, stored: string): (lines: string[]) => strin
   };
 }
 
+const ReadMemoryArchiveInputSchema = z.object({ query: z.string().max(500).optional() });
+
+async function readMemoryArchive(ctx: RunContext, call: ToolCall) {
+  const { deps, bot, context } = ctx;
+  const parsed = ReadMemoryArchiveInputSchema.safeParse(withoutBlankFields(call.args));
+  if (!parsed.success) return call.finish({ error: argsError(parsed.error) });
+  const query = parsed.data.query?.trim();
+  const member = ctx.privateMemberUserId;
+  const [memberArchive, botArchive, sharedArchive] = await Promise.all([
+    member
+      ? deps.memory.read(
+          { scope: "member", botId: bot.id, memberUserId: member, path: MEMORY_ARCHIVE_PATH },
+          context,
+        )
+      : { documents: [] },
+    deps.memory.read({ scope: "bot", botId: bot.id, path: MEMORY_ARCHIVE_PATH }, context),
+    deps.memory.read({ scope: "user", path: MEMORY_ARCHIVE_PATH }, context),
+  ]);
+  // Redact complete documents before formatting/truncating so clipping cannot split a secret.
+  const redactDoc = (content: string) => redactSecrets(content, ctx.secrets);
+  const docs = [
+    ...(memberArchive.documents[0]
+      ? [{ scope: "member" as const, content: redactDoc(memberArchive.documents[0].content) }]
+      : []),
+    ...(botArchive.documents[0]
+      ? [{ scope: "bot" as const, content: redactDoc(botArchive.documents[0].content) }]
+      : []),
+    ...(sharedArchive.documents[0]
+      ? [{ scope: "user" as const, content: redactDoc(sharedArchive.documents[0].content) }]
+      : []),
+  ];
+  let result = readMemoryArchiveEntries(docs, query);
+  // Keep the serialized JSON (including escaping and envelope) within the runtime's response budget.
+  for (
+    let cap = 6_000;
+    Buffer.byteLength(JSON.stringify(result), "utf8") > 10_000 && cap >= 1_000;
+    cap = Math.floor(cap / 2)
+  ) {
+    result = readMemoryArchiveEntries(docs, query, cap);
+  }
+  return call.finish(redactConnectorPayload(result, ctx.secrets));
+}
+
 /** Memory documents, semantic memory and thread history. */
 export const memoryTools: ToolHandlers = {
   async remember(ctx, call) {
@@ -263,6 +311,17 @@ export const memoryTools: ToolHandlers = {
       !(await canManageBotConversationMode(deps.prisma, run, bot))
     )
       return call.finish({ error: PRIVATE_BOT_MEMORY_REFUSAL });
+    if (
+      parsed.data.operations.some(
+        (operation) =>
+          operation.action !== "remove" &&
+          [operation.content, operation.until].some(
+            (value) =>
+              value && (looksLikeCredential(value) || redactSecrets(value, ctx.secrets) !== value),
+          ),
+      )
+    )
+      return call.finish({ error: "Memory cannot store hidden values." });
     const owner = parsed.data.shared
       ? { scope: "user" as const }
       : member
@@ -349,46 +408,6 @@ export const memoryTools: ToolHandlers = {
     if (!removed) return call.finish({ error: `${path} was already deleted.` });
     return call.finish({ ok: true, path: doc.path });
   },
-  async read_memory_archive(ctx, call) {
-    const { deps, bot, context } = ctx;
-    const parsed = ReadMemoryArchiveInputSchema.safeParse(withoutBlankFields(call.args));
-    if (!parsed.success) return call.finish({ error: argsError(parsed.error) });
-    const query = parsed.data.query?.trim();
-    const member = ctx.privateMemberUserId;
-    const [memberArchive, botArchive, sharedArchive] = await Promise.all([
-      member
-        ? deps.memory.read(
-            { scope: "member", botId: bot.id, memberUserId: member, path: MEMORY_ARCHIVE_PATH },
-            context,
-          )
-        : { documents: [] },
-      deps.memory.read({ scope: "bot", botId: bot.id, path: MEMORY_ARCHIVE_PATH }, context),
-      deps.memory.read({ scope: "user", path: MEMORY_ARCHIVE_PATH }, context),
-    ]);
-    // Redact complete documents before formatting/truncating so clipping cannot split a secret.
-    const redactDoc = (content: string) => redactSecrets(content, ctx.secrets);
-    const docs = [
-      ...(memberArchive.documents[0]
-        ? [{ scope: "member" as const, content: redactDoc(memberArchive.documents[0].content) }]
-        : []),
-      ...(botArchive.documents[0]
-        ? [{ scope: "bot" as const, content: redactDoc(botArchive.documents[0].content) }]
-        : []),
-      ...(sharedArchive.documents[0]
-        ? [{ scope: "user" as const, content: redactDoc(sharedArchive.documents[0].content) }]
-        : []),
-    ];
-    let result = readMemoryArchiveEntries(docs, query);
-    // Keep the serialized JSON (including escaping and envelope) within the runtime's response budget.
-    for (
-      let cap = 6_000;
-      Buffer.byteLength(JSON.stringify(result), "utf8") > 10_000 && cap >= 1_000;
-      cap = Math.floor(cap / 2)
-    ) {
-      result = readMemoryArchiveEntries(docs, query, cap);
-    }
-    return call.finish(redactConnectorPayload(result, ctx.secrets));
-  },
   /**
    * Shared memory stays closed to a private chat's member; general know-how they teach waits here
    * for the bot's creator or a Space owner to approve into the bot's memory.
@@ -402,7 +421,7 @@ export const memoryTools: ToolHandlers = {
     if (content.length > MEMORY_SUGGESTION_MAX_LENGTH)
       return call.finish({ error: teamLearningTooLong(MEMORY_SUGGESTION_MAX_LENGTH) });
     // Reviewers read the draft before anyone approves it, so a protected value never goes in.
-    if (redactSecrets(content, ctx.secrets) !== content)
+    if (looksLikeCredential(content) || redactSecrets(content, ctx.secrets) !== content)
       return call.finish({ error: TEAM_LEARNING_CONTAINS_CREDENTIALS });
     const { status } = await createMemorySuggestion(deps.prisma, {
       spaceId: run.spaceId,
@@ -432,9 +451,34 @@ export const memoryTools: ToolHandlers = {
   async recall_memory(ctx, call) {
     const { bot, thread, context } = ctx;
     const { args } = call;
-    const response = await ctx.memory.semantic!.recall(
+    if (args.past === true) {
+      if (!ctx.memory.native || ctx.tools.disabled.has("read_memory_archive"))
+        return call.finish({ error: "Memory archive unavailable." });
+      return readMemoryArchive(ctx, call);
+    }
+    const query = typeof args.query === "string" ? args.query.trim() : "";
+    if (!query || query.length > 500)
+      return call.finish({ error: "Use a search phrase of 1–500 characters." });
+    // Read through the same member and expiry filters as the prompt, including edits in this turn.
+    const local = ctx.memory.native
+      ? await searchMemoryNotes(
+          await readAgentMemory(
+            ctx.deps.memory,
+            bot.id,
+            context,
+            latestEndedDate(ctx.deps.now?.() ?? new Date()),
+            ctx.privateMemberUserId ?? undefined,
+          ),
+          redactSecrets(query, ctx.secrets),
+          (content) => redactSecrets(content, ctx.secrets),
+          context,
+        )
+      : [];
+    if (local.length) await markReadOutsideContent(ctx, local);
+    if (!ctx.memory.semantic) return { ok: true, value: local };
+    const response = await ctx.memory.semantic.recall(
       {
-        query: String(args.query ?? ""),
+        query,
         scope: ctx.memory.scope!,
         botId: bot.id,
         ...(thread.historyCompactedUpToSeq == null
@@ -446,13 +490,13 @@ export const memoryTools: ToolHandlers = {
     );
     if (!response.ok) {
       reportRecallFailure(response);
-      return response;
+      return local.length ? { ok: true, value: local, partial: true } : response;
     }
     // Ids and entities stay as the provider gave them: forget_memory sends them back.
     const shown = response.value.map((recalled) => shownRecalledMemory(recalled, ctx.secrets));
     // All recalled knowledge is derived data; an omitted provider marker cannot certify it.
     if (shown.length > 0) await markReadOutsideContent(ctx, shown);
-    return { ...response, value: shown };
+    return { ...response, value: [...local, ...shown] };
   },
   async reflect_memory(ctx, call) {
     const { bot, context } = ctx;
@@ -477,10 +521,13 @@ export const memoryTools: ToolHandlers = {
   async save_memory(ctx, call) {
     const { bot, context } = ctx;
     const { args } = call;
+    const content = String(args.content ?? "");
+    if (looksLikeCredential(content) || redactSecrets(content, ctx.secrets) !== content)
+      return call.finish({ error: "Memory cannot store hidden values." });
     return call.finish(
       await ctx.memory.semantic!.save(
         {
-          content: String(args.content ?? ""),
+          content,
           scope: ctx.memory.scope!,
           botId: bot.id,
           source: { kind: "durable" },

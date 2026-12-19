@@ -6,6 +6,7 @@ import {
   foldPeerReplies,
   isActive,
   isRunWorking,
+  shownBotThreadId,
   workingRoutineName,
 } from "@rakazo/core";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
@@ -100,6 +101,9 @@ export function useTranscriptView({
   );
   return {
     activeSnapshot,
+    shownThreadId: inGroup
+      ? activeSnapshot?.threadId
+      : shownBotThreadId(active?.id, activeSnapshot, active?.threadId),
     transcript,
     artifactTarget,
     composerRunning: currentRuns.some((run) => isActive(run.status)),
@@ -114,6 +118,7 @@ export function useTranscriptView({
       dismissableAskIds,
       running: workingRuns.length > 0,
       workingBots,
+      workingStartedAt: workingRuns.length === 1 ? workingRuns[0]?.startedAt : undefined,
       workingRoutine: workingRoutineName(workingRuns),
       memberName: resolveMemberName,
       peerBot: resolveBot,

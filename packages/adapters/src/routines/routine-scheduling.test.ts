@@ -67,7 +67,7 @@ function pendingTimerFixture(reuse = true, patch: Record<string, unknown> = {}) 
       findFirst: vi.fn(
         async (_args?: { where?: Record<string, unknown> }): Promise<{ id: string } | null> => null,
       ),
-      findMany: vi.fn(async () => (reuse ? [pending] : [])),
+      findMany: vi.fn(async (): Promise<Array<{ id: string }>> => (reuse ? [pending] : [])),
       updateMany: vi.fn(async () => ({ count: 1 })),
       findUnique: vi.fn(async (): Promise<{ id: string } | null> => null),
       create: vi.fn(async (_args: { data: Record<string, unknown> }) => ({
@@ -154,9 +154,11 @@ describe("routine thread mode", () => {
 
   it("skips a tick while an earlier one is active in any of its threads", async () => {
     const { executor, tx, scheduledAt } = own();
-    tx.run.findFirst.mockResolvedValueOnce({ id: "active-1" });
+    tx.run.findMany.mockResolvedValueOnce([
+      { id: "active-1", status: "running", updatedAt: scheduledAt, threadId: "sub-0" },
+    ] as never);
     await executor.wakeRoutine("routine-1", scheduledAt.toISOString());
-    expect(tx.run.findFirst.mock.calls[0]?.[0]?.where).not.toHaveProperty("threadId");
+    expect(tx.run.findMany.mock.calls[0]?.[0]?.where).not.toHaveProperty("threadId");
     expect(tx.run.create).not.toHaveBeenCalled();
   });
 });
@@ -164,11 +166,12 @@ describe("routine thread mode", () => {
 describe("recurring routine catch-up", () => {
   it("skips a scheduled tick while an earlier run from the same timer is active", async () => {
     const { executor, tx, enqueue, append, scheduledAt } = pendingTimerFixture(false);
-    tx.run.findFirst.mockResolvedValueOnce({ id: "active-1" });
+    tx.run.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "active-1" }]);
 
     await executor.wakeRoutine("routine-1", scheduledAt.toISOString());
 
-    expect(tx.run.findFirst).toHaveBeenCalledWith({
+    expect(tx.run.findMany).toHaveBeenCalledWith({
+      take: 2,
       where: {
         routineId: "routine-1",
         userId: "user-1",
@@ -177,7 +180,7 @@ describe("recurring routine catch-up", () => {
         status: { in: ["queued", "leased", "running", "waiting_input", "waiting_takeover"] },
         clientNonce: { startsWith: "routine-timer:routine-1:" },
       },
-      select: { id: true },
+      select: { id: true, status: true, updatedAt: true, threadId: true },
     });
     expect(tx.run.create).not.toHaveBeenCalled();
     expect(append).not.toHaveBeenCalled();

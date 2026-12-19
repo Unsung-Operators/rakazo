@@ -4,7 +4,7 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { useFocusEffect } from "expo-router";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useCallback, useEffect, useRef } from "react";
-import { rpc, selectedSpaceId } from "../api/api";
+import { captureApiRequestContext, rpc, selectedSpaceId } from "../api/api";
 import { mobileThreadRefreshResult } from "../api/mobile-types";
 import { currentSessionGeneration } from "../api/session";
 import { errorText } from "../api/user-error";
@@ -154,6 +154,14 @@ export function useThreadSync({
     });
   }
 
+  // A reconnect must follow the open chat even if the server now chooses
+  // a different default Space for an unscoped request.
+  function threadContext() {
+    const scope = snapshotOrigin.current ?? currentSavedChatsScope();
+    if (scope && isVerifiedScopeCurrent(scope)) return captureApiRequestContext(scope.spaceId);
+    return captureApiRequestContext();
+  }
+
   async function refresh() {
     if (!botId && !groupId) return;
     const targetBotId = botId;
@@ -168,6 +176,7 @@ export function useThreadSync({
     const next = await rpc(
       "threads/get",
       chatRpcTarget({ botId: targetBotId, groupId: targetGroupId, subThreadId: targetSubThreadId }),
+      { requestContext: await threadContext() },
     );
     if (
       origin.sessionGeneration !== currentSessionGeneration() ||
@@ -230,13 +239,18 @@ export function useThreadSync({
     showSavedFallback: showSavedFromScope,
   };
 
+  const pendingJump = useRef<AbortController | null>(null);
+  useEffect(() => () => pendingJump.current?.abort(), [botId, groupId, subThreadId, sessionEpoch]);
+
   function applyMessageJump(target: {
     botId?: string;
     groupId?: string;
     subThreadId?: string;
     messageId: string;
   }) {
-    return applyThreadMessageJump(threadJump, target);
+    pendingJump.current?.abort();
+    pendingJump.current = new AbortController();
+    return applyThreadMessageJump(threadJump, target, pendingJump.current.signal);
   }
 
   function startMessageJump(targetMessageId: string) {
@@ -251,6 +265,7 @@ export function useThreadSync({
   }
 
   function showLatest() {
+    pendingJump.current?.abort();
     showLatestThread(threadJump);
   }
 
@@ -275,6 +290,7 @@ export function useThreadSync({
     terminalRunIds: history.terminalRunIds,
     readVisibleTarget,
     showSavedThread,
+    threadContext,
     refresh,
     commitSnap,
     setError,
@@ -298,6 +314,7 @@ export function useThreadSync({
       return;
     }
     handledNotificationJump.current = null;
+    pendingJump.current?.abort();
     jumpGeneration.current += 1;
     jumpAnchor.current.release();
     if (!jumpScrollTarget.current && !expandedHistoryThread.current) {
