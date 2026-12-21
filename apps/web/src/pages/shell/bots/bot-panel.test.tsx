@@ -186,6 +186,7 @@ import { InstructionSettings } from "./instruction-settings";
 type ProviderSeatList = Awaited<ReturnType<typeof rpc.bots.listProviderSeats>>;
 const emptyProviderSeatList: ProviderSeatList = {
   selectedConnectionId: null,
+  selectedSeatStatus: "none",
   selectedModelId: null,
   seats: [],
 };

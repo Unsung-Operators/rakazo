@@ -40,6 +40,7 @@ vi.mock("../../../lib/query/rpc", () => {
       list: vi.fn(async () => []),
       listProviderSeats: vi.fn(async () => ({
         selectedConnectionId: null,
+        selectedSeatStatus: "none",
         selectedModelId: null,
         seats: [],
       })),

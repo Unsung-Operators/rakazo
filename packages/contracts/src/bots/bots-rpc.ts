@@ -80,6 +80,7 @@ export const botsRpc = {
       z.object({
         selectedConnectionId: Id.nullable(),
         selectedModelId: z.string().nullable(),
+        selectedSeatStatus: z.enum(["none", "available", "unavailable", "owner_departed"]),
         seats: z.array(
           z.object({
             id: Id,
