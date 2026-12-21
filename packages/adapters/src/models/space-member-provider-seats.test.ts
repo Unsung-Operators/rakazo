@@ -13,7 +13,13 @@ vi.mock("../cli-models/personal-cli-connections.js", () => ({
 
 const prisma = {} as Pick<PrismaClient, "spaceMember">;
 const scope = { spaceId: "space", userId: "viewer" };
-const seat = { id: "exact", provider: "openai", label: "Personal", ownerId: "owner", ownerName: "Owner" };
+const seat = {
+  id: "exact",
+  provider: "openai",
+  label: "Personal",
+  ownerId: "owner",
+  ownerName: "Owner",
+};
 const list = vi.mocked(listSpaceMemberProviderSeats);
 
 afterEach(() => {
