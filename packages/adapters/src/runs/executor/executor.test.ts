@@ -4220,8 +4220,8 @@ description: Prepare standup notes
       })),
     };
     prisma.spaceMember = {
-      findMany: vi.fn(async (query: { where?: unknown }) =>
-        JSON.stringify(query?.where).includes("seat-exact")
+      findMany: vi.fn(async (query: { where?: unknown; select?: unknown }) =>
+        JSON.stringify(query).includes("seat-exact")
           ? [
               {
                 userId: "seat-owner",
