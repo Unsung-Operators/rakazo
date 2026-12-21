@@ -3,7 +3,7 @@
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
 import type { Bot, BotAvatarSet } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
@@ -368,18 +368,14 @@ it("shows the profile and folds the settings away", async () => {
 });
 
 it("keeps provider-seat UI and RPCs gated until the feature flag is confirmed on", async () => {
-  let resolveMe!: (value: unknown) => void;
-  vi.mocked(rpc.me).mockReturnValueOnce(
-    new Promise((resolve) => {
-      resolveMe = resolve;
-    }) as never,
-  );
+  const meResponse = deferred<unknown>();
+  vi.mocked(rpc.me).mockReturnValueOnce(meResponse.promise as never);
   await render();
   await openSettings();
   expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
 
   await act(async () => {
-    resolveMe({ features: { space_member_providers: false } });
+    meResponse.resolve({ features: { space_member_providers: false } });
   });
   await act(flush);
   expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
@@ -408,7 +404,7 @@ it("loads and distinguishes provider seats only in open settings", async () => {
         provider: "openai",
         label: "Shared seat",
         ownerId: "member-22222222",
-        ownerName: "Bob",
+        ownerName: "Alice",
         destination: "api.example.test",
       },
     ],

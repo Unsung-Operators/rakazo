@@ -577,7 +577,11 @@ it("offers Share as template only to the member who made the bot", async () => {
   const { rpc } = (await import("../../../lib/query/rpc")) as unknown as {
     rpc: { me: ReturnType<typeof vi.fn> };
   };
-  rpc.me.mockResolvedValue({ userId: "user-1", templateSharingEnabled: true });
+  rpc.me.mockResolvedValue({
+    userId: "user-1",
+    templateSharingEnabled: true,
+    features: { space_member_providers: false },
+  });
   const offered = () =>
     [...document.querySelectorAll("button, [role='menuitem']")].some(
       (item) => item.textContent?.trim() === "Share as template",
@@ -595,5 +599,5 @@ it("offers Share as template only to the member who made the bot", async () => {
     { ...bot, ownerId: "user-1" },
   );
   expect(offered()).toBe(true);
-  rpc.me.mockResolvedValue({});
+  rpc.me.mockResolvedValue({ features: { space_member_providers: false } });
 });

@@ -9,7 +9,8 @@ import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret } from "./model-secret.js";
 
 const seatSources = {
-  list: listSpaceMemberProviderSeats,
+  list: (...args: Parameters<typeof listSpaceMemberProviderSeats>) =>
+    listSpaceMemberProviderSeats(...args),
   isPersonalCli: (provider: string) => Boolean(modelProviderDefinition(provider)?.cliConnection),
 };
 
