@@ -23,7 +23,7 @@ vi.mock("../../../lib/query/rpc", () => {
       credentials: vi.fn(async () => []),
       list: vi.fn(async () => []),
     },
-    me: vi.fn(async () => ({})),
+    me: vi.fn(async () => ({ features: { space_member_providers: false } })),
     spacePolicy: {
       get: vi.fn(async () => ({
         model: null,
@@ -37,6 +37,12 @@ vi.mock("../../../lib/query/rpc", () => {
       browserEgress: vi.fn(async () => ({ available: false, setting: null })),
       emailAddress: vi.fn(async () => null),
       get: vi.fn(async () => bot),
+      listProviderSeats: vi.fn(async () => ({
+        selectedConnectionId: null,
+        selectedModelId: null,
+        seats: [],
+      })),
+      setProviderSeat: vi.fn(async () => ({ ok: true as const })),
     },
   };
   return {

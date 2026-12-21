@@ -183,6 +183,13 @@ import { rpc } from "../../../lib/query/rpc";
 import { BotSettings } from "./bot-panel";
 import { InstructionSettings } from "./instruction-settings";
 
+type ProviderSeatList = Awaited<ReturnType<typeof rpc.bots.listProviderSeats>>;
+const emptyProviderSeatList: ProviderSeatList = {
+  selectedConnectionId: null,
+  selectedModelId: null,
+  seats: [],
+};
+
 const longInstructions = "I".repeat(4_000);
 
 function bot(description = "Billing", overrides: Partial<Bot> = {}): Bot {
@@ -316,9 +323,11 @@ beforeEach(() => {
   onExport.mockReset().mockResolvedValue(undefined);
   vi.mocked(rpc.bots.update).mockReset();
   vi.mocked(rpc.bots.get).mockReset().mockResolvedValue(bot());
-  vi.mocked(rpc.me).mockReset().mockResolvedValue(null);
-  vi.mocked(rpc.bots.listProviderSeats).mockReset();
-  vi.mocked(rpc.bots.setProviderSeat).mockReset();
+  vi.mocked(rpc.me)
+    .mockReset()
+    .mockResolvedValue({ features: { space_member_providers: false } } as never);
+  vi.mocked(rpc.bots.listProviderSeats).mockReset().mockResolvedValue(emptyProviderSeatList);
+  vi.mocked(rpc.bots.setProviderSeat).mockReset().mockResolvedValue({ ok: true });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -382,7 +391,7 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   vi.mocked(rpc.me).mockResolvedValueOnce({
     features: { space_member_providers: true },
   } as never);
-  vi.mocked(rpc.bots.listProviderSeats).mockResolvedValueOnce({
+  vi.mocked(rpc.bots.listProviderSeats).mockResolvedValue({
     selectedConnectionId: "shared-seat-11111111",
     selectedModelId: "model-current",
     seats: [
@@ -403,7 +412,7 @@ it("loads and distinguishes provider seats only in open settings", async () => {
         destination: "api.example.test",
       },
     ],
-  } as never);
+  } satisfies ProviderSeatList);
 
   await render();
   expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
@@ -425,6 +434,32 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   const options = await openOptions(select!);
   expect(options.map((option) => option.textContent)).toContain("Shared seat (11111111)");
   expect(options.map((option) => option.textContent)).toContain("Shared seat (22222222)");
+
+  const secondSeat = options.find((option) => option.textContent === "Shared seat (22222222)");
+  expect(secondSeat).toBeDefined();
+  await act(async () => secondSeat?.click());
+  const model = container.querySelector<HTMLInputElement>(
+    `#${select?.id.replace("-seat", "-model")}`,
+  );
+  expect(model).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setter?.call(model, "model-for-bob");
+    model?.dispatchEvent(new Event("input", { bubbles: true }));
+    model?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const save = [...container.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("Save connection"),
+  );
+  expect(save).toBeDefined();
+  expect(save?.disabled).toBe(false);
+  await act(async () => save?.click());
+  expect(rpc.bots.setProviderSeat).toHaveBeenCalledWith({
+    botId: bot().id,
+    action: "select",
+    connectionId: "shared-seat-22222222",
+    modelId: "model-for-bob",
+  });
 });
 
 it.each([

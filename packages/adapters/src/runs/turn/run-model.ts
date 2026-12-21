@@ -250,7 +250,8 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
   // Match Pi's OpenRouter fallback only when no explicit key overrides it.
   const runtimeKey =
     !args[7]?.authorizeStoredSecret &&
-    material.apiKey === undefined && (provider === "openrouter" || provider === "scripted")
+    material.apiKey === undefined &&
+    (provider === "openrouter" || provider === "scripted")
       ? process.env.OPENROUTER_API_KEY
       : undefined;
   if (!material.apiKey?.trim() && !runtimeKey?.trim() && !keyless) {
@@ -751,12 +752,22 @@ export async function resolveConnectedRunModel(
 export async function resolveSharedSeatRunModel(
   deps: ExecutorDeps,
   recipient: { userId: string; spaceId: string },
-  pin: { connectionId: string | null; modelId: string | null; recipientKey?: string | null },
+  pin: {
+    connectionId: string | null;
+    modelId: string | null;
+    recipientKey?: string | null;
+    requireRecipientKey?: boolean;
+  },
   registerSecrets?: (values: string[]) => void,
 ) {
   const unavailable = () => new UnavailableModelForAuthError(PINNED_PROVIDER_NOT_CONNECTED);
-  if (!pin.connectionId || !pin.modelId) throw unavailable();
-  const seat = await findSelectableSpaceMemberProviderSeat(deps.prisma, recipient, pin.connectionId);
+  if (!pin.connectionId || !pin.modelId || (pin.requireRecipientKey && !pin.recipientKey))
+    throw unavailable();
+  const seat = await findSelectableSpaceMemberProviderSeat(
+    deps.prisma,
+    recipient,
+    pin.connectionId,
+  );
   if (!seat) throw unavailable();
   if (
     (await modelCreditBillingEnabled(deps)) &&

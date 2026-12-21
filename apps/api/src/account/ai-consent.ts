@@ -198,41 +198,43 @@ export async function aiConsentStatus(
       }
     }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
-      (target ? [...originalBots, ...routines] : [null, ...originalBots, ...routines]).map(async (override) => {
-        const pinnedId =
-          override && "modelCredentialId" in override ? override.modelCredentialId : null;
-        const pinned =
-          typeof pinnedId === "string"
-            ? await findModelCredentialById(
-                deps.prisma,
-                actor,
-                pinnedId,
-                override?.modelProvider ?? undefined,
-              )
-            : null;
-        const overrideCredential =
-          pinned ??
-          (override?.modelProvider && override.modelId
-            ? await findModelCredential(
-                deps.prisma,
-                actor,
-                override.modelProvider,
-                override.modelId,
-              )
-            : null);
-        return selectConfiguredModel({
-          override,
-          overrideCredential,
-          main,
-          hostedProvider:
-            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
-              ? deps.env.defaultProvider
-              : undefined,
-          defaults: deploymentAccess.hasDeployment
-            ? { settings, deployment }
-            : { settings: null, deployment: null, env: {} },
-        });
-      }),
+      (target ? [...originalBots, ...routines] : [null, ...originalBots, ...routines]).map(
+        async (override) => {
+          const pinnedId =
+            override && "modelCredentialId" in override ? override.modelCredentialId : null;
+          const pinned =
+            typeof pinnedId === "string"
+              ? await findModelCredentialById(
+                  deps.prisma,
+                  actor,
+                  pinnedId,
+                  override?.modelProvider ?? undefined,
+                )
+              : null;
+          const overrideCredential =
+            pinned ??
+            (override?.modelProvider && override.modelId
+              ? await findModelCredential(
+                  deps.prisma,
+                  actor,
+                  override.modelProvider,
+                  override.modelId,
+                )
+              : null);
+          return selectConfiguredModel({
+            override,
+            overrideCredential,
+            main,
+            hostedProvider:
+              deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+                ? deps.env.defaultProvider
+                : undefined,
+            defaults: deploymentAccess.hasDeployment
+              ? { settings, deployment }
+              : { settings: null, deployment: null, env: {} },
+          });
+        },
+      ),
     );
     // Connected models remain reachable by helpers during a targeted bot run.
     for (const preference of preferences)

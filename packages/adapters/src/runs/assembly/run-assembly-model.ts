@@ -14,13 +14,13 @@ import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import { failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
-import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import {
   isTerminalModelSetupError,
   modelCreditBillingEnabled,
   resolveSharedSeatRunModel,
   runtimeFallbackModel,
 } from "../turn/run-model.js";
+import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import type { RunRecords, SavedTurn } from "./run-assembly-records.js";
 
 /** Undefined when the run cannot start its model: it was failed instead of starting a turn. */
@@ -76,6 +76,7 @@ export async function startTurnModel(
           connectionId: savedSeat ? run.sharedSeatId : bot.sharedModelCredentialId,
           modelId: savedSeat ? run.sharedSeatModelId : bot.sharedModelId,
           recipientKey: savedSeat ? run.sharedSeatRecipient : undefined,
+          requireRecipientKey: savedSeat,
         },
         registerRunSecrets,
       );

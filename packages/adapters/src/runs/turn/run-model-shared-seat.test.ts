@@ -55,7 +55,9 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("requires the actual run user's consent to the exact custom endpoint", async () => {
   const { deps, consent, secret } = fixture();
-  await expect(resolveSharedSeatRunModel(deps, recipient, pin)).rejects.toThrow(AI_CONSENT_REQUIRED);
+  await expect(resolveSharedSeatRunModel(deps, recipient, pin)).rejects.toThrow(
+    AI_CONSENT_REQUIRED,
+  );
   expect(secret).toHaveBeenCalledWith({
     where: { id: "owner-secret", userId: ownerId, spaceId: null },
   });
@@ -75,6 +77,15 @@ it("refuses a resumed seat if its endpoint changed", async () => {
   await expect(
     resolveSharedSeatRunModel(deps, recipient, { ...pin, recipientKey: prior?.key }),
   ).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
+  expect(consent).not.toHaveBeenCalled();
+});
+
+it("refuses to resume a saved seat without its exact recipient pin", async () => {
+  const { deps, members, consent } = fixture();
+  await expect(
+    resolveSharedSeatRunModel(deps, recipient, { ...pin, requireRecipientKey: true }),
+  ).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
+  expect(members).not.toHaveBeenCalled();
   expect(consent).not.toHaveBeenCalled();
 });
 
