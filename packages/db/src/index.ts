@@ -61,6 +61,7 @@ export * from "./history/history-retention.js";
 export * from "./history/history-retrieval.js";
 export * from "./messaging/messaging.js";
 export * from "./models/model-credentials.js";
+export * from "./models/space-member-provider-seats.js";
 export * from "./models/model-roles.js";
 export * from "./models/voice-credentials.js";
 export * from "./pages/page-collaboration.js";

@@ -11,6 +11,7 @@ export const FEATURE_OFF_MESSAGE: Record<FeatureFlag, string> = {
   history_controls: "History controls are turned off on this server.",
   thread_close_tool: "Closing threads from a tool is turned off on this server.",
   thread_tools: "Thread tools are turned off on this server.",
+  space_member_providers: "Space member provider connections are turned off on this server.",
 };
 
 /**
