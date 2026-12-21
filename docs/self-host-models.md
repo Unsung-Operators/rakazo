@@ -18,7 +18,26 @@ lock takes precedence for new turns.
 
 Set `FEATURE_SPACE_MEMBER_PROVIDERS=false` on both the API and workers to hide the picker, reject
 its API calls, and ignore shared pins for new turns. A turn already using a shared connection
-stops on resume instead of switching recipients.
+stops on resume instead of switching recipients. Compose passes only an explicit allowlist of
+variables to each container, so putting the setting in `.env` alone does not reach either process.
+Add this to `docker-compose.override.yml` next to the Compose file (the published image installer
+loads this override automatically; for manual `docker compose` commands, pass it after the base
+file with `-f`):
+
+```yaml
+services:
+  api:
+    environment:
+      FEATURE_SPACE_MEMBER_PROVIDERS:
+  worker:
+    environment:
+      FEATURE_SPACE_MEMBER_PROVIDERS:
+```
+
+Then set `FEATURE_SPACE_MEMBER_PROVIDERS=false` in `.env` and recreate both services, for example
+`docker compose -f docker-compose.yml -f docker-compose.override.yml up -d api worker`. The blank
+values in the override forward the value from Compose's `.env`; use the same override with the
+production or standalone base file if that is the deployment's base.
 
 ## Deployment model
 

@@ -31,6 +31,30 @@ services:
 `install-images.sh` layers a `docker-compose.override.yml` next to it automatically. In your own
 commands, add `-f docker-compose.override.yml` after the base file.
 
+## Disabling space member provider connections in Compose
+
+`FEATURE_SPACE_MEMBER_PROVIDERS` defaults to `true` and is read by both the API and worker.
+Compose passes an explicit environment allowlist, so setting it in `.env` alone does not disable
+the feature in containers. To turn it off, add this to `docker-compose.override.yml` alongside the
+Compose file, then set `FEATURE_SPACE_MEMBER_PROVIDERS=false` in `.env`:
+
+```yaml
+services:
+  api:
+    environment:
+      FEATURE_SPACE_MEMBER_PROVIDERS:
+  worker:
+    environment:
+      FEATURE_SPACE_MEMBER_PROVIDERS:
+```
+
+The empty YAML values forward the matching `.env` value. `install-images.sh` loads this override
+automatically; with manual commands, include it after the base file, for example
+`docker compose -f docker-compose.yml -f docker-compose.override.yml up -d api worker` (use the
+deployment's production or standalone base file when applicable). Recreate both services after
+changing the setting. Verify the resolved config contains `FEATURE_SPACE_MEMBER_PROVIDERS: "false"`
+for both `api` and `worker` with `docker compose -f <base-file> -f docker-compose.override.yml config`.
+
 ## Core settings
 
 All of these are optional:
