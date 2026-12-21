@@ -76,6 +76,20 @@ export const botsRpc = {
     list: oc.output(z.array(ListedBotSchema)),
     listArchived: oc.output(z.array(ListedBotSchema)),
     get: oc.input(botId).output(BotSchema),
+    listProviderSeats: oc.input(botId).output(
+      z.object({
+        selectedConnectionId: Id.nullable(),
+        seats: z.array(
+          z.object({
+            id: Id,
+            provider: z.string(),
+            label: z.string(),
+            ownerId: Id,
+            ownerName: z.string(),
+          }),
+        ),
+      }),
+    ),
     create: oc.input(CreateBotInput).output(BotSchema),
     importPreview: oc.input(AgentImportPreviewInput).output(AgentImportPlanSchema),
     importCreate: oc.input(AgentImportCreateInput).output(BotSchema),

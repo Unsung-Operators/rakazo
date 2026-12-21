@@ -1384,6 +1384,8 @@ model Bot {
   /// The connection the bot's model prefers, used when the member running it owns that connection.
   modelCredentialId String?
   modelCredential   UserModelCredential? @relation(fields: [modelCredentialId], references: [id], onDelete: SetNull)
+  /// An exact Space member seat. Keep the ID if the credential disappears so it cannot silently fall back.
+  sharedModelCredentialId String?
   thinkingLevel     String?
   disabledBuiltinTools String[] @default([])
   webhookSecretId   String?

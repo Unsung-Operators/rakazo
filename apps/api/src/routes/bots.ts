@@ -19,6 +19,7 @@ import {
   refreshProviderLogins,
   relabelVaultItem,
   revealBotSecret,
+  selectableSpaceMemberProviderSeats,
   SpaceVaultNotInUseError,
   stopCancelledGroupRuns,
   storeBotSecret,
@@ -309,6 +310,18 @@ export function botsRoutes(ctx: RouterContext) {
         repos.listBots(context.actor, { archived: true }),
       ),
       ...botDetailsRoutes(ctx),
+      listProviderSeats: authed.bots.listProviderSeats.handler(async ({ context, input }) => {
+        assertFeatureEnabled("space_member_providers");
+        const { actor } = context;
+        const bot = await deps.prisma.bot.findFirst({
+          where: { id: input.botId, spaceId: actor.spaceId, archivedAt: null },
+          select: { userId: true, conversationMode: true, sharedModelCredentialId: true },
+        });
+        if (!bot) throw new IsolationError();
+        await assertCanChangeBot(deps.prisma, actor, bot);
+        const seats = await selectableSpaceMemberProviderSeats(deps.prisma, actor);
+        return { selectedConnectionId: bot.sharedModelCredentialId, seats };
+      }),
       create: authed.bots.create.handler(async ({ context, input }) => {
         // Older apps always send Original, which would pin every new bot to it.
         const { avatarSet: _ignored, ...request } = input;
