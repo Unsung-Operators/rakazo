@@ -8,6 +8,7 @@ import { personalOrManagedOrganizationItemIn, RunHistoryWriteError } from "@raka
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { parseUpdateBotPatch } from "../../bots/update-bot-patch.js";
+import { aiRecipient } from "../../models/ai-consent.js";
 import {
   CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE,
   CLOUDFLARE_WORKERS_AI_PROVIDER_ID,
@@ -4187,6 +4188,116 @@ description: Prepare standup notes
       await executor.resolveConnectedModel(scope, COMPATIBLE_PROVIDER, "space-model"),
     ).toMatchObject({ apiProtocol: "responses" });
     expect(await executor.resolveModel(scope)).toMatchObject({ apiProtocol: "responses" });
+  });
+
+  it("routes a background routine through the exact pinned provider seat to fake transport", async () => {
+    vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
+    const endpoint = "https://shared-seat.example.test/v1";
+    const secret = serializeModelSecret({
+      kind: "openai_compatible",
+      baseUrl: endpoint,
+      apiKey: "fixture-shared-seat-key",
+      enabledModelIds: ["seat-model"],
+    });
+    const destination = aiRecipient({
+      provider: COMPATIBLE_PROVIDER,
+      baseUrl: endpoint,
+      use: "model",
+    })!;
+    const prisma = compatiblePrismaParts(
+      "account-model",
+      compatibleSecret(["account-model"]),
+    ) as Record<string, unknown>;
+    prisma.bot = {
+      findFirst: vi.fn(async () => ({
+        modelProvider: null,
+        modelId: null,
+        modelCredentialId: null,
+        sharedModelCredentialId: "seat-exact",
+        sharedModelId: "seat-model",
+        thinkingLevel: null,
+      })),
+    };
+    prisma.spaceMember = {
+      findMany: vi.fn(async (query: { where?: unknown }) =>
+        JSON.stringify(query?.where).includes("seat-exact")
+          ? [
+              {
+                userId: "seat-owner",
+                member: {
+                  user: {
+                    name: "Owner",
+                    modelCredentials: [
+                      { id: "seat-exact", provider: COMPATIBLE_PROVIDER, label: "Shared" },
+                    ],
+                  },
+                },
+              },
+            ]
+          : [],
+      ),
+    };
+    prisma.userModelCredential = {
+      findFirst: vi.fn(async ({ where }: { where: { id: string; userId: string } }) =>
+        where.id === "seat-exact" && where.userId === "seat-owner"
+          ? {
+              id: "seat-exact",
+              userId: "seat-owner",
+              provider: COMPATIBLE_PROVIDER,
+              secretId: "seat-secret",
+              userPreferences: [],
+            }
+          : null,
+      ),
+    };
+    prisma.secret = {
+      findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
+        where.id === "seat-secret" ? { id: "seat-secret", ciphertext: secret } : null,
+      ),
+      findMany: vi.fn(async () => []),
+    };
+    prisma.aiDataConsent = {
+      findFirst: vi.fn(async ({ where }: { where: { recipientKey: string } }) =>
+        where.recipientKey === destination.key ? { recipientKey: destination.key } : null,
+      ),
+    };
+    prisma.aiDataDecline = { findFirst: vi.fn(async () => null) };
+    const executor = compatibleExecutor(prisma, secret);
+    const model = await executor.resolveModel({
+      userId: "user-1",
+      spaceId: "ws-1",
+      botId: "bot-1",
+    });
+    expect(model).toMatchObject({
+      provider: COMPATIBLE_PROVIDER,
+      id: "seat-model",
+      fixedPersonalConnection: true,
+    });
+    const models = modelsForRequest(
+      { model } as Parameters<typeof modelsForRequest>[0],
+      COMPATIBLE_PROVIDER,
+    );
+    const provider = models.getProvider(COMPATIBLE_PROVIDER)!;
+    const runtimeModel = models.getModel(COMPATIBLE_PROVIDER, model.id)!;
+    let sentUrl = "";
+    let sentAuthorization: string | null = null;
+    const result = await provider
+      .streamSimple(runtimeModel, normalizeContext({ messages: [] }), {
+        apiKey: model.apiKey ?? "local",
+        fetch: async (input, init) => {
+          sentUrl = String(input);
+          sentAuthorization = new Headers(init?.headers).get("authorization");
+          return new Response(
+            'data: {"id":"fixture","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+            { headers: { "content-type": "text/event-stream" } },
+          );
+        },
+      })
+      .result();
+    expect(result.stopReason, JSON.stringify(result)).not.toBe("error");
+    expect(sentUrl).toContain(endpoint);
+    expect(sentAuthorization).toBe("Bearer fixture-shared-seat-key");
   });
 
   it("sends saved compatible headers from executor resolution to the model request", async () => {

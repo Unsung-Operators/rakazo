@@ -405,6 +405,7 @@ it("loads and distinguishes provider seats only in open settings", async () => {
       ({
         selectedConnectionId,
         selectedModelId,
+        selectedSeatStatus: selectedConnectionId ? "available" : "none",
         seats: [
           {
             id: "shared-seat-11111111",
