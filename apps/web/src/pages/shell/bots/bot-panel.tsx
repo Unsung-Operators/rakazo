@@ -28,7 +28,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
@@ -329,6 +329,16 @@ export function BotSettings({
           (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
         )?.label ?? lockedModel.modelId)
     : undefined;
+  const [seatSelection, setSeatSelection] = useState<{ botId: string; active: boolean } | null>(
+    null,
+  );
+  const providerSeatsEnabled =
+    meQuery.isSuccess && clientFeatureEnabled(meQuery.data?.features, "space_member_providers");
+  const sharedSeatActive = seatSelection?.botId === bot.id ? seatSelection.active : undefined;
+  const reportSharedSeat = useCallback(
+    (active: boolean) => setSeatSelection({ botId: bot.id, active }),
+    [bot.id],
+  );
 
   async function executeSave(
     patchOverrides?: {
@@ -736,7 +746,14 @@ export function BotSettings({
               <ModelRow
                 ids={ids}
                 containerRef={modelRef}
-                locked={lockedModelLabel}
+                locked={
+                  lockedModelLabel ??
+                  (providerSeatsEnabled && settingsOpen && sharedSeatActive !== false
+                    ? t`Checking provider connection`
+                    : sharedSeatActive
+                      ? t`Shared provider connection active`
+                      : undefined)
+                }
                 choices={modelChoices}
                 value={shownKey}
                 onModelChange={(key) => {
@@ -756,7 +773,11 @@ export function BotSettings({
               (bot.conversationMode !== "private" || bot.canChangeConversationMode) &&
               meQuery.isSuccess &&
               clientFeatureEnabled(meQuery.data?.features, "space_member_providers") ? (
-                <ProviderSeatSetting key={bot.id} botId={bot.id} />
+                <ProviderSeatSetting
+                  key={bot.id}
+                  botId={bot.id}
+                  onActiveChange={reportSharedSeat}
+                />
               ) : null}
               <SwitchRow
                 id={`${ids}-notify-finish`}

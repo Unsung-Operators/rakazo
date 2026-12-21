@@ -387,28 +387,37 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   vi.mocked(rpc.me).mockResolvedValueOnce({
     features: { space_member_providers: true },
   } as never);
-  vi.mocked(rpc.bots.listProviderSeats).mockResolvedValue({
-    selectedConnectionId: "shared-seat-11111111",
-    selectedModelId: "model-current",
-    seats: [
-      {
-        id: "shared-seat-11111111",
-        provider: "openai",
-        label: "Shared seat",
-        ownerId: "member-11111111",
-        ownerName: "Alice",
-        destination: "api.example.test",
-      },
-      {
-        id: "shared-seat-22222222",
-        provider: "openai",
-        label: "Shared seat",
-        ownerId: "member-22222222",
-        ownerName: "Alice",
-        destination: "api.example.test",
-      },
-    ],
-  } satisfies ProviderSeatList);
+  let selectedConnectionId: string | null = null;
+  vi.mocked(rpc.bots.setProviderSeat).mockImplementation(async (input) => {
+    if (input.action === "clear") selectedConnectionId = null;
+    else selectedConnectionId = input.connectionId;
+    return { ok: true };
+  });
+  vi.mocked(rpc.bots.listProviderSeats).mockImplementation(
+    async () =>
+      ({
+        selectedConnectionId,
+        selectedModelId: selectedConnectionId ? "model-current" : null,
+        seats: [
+          {
+            id: "shared-seat-11111111",
+            provider: "openai",
+            label: "Shared seat",
+            ownerId: "member-11111111",
+            ownerName: "Alice",
+            destination: "api.example.test",
+          },
+          {
+            id: "shared-seat-22222222",
+            provider: "openai",
+            label: "Shared seat",
+            ownerId: "member-22222222",
+            ownerName: "Alice",
+            destination: "api.example.test",
+          },
+        ],
+      }) satisfies ProviderSeatList,
+  );
 
   await render();
   expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
@@ -418,13 +427,12 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   const select = container.querySelector<HTMLElement>('[role="combobox"][id$="-seat"]');
   expect(select).not.toBeNull();
   const seatSetting = select?.closest("div.space-y-3");
+  const modelSelect = container.querySelector<HTMLElement>('[role="combobox"][id$="-model"]');
+  expect(modelSelect?.getAttribute("aria-disabled")).toBe("false");
+  expect(seatSetting?.textContent).toContain("No space provider connection selected");
   expect(container.querySelector(`label[for="${select?.id}"]`)?.textContent).toContain(
     "Space provider connection",
   );
-  expect(seatSetting?.textContent).toContain("Current connection: Shared seat (11111111)");
-  expect(seatSetting?.textContent).toContain("Quota owner: Alice");
-  expect(seatSetting?.textContent).toContain("Destination: api.example.test");
-  expect(seatSetting?.textContent).toContain("Model ID: model-current");
   expect(seatSetting?.textContent).not.toContain("·");
 
   const options = await openOptions(select!);
@@ -456,6 +464,21 @@ it("loads and distinguishes provider seats only in open settings", async () => {
     connectionId: "shared-seat-22222222",
     modelId: "model-for-bob",
   });
+  await act(flush);
+  expect(modelSelect?.getAttribute("aria-disabled")).toBe("true");
+  expect(seatSetting?.textContent).toContain("Shared provider connection active");
+  expect(seatSetting?.textContent).toContain("Current connection: Shared seat (22222222)");
+  expect(seatSetting?.textContent).toContain("Quota owner: Alice");
+  expect(seatSetting?.textContent).toContain("Destination: api.example.test");
+  expect(seatSetting?.textContent).toContain("Model ID: model-for-bob");
+  const clear = [...container.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes("Use original model settings"),
+  );
+  expect(clear).toBeDefined();
+  await act(async () => clear?.click());
+  await act(flush);
+  expect(rpc.bots.setProviderSeat).toHaveBeenLastCalledWith({ botId: bot().id, action: "clear" });
+  expect(modelSelect?.getAttribute("aria-disabled")).toBe("false");
 });
 
 it.each([

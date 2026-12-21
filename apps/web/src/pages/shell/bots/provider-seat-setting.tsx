@@ -1,10 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Field, FieldLabel, Input, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 
-export function ProviderSeatSetting({ botId }: { botId: string }) {
+export function ProviderSeatSetting({
+  botId,
+  onActiveChange,
+}: {
+  botId: string;
+  onActiveChange: (active: boolean) => void;
+}) {
   const { t } = useLingui();
   const id = useId();
   const queries = useSpaceQueries();
@@ -12,13 +18,19 @@ export function ProviderSeatSetting({ botId }: { botId: string }) {
   const options = queries.bots.listProviderSeats.queryOptions({ input });
   const { data, isError, refetch } = useQuery(options);
   const [draft, setDraft] = useState<{ connectionId: string; modelId: string }>();
+  useEffect(() => {
+    if (data) onActiveChange(Boolean(data.selectedConnectionId));
+  }, [data, onActiveChange]);
   const save = useSave({
     save: (choice: { connectionId: string; modelId: string } | null, client) =>
       client.bots.setProviderSeat(
         choice ? { botId, action: "select", ...choice } : { botId, action: "clear" },
       ),
     stale: [options.queryKey, queries.bots.list.key()],
-    onSaved: () => setDraft(undefined),
+    onSaved: (_saved, choice) => {
+      setDraft(undefined);
+      onActiveChange(Boolean(choice));
+    },
     failed: t`Could not change the provider connection`,
   });
   if (!data) {
