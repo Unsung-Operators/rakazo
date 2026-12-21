@@ -312,8 +312,14 @@ export function SidebarRoster({
                 // Every bot gets the control while threads are on: with none, it expands to "New thread".
                 const hasThreads = item.kind === "bot" && !tiles && !mini && Boolean(threads);
                 const threadsOpen = hasThreads && Boolean(threads?.expanded.has(item.chat.id));
+                const sidebarWorking = item.kind === "bot" && item.chat.sidebarWorking === true;
+                const workingLabel = sidebarWorking ? rosterWorkStatusLabel("running") : null;
                 const workStatusLabel =
-                  item.kind === "bot" ? rosterWorkStatusLabel(item.chat.status) : null;
+                  workingLabel ??
+                  (item.kind === "bot" ? rosterWorkStatusLabel(item.chat.status) : null);
+                const needsAttention =
+                  item.kind === "bot" &&
+                  (item.chat.status === "waiting_input" || item.chat.status === "waiting_takeover");
                 const rowError =
                   item.kind === "bot" &&
                   (rosterHasUndismissedRunError(item.chat.runErrorId, dismissedRunErrorIds) ||
@@ -322,7 +328,9 @@ export function SidebarRoster({
                   (compact || mini || tiles) && item.kind === "bot"
                     ? rowError
                       ? t`Error`
-                      : compactRosterStatusLabel(item.chat.status)
+                      : needsAttention
+                        ? compactRosterStatusLabel(item.chat.status)
+                        : (workingLabel ?? compactRosterStatusLabel(item.chat.status))
                     : null;
                 const previewLine =
                   workStatusLabel ??
@@ -535,6 +543,14 @@ export function SidebarRoster({
                         {item.chat.name}
                       </span>
                     ) : null}
+                    {tiles && workingLabel ? (
+                      <span
+                        data-sidebar-working
+                        className="text-label font-semibold text-status-working"
+                      >
+                        {workingLabel}
+                      </span>
+                    ) : null}
                     {tiles && item.woke ? (
                       <span data-roster-woke className="text-label font-medium text-foreground/75">
                         <Trans>Woke</Trans>
@@ -583,15 +599,28 @@ export function SidebarRoster({
                             ) : null}
                           </div>
                         </div>
+                        {compact && workingLabel && (rowError || needsAttention) ? (
+                          <div
+                            data-sidebar-working
+                            className="mt-0.5 text-label font-semibold text-status-working"
+                          >
+                            {workingLabel}
+                          </div>
+                        ) : null}
                         {compact ? (
                           compactStatusLabel ? (
                             <div
                               dir="auto"
+                              data-sidebar-working={
+                                sidebarWorking && !rowError && !needsAttention ? "" : undefined
+                              }
                               data-roster-status={
                                 rowError
                                   ? "error"
                                   : item.kind === "bot"
-                                    ? item.chat.status
+                                    ? sidebarWorking && !needsAttention
+                                      ? "running"
+                                      : item.chat.status
                                     : undefined
                               }
                               className={`mt-0.5 flex items-center gap-1 text-label ${
@@ -609,6 +638,7 @@ export function SidebarRoster({
                         ) : (
                           <div
                             dir="auto"
+                            data-sidebar-working={sidebarWorking ? "" : undefined}
                             data-roster-preview={!workStatusLabel ? "true" : undefined}
                             className={`mt-1 truncate text-label ${
                               workStatusLabel

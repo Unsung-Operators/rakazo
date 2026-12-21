@@ -1,6 +1,8 @@
 import { ORPCError } from "@orpc/server";
 import { spaceInvitationEmail } from "@rakazo/auth";
 import type { Actor, SpaceNavigation } from "@rakazo/contracts";
+import { featureEnabled } from "@rakazo/contracts";
+import { WORKING_RUN_STATUSES } from "@rakazo/core";
 import type { createGroupRepos, createRepos, PrismaClient } from "@rakazo/db";
 import {
   acceptSpaceInvite,
@@ -511,6 +513,7 @@ async function memberSpaceNavigation(
     deletedBots,
     guestSpaces,
     memberCounts,
+    workingBots,
   ] = await Promise.all([
     repos.listBots(actor),
     groupRepos.listGroups(actor),
@@ -548,6 +551,17 @@ async function memberSpaceNavigation(
       where: { spaceId: { in: spaceIds } },
       _count: { _all: true },
     }),
+    featureEnabled("sidebar_bot_activity", process.env) && spaceIds.length
+      ? deps.prisma.run.groupBy({
+          by: ["botId"],
+          where: {
+            spaceId: { in: spaceIds },
+            bot: { archivedAt: null },
+            status: { in: [...WORKING_RUN_STATUSES] },
+            thread: { OR: [{ memberUserId: null }, { memberUserId: actor.userId }] },
+          },
+        })
+      : undefined,
   ]);
   const withGuests = new Set(guestSpaces.map((row) => row.spaceId));
   const spaceMemberCounts = new Map(memberCounts.map((row) => [row.spaceId, row._count._all]));
@@ -559,7 +573,10 @@ async function memberSpaceNavigation(
   ]);
   const currentMembership = memberships.find((membership) => membership.spaceId === actor.spaceId);
   if (!currentMembership) throw new IsolationError();
-  const botsBySpace = partitionBySpace([...currentBots, ...inactiveBots]);
+  const workingBotIds = workingBots && new Set(workingBots.map((row) => row.botId));
+  const withActivity = <T extends { id: string }>(bot: T): T & { sidebarWorking?: boolean } =>
+    workingBotIds ? { ...bot, sidebarWorking: workingBotIds.has(bot.id) } : bot;
+  const botsBySpace = partitionBySpace([...currentBots, ...inactiveBots].map(withActivity));
   const groupsBySpace = partitionBySpace([...currentGroups, ...inactiveGroups]);
   const sectionsBySpace = partitionBySpace(botSections);
   const botsFor = (spaceId: string) => botsBySpace.get(spaceId) ?? [];
@@ -575,7 +592,7 @@ async function memberSpaceNavigation(
     current: {
       id: actor.spaceId,
       name: currentMembership.space.name,
-      bots: currentBots,
+      bots: currentBots.map(withActivity),
       groups: currentGroups,
       externalConversations: externalConversations.filter(
         (conversation) => conversation.spaceId === actor.spaceId,
@@ -617,6 +634,7 @@ async function memberSpaceNavigation(
           preview: bot.preview,
           status: bot.status,
           threadStatus: bot.threadStatus,
+          ...(bot.sidebarWorking === undefined ? {} : { sidebarWorking: bot.sidebarWorking }),
           runErrorId: bot.runErrorId,
           updatedAt: bot.updatedAt,
           conversationMode: bot.conversationMode,

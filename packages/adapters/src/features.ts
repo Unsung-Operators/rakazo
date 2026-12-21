@@ -10,6 +10,7 @@ export const FEATURE_OFF_MESSAGE: Record<FeatureFlag, string> = {
   thread_keys: "Thread keys are turned off on this server.",
   history_controls: "History controls are turned off on this server.",
   thread_close_tool: "Closing threads from a tool is turned off on this server.",
+  sidebar_bot_activity: "Sidebar bot activity is turned off on this server.",
   thread_tools: "Thread tools are turned off on this server.",
 };
 

@@ -50,6 +50,7 @@ function spaceWithPhotoAvatars(pausedAt: Date | null = null) {
         (!where.conversationMode || bot.conversationMode === where.conversationMode),
     ),
   );
+  const workingRuns = vi.fn(async () => [] as { botId: string }[]);
   const deps = {
     env: {},
     prisma: {
@@ -73,6 +74,7 @@ function spaceWithPhotoAvatars(pausedAt: Date | null = null) {
           .mockResolvedValue([]),
         groupBy: async () => [{ spaceId: actor.spaceId, _count: { _all: 1 } }],
       },
+      run: { groupBy: workingRuns },
       bot: {
         findMany,
         groupBy: async () => [{ spaceId: actor.spaceId, _count: { _all: bots.length } }],
@@ -100,7 +102,7 @@ function spaceWithPhotoAvatars(pausedAt: Date | null = null) {
     return (JSON.parse(body) as { json: T }).json;
   }
 
-  return { call, color, bots, findMany, instructionHistory };
+  return { call, color, bots, findMany, instructionHistory, workingRuns };
 }
 
 it("keeps instruction history out of the roster and returns it on the single-bot read", async () => {
@@ -142,4 +144,35 @@ it("keeps photos inline for a paused Space when the roster client requests avata
   const roster = await call<SpaceNavigation>("spaces/list", { avatarFiles: true });
   expect(roster.current.bots[0]?.color).toBe(color);
   expect(roster.spaces[0]?.bots[0]?.color).toBe(color);
+});
+
+it("hydrates activity even when the bot's own roster status is idle", async () => {
+  const { call, bots, workingRuns } = spaceWithPhotoAvatars();
+  workingRuns.mockResolvedValue([{ botId: bots[1]!.id }]);
+  const roster = await call<SpaceNavigation>("spaces/list", {});
+  expect(roster.current.bots[1]).toMatchObject({ status: "idle", sidebarWorking: true });
+  expect(roster.spaces[0]?.bots[1]?.sidebarWorking).toBe(true);
+  expect(roster.current.bots[0]?.sidebarWorking).toBe(false);
+  expect(workingRuns).toHaveBeenCalledWith({
+    by: ["botId"],
+    where: {
+      spaceId: { in: [actor.spaceId] },
+      bot: { archivedAt: null },
+      status: { in: ["queued", "leased", "running"] },
+      thread: { OR: [{ memberUserId: null }, { memberUserId: actor.userId }] },
+    },
+  });
+});
+
+it("does not read or return sidebar activity when switched off", async () => {
+  vi.stubEnv("FEATURE_SIDEBAR_BOT_ACTIVITY", "false");
+  try {
+    const { call, workingRuns } = spaceWithPhotoAvatars();
+    const roster = await call<SpaceNavigation>("spaces/list", {});
+    expect(workingRuns).not.toHaveBeenCalled();
+    expect(roster.current.bots[0]).not.toHaveProperty("sidebarWorking");
+    expect(roster.spaces[0]?.bots[0]).not.toHaveProperty("sidebarWorking");
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
