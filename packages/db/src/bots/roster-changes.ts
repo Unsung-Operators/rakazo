@@ -1,4 +1,5 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
+import { featureEnabled } from "@rakazo/contracts";
 import { abortableDelay } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "../database/client.js";
@@ -56,7 +57,7 @@ export function loadRosterScope(prisma: PrismaClient, userId: string): Promise<R
       // Another member's private chat is not theirs to hear about, even as a bare signal.
       where: {
         spaceId: { in: spaceIds },
-        helperBotId: null,
+        ...(featureEnabled("sidebar_bot_activity", process.env) ? {} : { helperBotId: null }),
         OR: [{ memberUserId: null }, { memberUserId: userId }],
       },
       select: { id: true },
@@ -77,6 +78,7 @@ export async function* followRosterChanges(
   loadScope: () => Promise<RosterScope>,
   signal?: AbortSignal,
   spacingMs = ROSTER_SIGNAL_SPACING_MS,
+  catchUpWhenIdle = false,
 ): AsyncGenerator<void> {
   const latch = new ChangeLatch();
   const subscriptions = new Map<string, () => Promise<void>>();
@@ -108,6 +110,7 @@ export async function* followRosterChanges(
       if (latch.generation === seen) {
         // An idle check also picks up chats a missed roster signal never told this stream about.
         await watch().catch(() => undefined);
+        if (catchUpWhenIdle) yield;
         continue;
       }
       seen = latch.generation;

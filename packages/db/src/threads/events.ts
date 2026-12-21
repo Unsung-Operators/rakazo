@@ -2,6 +2,7 @@ import type { ProductAnalytics, RealtimeFanout } from "@rakazo/adapter-kit";
 import type { ChatAlert, MessageBlock, ProductEvent, SpaceChangeKind } from "@rakazo/contracts";
 import {
   AnalyticsTrigger,
+  featureEnabled,
   hasThinkingActivityMarker,
   STEP_SCREENSHOT_MIME_TYPES,
   ThreadActivityPayloadSchema,
@@ -291,7 +292,14 @@ export function createThreadEvents(
     publishRosterChange: (change) => publishRosterChange(realtime, change),
     ...(realtime && {
       followRosterChanges: (userId, signal) =>
-        followRosterChanges(realtime, userId, () => loadRosterScope(prisma, userId), signal),
+        followRosterChanges(
+          realtime,
+          userId,
+          () => loadRosterScope(prisma, userId),
+          signal,
+          undefined,
+          featureEnabled("sidebar_bot_activity", process.env),
+        ),
       followSpaceRosterChanges: (spaceId, userId, signal) =>
         followRosterChanges(
           realtime,
