@@ -57,6 +57,7 @@ import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 import { ParallelThreadsSetting } from "./parallel-threads-setting";
+import { ProviderSeatSetting } from "./provider-seat-setting";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -750,6 +751,12 @@ export function BotSettings({
                   setThinkingLevel(savedThinkingLevel(level as ThinkingLevel) ?? "")
                 }
               />
+              {settingsOpen &&
+              !lockedModelLabel &&
+              (bot.conversationMode !== "private" || bot.canChangeConversationMode) &&
+              clientFeatureEnabled(meQuery.data?.features, "space_member_providers") ? (
+                <ProviderSeatSetting key={bot.id} botId={bot.id} />
+              ) : null}
               <SwitchRow
                 id={`${ids}-notify-finish`}
                 label={<Trans>Notifications</Trans>}

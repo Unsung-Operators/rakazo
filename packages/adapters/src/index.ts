@@ -202,6 +202,7 @@ export { MODEL_CANNOT_SEE_MESSAGE } from "./models/model-vision.prompt.js";
 export {
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
+  sharedSeatRecipient,
 } from "./models/space-member-provider-seats.js";
 export { dispatcherFetch } from "./network/undici-fetch.js";
 export * from "./notifications/expo-push.js";

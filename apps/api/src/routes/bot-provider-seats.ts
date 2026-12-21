@@ -1,8 +1,8 @@
 import {
   assertFeatureEnabled,
   findSelectableSpaceMemberProviderSeat,
-  modelAiRecipient,
   selectableSpaceMemberProviderSeats,
+  sharedSeatRecipient,
   validateBotModelChange,
 } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
@@ -42,23 +42,11 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
         selectedModelId: bot.sharedModelId,
         seats: await Promise.all(
           seats.map(async (seat) => {
-            const credential = await deps.prisma.userModelCredential.findUnique({
-              where: { id_userId: { id: seat.id, userId: seat.ownerId } },
-              select: { provider: true, secretId: true },
-            });
-            const recipient =
-              credential?.provider === seat.provider
-                ? await modelAiRecipient(
-                    { prisma: deps.prisma, secretStore: deps.secrets },
-                    { spaceId: actor.spaceId, userId: seat.ownerId },
-                    {
-                      provider: seat.provider,
-                      id: null,
-                      credential,
-                      requireCustomEndpoint: true,
-                    },
-                  )
-                : null;
+            const recipient = await sharedSeatRecipient(
+              { prisma: deps.prisma, secretStore: deps.secrets },
+              actor,
+              seat.id,
+            );
             return { ...seat, destination: recipient?.name ?? null };
           }),
         ),

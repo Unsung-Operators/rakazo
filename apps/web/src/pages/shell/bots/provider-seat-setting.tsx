@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
+import { Button, Field, FieldLabel, Input, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -33,60 +33,54 @@ export function ProviderSeatSetting({ botId }: { botId: string }) {
   const connectionId = draft?.connectionId ?? selected?.id ?? "";
   const modelId = draft?.modelId ?? data.selectedModelId ?? "";
   const candidate = data.seats.find((seat) => seat.id === connectionId);
-  const seatDescription = (seat: (typeof data.seats)[number]) =>
-    `${seat.label} · ${seat.provider} · ${seat.ownerName} · ${seat.destination ?? t`Destination unavailable`}`;
   return (
-    <div className="space-y-2 px-3 py-2 text-body-sm">
-      <p>
-        {selected ? (
-          <Trans>
-            Current connection: {seatDescription(selected)} · {data.selectedModelId}
-          </Trans>
-        ) : data.selectedConnectionId ? (
-          <span role="alert">
-            <Trans>
-              The saved connection is unavailable. Select a replacement connection and model.
-            </Trans>
-          </span>
-        ) : (
-          <Trans>No space provider connection selected</Trans>
-        )}
-      </p>
-      <p className="text-muted-foreground">
-        <Trans>
-          This connection sets the destination and quota owner for the bot, including its routines.
-        </Trans>
-      </p>
-      <label htmlFor={`${id}-seat`}>
-        <Trans>Provider connection</Trans>
-      </label>
-      <select
-        id={`${id}-seat`}
-        className="block w-full rounded border bg-background p-1"
-        disabled={save.pending}
-        value={connectionId}
-        onChange={(event) => setDraft({ connectionId: event.target.value, modelId: "" })}
-      >
-        <option value="">
-          <Trans>Choose a connection</Trans>
-        </option>
-        {data.seats.map((seat) => (
-          <option key={seat.id} value={seat.id} disabled={!seat.destination}>
-            {seatDescription(seat)} · {seat.id.slice(-8)}
-          </option>
-        ))}
-      </select>
-      <label htmlFor={`${id}-model`}>
-        <Trans>Model ID</Trans>
-      </label>
-      <input
-        id={`${id}-model`}
-        className="block w-full rounded border bg-background p-1"
-        value={modelId}
-        disabled={!candidate || save.pending}
-        maxLength={512}
-        onChange={(event) => setDraft({ connectionId, modelId: event.target.value })}
-      />
+    <div className="space-y-3 px-3 py-2">
+      {data.selectedConnectionId && !selected?.destination ? (
+        <p role="alert" className="text-body-sm text-muted-foreground">
+          <Trans>Runs are blocked until you replace or clear the unavailable connection.</Trans>
+        </p>
+      ) : null}
+      <Field>
+        <FieldLabel htmlFor={`${id}-seat`}>
+          <Trans>Space provider connection</Trans>
+        </FieldLabel>
+        <OptionSelect
+          id={`${id}-seat`}
+          value={connectionId || null}
+          placeholder={t`Use original model settings`}
+          disabled={save.pending}
+          onValueChange={(value) => setDraft({ connectionId: value, modelId: "" })}
+          options={data.seats.map((seat) => ({
+            value: seat.id,
+            label: t`${seat.label} (${seat.ownerName})`,
+            disabled: !seat.destination,
+          }))}
+        />
+      </Field>
+      {candidate?.destination ? (
+        <div className="text-body-sm text-muted-foreground">
+          <p>
+            <Trans>Destination: {candidate.destination}</Trans>
+          </p>
+          <p>
+            <Trans>Quota owner: {candidate.ownerName}</Trans>
+          </p>
+        </div>
+      ) : null}
+      {candidate ? (
+        <Field>
+          <FieldLabel htmlFor={`${id}-model`}>
+            <Trans>Model ID</Trans>
+          </FieldLabel>
+          <Input
+            id={`${id}-model`}
+            value={modelId}
+            disabled={save.pending}
+            maxLength={512}
+            onChange={(event) => setDraft({ connectionId, modelId: event.target.value })}
+          />
+        </Field>
+      ) : null}
       <div className="flex gap-2">
         <Button
           type="button"

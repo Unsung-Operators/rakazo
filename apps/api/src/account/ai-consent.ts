@@ -9,6 +9,8 @@ import {
   modelAiRecipient,
   resolveMemberMainModel,
   selectConfiguredModel,
+  serverFeatureEnabled,
+  sharedSeatRecipient,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -26,6 +28,7 @@ import {
   listModelRoleChoices,
   listVoicePreferences,
   modelRoleTarget,
+  readSpacePolicy,
   voicePreferenceTarget,
 } from "@rakazo/db";
 import { includedVoice, voiceCredentialServer } from "../calls/voice.js";
@@ -111,6 +114,8 @@ export async function aiConsentStatus(
             modelProvider: true,
             modelId: true,
             modelCredentialId: true,
+            sharedModelCredentialId: true,
+            sharedModelId: true,
             thinkingLevel: true,
           },
         })
@@ -174,8 +179,26 @@ export async function aiConsentStatus(
       deploymentAccess.hasDeployment && deps.env.deploymentModelConfigured
         ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
         : null;
+    const seatsEnabled =
+      serverFeatureEnabled("space_member_providers") &&
+      bots.some((bot) => bot.sharedModelCredentialId || bot.sharedModelId) &&
+      !(await readSpacePolicy(deps.prisma, actor.spaceId)).model;
+    const originalBots = [];
+    for (const bot of bots) {
+      if (!seatsEnabled || (!bot.sharedModelCredentialId && !bot.sharedModelId)) {
+        originalBots.push(bot);
+      } else if (bot.sharedModelCredentialId && bot.sharedModelId) {
+        add(
+          await sharedSeatRecipient(
+            { prisma: deps.prisma, secretStore: deps.secrets },
+            actor,
+            bot.sharedModelCredentialId,
+          ),
+        );
+      }
+    }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
-      (target ? [...bots, ...routines] : [null, ...bots, ...routines]).map(async (override) => {
+      (target ? [...originalBots, ...routines] : [null, ...originalBots, ...routines]).map(async (override) => {
         const pinnedId =
           override && "modelCredentialId" in override ? override.modelCredentialId : null;
         const pinned =

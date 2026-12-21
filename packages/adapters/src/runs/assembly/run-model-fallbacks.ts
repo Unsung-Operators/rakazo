@@ -2,7 +2,8 @@ import { modelRoleConnectionId } from "@rakazo/contracts";
 import { personalOrOrganizationItemIn } from "@rakazo/db";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
-import type { RunCapabilities, StartedTurnModel } from "./run-assembly-capabilities.js";
+import type { RunCapabilities } from "./run-assembly-capabilities.js";
+import type { StartedTurnModel } from "./run-assembly-model.js";
 import type { RunRecords } from "./run-assembly-records.js";
 
 /** Same reach as the MCP connector: usable servers assigned to the bot or shared with every bot. */
