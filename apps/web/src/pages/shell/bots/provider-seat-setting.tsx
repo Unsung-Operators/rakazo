@@ -33,13 +33,47 @@ export function ProviderSeatSetting({ botId }: { botId: string }) {
   const connectionId = draft?.connectionId ?? selected?.id ?? "";
   const modelId = draft?.modelId ?? data.selectedModelId ?? "";
   const candidate = data.seats.find((seat) => seat.id === connectionId);
+  const connectionLabel = (seat: (typeof data.seats)[number]) =>
+    `${seat.label} (${seat.id.slice(-8)})`;
   return (
     <div className="space-y-3 px-3 py-2">
-      {data.selectedConnectionId && !selected?.destination ? (
+      {selected ? (
+        <div className="text-body-sm">
+          <p>
+            <Trans>Current connection: {connectionLabel(selected)}</Trans>
+          </p>
+          <div className="text-muted-foreground">
+            <p>
+              <Trans>Provider: {selected.provider}</Trans>
+            </p>
+            <p>
+              <Trans>Quota owner: {selected.ownerName}</Trans>
+            </p>
+            <p>
+              <Trans>Destination: {selected.destination ?? t`Destination unavailable`}</Trans>
+            </p>
+            <p>
+              <Trans>Model ID: {data.selectedModelId ?? t`Not set`}</Trans>
+            </p>
+          </div>
+        </div>
+      ) : data.selectedConnectionId ? (
         <p role="alert" className="text-body-sm text-muted-foreground">
-          <Trans>Runs are blocked until you replace or clear the unavailable connection.</Trans>
+          <Trans>
+            The saved connection is unavailable. Runs are blocked until you select a replacement
+            connection and model or restore original settings.
+          </Trans>
         </p>
-      ) : null}
+      ) : (
+        <p className="text-body-sm text-muted-foreground">
+          <Trans>No space provider connection selected</Trans>
+        </p>
+      )}
+      <p className="text-body-sm text-muted-foreground">
+        <Trans>
+          This connection sets the destination and quota owner for the bot, including its routines.
+        </Trans>
+      </p>
       <Field>
         <FieldLabel htmlFor={`${id}-seat`}>
           <Trans>Space provider connection</Trans>
@@ -52,18 +86,21 @@ export function ProviderSeatSetting({ botId }: { botId: string }) {
           onValueChange={(value) => setDraft({ connectionId: value, modelId: "" })}
           options={data.seats.map((seat) => ({
             value: seat.id,
-            label: t`${seat.label} (${seat.ownerName})`,
+            label: connectionLabel(seat),
             disabled: !seat.destination,
           }))}
         />
       </Field>
-      {candidate?.destination ? (
+      {candidate ? (
         <div className="text-body-sm text-muted-foreground">
           <p>
-            <Trans>Destination: {candidate.destination}</Trans>
+            <Trans>Provider: {candidate.provider}</Trans>
           </p>
           <p>
             <Trans>Quota owner: {candidate.ownerName}</Trans>
+          </p>
+          <p>
+            <Trans>Destination: {candidate.destination ?? t`Destination unavailable`}</Trans>
           </p>
         </div>
       ) : null}

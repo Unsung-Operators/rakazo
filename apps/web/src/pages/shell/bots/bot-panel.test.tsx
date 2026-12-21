@@ -26,6 +26,8 @@ vi.mock("../../../lib/query/rpc", () => {
       list: vi.fn(async () => []),
       // This server receives no email, so the panel offers no address.
       emailAddress: vi.fn(async () => null),
+      listProviderSeats: vi.fn(),
+      setProviderSeat: vi.fn(),
     },
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     voice: { voices: vi.fn().mockResolvedValue([]) },
@@ -314,6 +316,9 @@ beforeEach(() => {
   onExport.mockReset().mockResolvedValue(undefined);
   vi.mocked(rpc.bots.update).mockReset();
   vi.mocked(rpc.bots.get).mockReset().mockResolvedValue(bot());
+  vi.mocked(rpc.me).mockReset().mockResolvedValue(null);
+  vi.mocked(rpc.bots.listProviderSeats).mockReset();
+  vi.mocked(rpc.bots.setProviderSeat).mockReset();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -351,6 +356,75 @@ it("shows the profile and folds the settings away", async () => {
       (node) => node.firstChild?.textContent,
     ),
   ).toEqual(["Model", "Notifications", "Own computer", "Parallel threads"]);
+});
+
+it("keeps provider-seat UI and RPCs gated until the feature flag is confirmed on", async () => {
+  let resolveMe!: (value: unknown) => void;
+  vi.mocked(rpc.me).mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveMe = resolve;
+    }) as never,
+  );
+  await render();
+  await openSettings();
+  expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
+
+  await act(async () => {
+    resolveMe({ features: { space_member_providers: false } });
+  });
+  await act(flush);
+  expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
+  expect(rpc.bots.setProviderSeat).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain("Space provider connection");
+});
+
+it("loads and distinguishes provider seats only in open settings", async () => {
+  vi.mocked(rpc.me).mockResolvedValueOnce({
+    features: { space_member_providers: true },
+  } as never);
+  vi.mocked(rpc.bots.listProviderSeats).mockResolvedValueOnce({
+    selectedConnectionId: "shared-seat-11111111",
+    selectedModelId: "model-current",
+    seats: [
+      {
+        id: "shared-seat-11111111",
+        provider: "openai",
+        label: "Shared seat",
+        ownerId: "member-11111111",
+        ownerName: "Alice",
+        destination: "api.example.test",
+      },
+      {
+        id: "shared-seat-22222222",
+        provider: "openai",
+        label: "Shared seat",
+        ownerId: "member-22222222",
+        ownerName: "Bob",
+        destination: "api.example.test",
+      },
+    ],
+  } as never);
+
+  await render();
+  expect(rpc.bots.listProviderSeats).not.toHaveBeenCalled();
+  await openSettings();
+  await act(flush);
+  expect(rpc.bots.listProviderSeats).toHaveBeenCalledTimes(1);
+  const select = container.querySelector<HTMLElement>('[role="combobox"][id$="-seat"]');
+  expect(select).not.toBeNull();
+  const seatSetting = select?.closest("div.space-y-3");
+  expect(container.querySelector(`label[for="${select?.id}"]`)?.textContent).toContain(
+    "Space provider connection",
+  );
+  expect(seatSetting?.textContent).toContain("Current connection: Shared seat (11111111)");
+  expect(seatSetting?.textContent).toContain("Quota owner: Alice");
+  expect(seatSetting?.textContent).toContain("Destination: api.example.test");
+  expect(seatSetting?.textContent).toContain("Model ID: model-current");
+  expect(seatSetting?.textContent).not.toContain("·");
+
+  const options = await openOptions(select!);
+  expect(options.map((option) => option.textContent)).toContain("Shared seat (11111111)");
+  expect(options.map((option) => option.textContent)).toContain("Shared seat (22222222)");
 });
 
 it.each([

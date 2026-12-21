@@ -754,6 +754,7 @@ export function BotSettings({
               {settingsOpen &&
               !lockedModelLabel &&
               (bot.conversationMode !== "private" || bot.canChangeConversationMode) &&
+              meQuery.isSuccess &&
               clientFeatureEnabled(meQuery.data?.features, "space_member_providers") ? (
                 <ProviderSeatSetting key={bot.id} botId={bot.id} />
               ) : null}
