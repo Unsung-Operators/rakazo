@@ -4263,7 +4263,12 @@ description: Prepare standup notes
       ),
     };
     prisma.aiDataDecline = { findFirst: vi.fn(async () => null) };
-    const executor = compatibleExecutor(prisma, secret);
+    // Background model resolution checks runtime capabilities before honoring shared-seat pins.
+    // Use a real, non-scripted runtime descriptor so this exercises resolveRunModel rather than
+    // failing in the fixture before seat routing is reached.
+    const executor = compatibleExecutor(prisma, secret, {
+      runtime: { describe: () => ({ capabilities: { scripted: false } }), run: vi.fn() },
+    });
     const model = await executor.resolveModel({
       userId: "user-1",
       spaceId: "ws-1",
