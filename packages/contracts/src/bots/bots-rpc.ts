@@ -87,6 +87,7 @@ export const botsRpc = {
             label: z.string(),
             ownerId: Id,
             ownerName: z.string(),
+            destination: z.string().nullable(),
           }),
         ),
       }),

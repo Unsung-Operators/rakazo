@@ -481,6 +481,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["organizations/invitations/accept", { invitationId: "missing-invitation" }],
       ["bots/list"],
       ["bots/listArchived"],
+      ["bots/listProviderSeats", { botId: "missing-bot" }],
+      ["bots/setProviderSeat", { botId: "missing-bot", action: "clear" }],
       ["phoneCalls/transcript", { callId: "00000000-0000-4000-8000-000000000000" }],
       ["phoneCalls/end", { callId: "00000000-0000-4000-8000-000000000000" }],
       ["phoneCalls/say", { callId: "00000000-0000-4000-8000-000000000000", text: "hi" }],

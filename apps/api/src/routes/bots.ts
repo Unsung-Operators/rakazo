@@ -14,6 +14,7 @@ import {
   LoginAlreadySavedError,
   listVaultItems,
   listVaultItemUses,
+  modelAiRecipient,
   newVaultItemName,
   normalizeSecretDestination,
   pageUrlOrigin,
@@ -342,7 +343,28 @@ export function botsRoutes(ctx: RouterContext) {
         return {
           selectedConnectionId: bot.sharedModelCredentialId,
           selectedModelId: bot.sharedModelId,
-          seats,
+          seats: await Promise.all(
+            seats.map(async (seat) => {
+              const credential = await deps.prisma.userModelCredential.findUnique({
+                where: { id_userId: { id: seat.id, userId: seat.ownerId } },
+                select: { provider: true, secretId: true },
+              });
+              const recipient =
+                credential?.provider === seat.provider
+                  ? await modelAiRecipient(
+                      { prisma: deps.prisma, secretStore: deps.secrets },
+                      { spaceId: actor.spaceId, userId: seat.ownerId },
+                      {
+                        provider: seat.provider,
+                        id: null,
+                        credential,
+                        requireCustomEndpoint: true,
+                      },
+                    )
+                  : null;
+              return { ...seat, destination: recipient?.name ?? null };
+            }),
+          ),
         };
       }),
       setProviderSeat: authed.bots.setProviderSeat.handler(async ({ context, input }) => {
