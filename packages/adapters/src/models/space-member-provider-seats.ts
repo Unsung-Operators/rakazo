@@ -42,6 +42,50 @@ export async function findSelectableSpaceMemberProviderSeat(
   return seats.find(({ id }) => id === connectionId) ?? null;
 }
 
+/** A missing seat is eligible for fresh-turn fallback only when its connection still exists
+ * and its owner (not the requesting member) has left this live Space. Revocation, policy/allowlist
+ * rejection, and endpoint/consent failures are not departure and must never trigger fallback.
+ */
+export async function sharedSeatOwnerDeparted(
+  prisma: Pick<PrismaClient, "spaceMember" | "userModelCredential">,
+  scope: SeatScope,
+  connectionId: string,
+) {
+  if (!serverFeatureEnabled("space_member_providers") || !connectionId) return false;
+  const credential = await prisma.userModelCredential.findFirst({
+    where: { id: connectionId },
+    select: { userId: true },
+  });
+  if (!credential || credential.userId === scope.userId) return false;
+  const [requesterMembership, ownerMembership] = await Promise.all([
+    prisma.spaceMember.findFirst({
+      where: {
+        spaceId: scope.spaceId,
+        userId: scope.userId,
+        space: {
+          deletingAt: null,
+          pausedAt: null,
+          memberships: { some: { userId: scope.userId } },
+        },
+      },
+      select: { id: true },
+    }),
+    prisma.spaceMember.findFirst({
+      where: {
+        spaceId: scope.spaceId,
+        userId: credential.userId,
+        space: {
+          deletingAt: null,
+          pausedAt: null,
+          memberships: { some: { userId: scope.userId } },
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
+  return Boolean(requesterMembership && !ownerMembership);
+}
+
 /** Disclose the same endpoint parsed by runtime, never a provider-only alias for a custom server. */
 export function seatModelRecipient(provider: string, secret: StoredModelSecret) {
   if (secret.kind === "cli") return null;

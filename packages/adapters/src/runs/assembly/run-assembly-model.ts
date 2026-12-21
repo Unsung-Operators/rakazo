@@ -10,6 +10,7 @@ import {
   PINNED_PROVIDER_NOT_CONNECTED,
   pinnedModelCredentialError,
 } from "../../models/model-selection.js";
+import { sharedSeatOwnerDeparted } from "../../models/space-member-provider-seats.js";
 import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import type { RunHold } from "../lifecycle/run-attempt.js";
@@ -67,7 +68,7 @@ export async function startTurnModel(
     !parts.saved.checkpointLoadError &&
     Boolean(bot.sharedModelCredentialId || bot.sharedModelId);
   if (savedSeat || freshSeat) {
-    let shared: Awaited<ReturnType<typeof resolveSharedSeatRunModel>>;
+    let shared: Awaited<ReturnType<typeof resolveSharedSeatRunModel>> | null = null;
     try {
       shared = await resolveSharedSeatRunModel(
         deps,
@@ -82,35 +83,46 @@ export async function startTurnModel(
       );
     } catch (error) {
       if (!isTerminalModelSetupError(error)) throw error;
-      await failRunBeforeModel(
-        error instanceof Error ? error.message : PINNED_PROVIDER_NOT_CONNECTED,
-        true,
-      );
-      return;
+      // Only a fresh, unpinned run may fall back, and only when the original credential still
+      // exists but its owner left this Space. Revocation, denied consent, and changed endpoints
+      // remain terminal; resumed pins always fail closed.
+      const departed =
+        freshSeat &&
+        !savedSeat &&
+        (await sharedSeatOwnerDeparted(deps.prisma, run, bot.sharedModelCredentialId ?? ""));
+      if (!departed) {
+        await failRunBeforeModel(
+          error instanceof Error ? error.message : PINNED_PROVIDER_NOT_CONNECTED,
+          true,
+        );
+        return;
+      }
     }
-    const { seat, credential, resolved, modelId, recipientKey } = shared;
-    const { count } = await deps.prisma.run.updateMany({
-      where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
-      data: {
-        sharedSeatId: seat.id,
-        sharedSeatModelId: modelId,
-        sharedSeatRecipient: recipientKey,
-        modelProvider: seat.provider,
-        modelId,
-      },
-    });
-    if (!count) return;
-    runSecrets.push(...resolved.redact);
-    return {
-      sharedSeat: true,
-      scripted,
-      backups: runModelBackups(deps, run, { settings: null }, scripted, registerRunSecrets, true),
-      runModelProvider: seat.provider,
-      runModelId: modelId,
-      credential,
-      thinkingLevel: null,
-      resolved: { ...resolved, fixedPersonalConnection: true },
-    };
+    if (shared) {
+      const { seat, credential, resolved, modelId, recipientKey } = shared;
+      const { count } = await deps.prisma.run.updateMany({
+        where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
+        data: {
+          sharedSeatId: seat.id,
+          sharedSeatModelId: modelId,
+          sharedSeatRecipient: recipientKey,
+          modelProvider: seat.provider,
+          modelId,
+        },
+      });
+      if (!count) return;
+      runSecrets.push(...resolved.redact);
+      return {
+        sharedSeat: true,
+        scripted,
+        backups: runModelBackups(deps, run, { settings: null }, scripted, registerRunSecrets, true),
+        runModelProvider: seat.provider,
+        runModelId: modelId,
+        credential,
+        thinkingLevel: null,
+        resolved: { ...resolved, fixedPersonalConnection: true },
+      };
+    }
   }
   const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
   const defaults = {

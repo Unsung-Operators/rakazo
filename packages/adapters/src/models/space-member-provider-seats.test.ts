@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
+  sharedSeatOwnerDeparted,
 } from "./space-member-provider-seats.js";
 
 const prisma = {} as Pick<PrismaClient, "spaceMember">;
@@ -39,6 +40,37 @@ describe("shared seat eligibility", () => {
     expect(await findSelectableSpaceMemberProviderSeat(prisma, scope, "exact", sources)).toBeNull();
     expect(list).toHaveBeenCalledTimes(2);
     expect(list).toHaveBeenLastCalledWith(prisma, { ...scope, connectionId: "exact" });
+  });
+
+  it("allows fresh fallback only when the original seat owner left and the requester remains", async () => {
+    vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+    const credentialLookup = vi.fn().mockResolvedValue({ userId: "owner" });
+    const membershipLookup = vi
+      .fn()
+      .mockResolvedValueOnce({ id: "requester-member" })
+      .mockResolvedValueOnce(null);
+    const db = {
+      userModelCredential: { findFirst: credentialLookup },
+      spaceMember: { findFirst: membershipLookup },
+    } as unknown as Pick<PrismaClient, "spaceMember" | "userModelCredential">;
+    await expect(sharedSeatOwnerDeparted(db, scope, "exact")).resolves.toBe(true);
+    expect(credentialLookup).toHaveBeenCalledWith({
+      where: { id: "exact" },
+      select: { userId: true },
+    });
+    expect(membershipLookup).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not treat a revoked/deleted connection as an eligible departure fallback", async () => {
+    vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+    const credentialLookup = vi.fn().mockResolvedValue(null);
+    const membershipLookup = vi.fn();
+    const db = {
+      userModelCredential: { findFirst: credentialLookup },
+      spaceMember: { findFirst: membershipLookup },
+    } as unknown as Pick<PrismaClient, "spaceMember" | "userModelCredential">;
+    await expect(sharedSeatOwnerDeparted(db, scope, "exact")).resolves.toBe(false);
+    expect(membershipLookup).not.toHaveBeenCalled();
   });
 
   it("excludes Personal CLI and providers disallowed on the server", async () => {

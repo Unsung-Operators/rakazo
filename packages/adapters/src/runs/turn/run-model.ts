@@ -82,6 +82,7 @@ import { connectionModelSettings } from "../../models/model-settings.js";
 import {
   findSelectableSpaceMemberProviderSeat,
   seatModelRecipient,
+  sharedSeatOwnerDeparted,
 } from "../../models/space-member-provider-seats.js";
 import { codexLiveModel } from "../../runtime/pi/models/pi-codex-catalog.js";
 import { LOCAL_PROVIDER_ID } from "../../runtime/pi/models/pi-local-provider.js";
@@ -845,16 +846,26 @@ export async function resolveRunModel(
     (saved?.sharedModelCredentialId || saved?.sharedModelId) &&
     !deps.runtime.describe().capabilities.scripted
   ) {
-    const { seat, resolved, modelId } = await resolveSharedSeatRunModel(deps, scope, {
-      connectionId: saved.sharedModelCredentialId,
-      modelId: saved.sharedModelId,
-    });
-    return {
-      provider: seat.provider,
-      id: modelId,
-      ...resolvedModelRunFields(resolved),
-      fixedPersonalConnection: true,
-    };
+    try {
+      const { seat, resolved, modelId } = await resolveSharedSeatRunModel(deps, scope, {
+        connectionId: saved.sharedModelCredentialId,
+        modelId: saved.sharedModelId,
+      });
+      return {
+        provider: seat.provider,
+        id: modelId,
+        ...resolvedModelRunFields(resolved),
+        fixedPersonalConnection: true,
+      };
+    } catch (error) {
+      if (
+        !(error instanceof UnavailableModelForAuthError) ||
+        !(await sharedSeatOwnerDeparted(deps.prisma, scope, saved.sharedModelCredentialId ?? ""))
+      )
+        throw error;
+      // Fresh background work may use normal account model selection after a verified owner
+      // departure. Consent denial, credential revocation, and other setup failures do not fall back.
+    }
   }
   const override = locked
     ? {

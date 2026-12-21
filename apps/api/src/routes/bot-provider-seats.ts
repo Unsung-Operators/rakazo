@@ -2,6 +2,7 @@ import {
   assertFeatureEnabled,
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
+  sharedSeatOwnerDeparted,
   sharedSeatRecipient,
   validateBotModelChange,
 } from "@rakazo/adapters";
@@ -37,9 +38,19 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
       if (!bot) throw new IsolationError();
       await assertCanChangeBot(deps.prisma, actor, bot);
       const seats = await selectableSpaceMemberProviderSeats(deps.prisma, actor);
+      const departed = bot.sharedModelCredentialId
+        ? await sharedSeatOwnerDeparted(deps.prisma, actor, bot.sharedModelCredentialId)
+        : false;
       return {
         selectedConnectionId: bot.sharedModelCredentialId,
         selectedModelId: bot.sharedModelId,
+        selectedSeatStatus: bot.sharedModelCredentialId
+          ? departed
+            ? ("owner_departed" as const)
+            : seats.some(({ id }) => id === bot.sharedModelCredentialId)
+              ? ("available" as const)
+              : ("unavailable" as const)
+          : ("none" as const),
         seats: await Promise.all(
           seats.map(async (seat) => {
             const recipient = await sharedSeatRecipient(

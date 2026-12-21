@@ -71,10 +71,17 @@ export function ProviderSeatSetting({
         </div>
       ) : data.selectedConnectionId ? (
         <p role="alert" className="text-body-sm text-muted-foreground">
-          <Trans>
-            The saved connection is unavailable. Runs are blocked until you select a replacement
-            connection and model or restore original settings.
-          </Trans>
+          {data.selectedSeatStatus === "owner_departed" ? (
+            <Trans>
+              The connection owner left this space. New runs may use this bot’s account model if it
+              is still available; in-progress runs remain pinned and will not switch connections.
+            </Trans>
+          ) : (
+            <Trans>
+              The saved connection is unavailable. New and resumed runs are blocked until you select
+              a replacement connection or clear the shared connection.
+            </Trans>
+          )}
         </p>
       ) : (
         <p className="text-body-sm text-muted-foreground">

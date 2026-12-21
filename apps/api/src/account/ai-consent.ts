@@ -10,6 +10,7 @@ import {
   resolveMemberMainModel,
   selectConfiguredModel,
   serverFeatureEnabled,
+  sharedSeatOwnerDeparted,
   sharedSeatRecipient,
 } from "@rakazo/adapters";
 import type {
@@ -188,13 +189,16 @@ export async function aiConsentStatus(
       if (!seatsEnabled || (!bot.sharedModelCredentialId && !bot.sharedModelId)) {
         originalBots.push(bot);
       } else if (bot.sharedModelCredentialId && bot.sharedModelId) {
-        add(
-          await sharedSeatRecipient(
-            { prisma: deps.prisma, secretStore: deps.secrets },
-            actor,
-            bot.sharedModelCredentialId,
-          ),
+        const seatRecipient = await sharedSeatRecipient(
+          { prisma: deps.prisma, secretStore: deps.secrets },
+          actor,
+          bot.sharedModelCredentialId,
         );
+        if (seatRecipient) add(seatRecipient);
+        else if (await sharedSeatOwnerDeparted(deps.prisma, actor, bot.sharedModelCredentialId))
+          // Fresh dispatch falls back to the surviving account model after owner departure;
+          // disclose that same destination so the member can grant its consent.
+          originalBots.push(bot);
       }
     }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
