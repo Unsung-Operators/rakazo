@@ -3,10 +3,13 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { aiRecipient } from "../../models/ai-consent.js";
 import { serializeModelSecret } from "../../models/model-secret.js";
-import { PINNED_PROVIDER_NOT_CONNECTED } from "../../models/model-selection.js";
+import {
+  PINNED_PROVIDER_NOT_CONNECTED,
+  UnavailableModelForAuthError,
+} from "../../models/model-selection.js";
 import { findSelectableSpaceMemberProviderSeat } from "../../models/space-member-provider-seats.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { resolveSharedSeatRunModel } from "./run-model.js";
+import { isDepartedSeatFallbackEligible, resolveSharedSeatRunModel } from "./run-model.js";
 
 type SeatQuery = {
   where?: { spaceId?: string };
@@ -238,4 +241,14 @@ it("uses a routine runner's approval for its exact pinned seat and carries it in
     where: { id: pinnedId, userId: pinnedOwner, provider },
     include: { userPreferences: { where: { userId: pinnedOwner } } },
   });
+});
+
+it("allows departure fallback only for an unavailable pinned seat, never consent denial", () => {
+  expect(
+    isDepartedSeatFallbackEligible(new UnavailableModelForAuthError(PINNED_PROVIDER_NOT_CONNECTED)),
+  ).toBe(true);
+  expect(
+    isDepartedSeatFallbackEligible(new UnavailableModelForAuthError(AI_CONSENT_REQUIRED)),
+  ).toBe(false);
+  expect(isDepartedSeatFallbackEligible(new Error(PINNED_PROVIDER_NOT_CONNECTED))).toBe(false);
 });

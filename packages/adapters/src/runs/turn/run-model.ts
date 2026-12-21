@@ -98,6 +98,15 @@ export function runtimeFallbackModel(runtime: AgentRuntime) {
   return runtime.describe().capabilities.scripted ? { provider: "scripted", id: "scripted" } : null;
 }
 
+/** Only a live missing-seat result can justify fresh-turn departure fallback. Consent,
+ * endpoint validation, credential revocation, model policy, and all other setup errors fail closed.
+ */
+export function isDepartedSeatFallbackEligible(error: unknown): boolean {
+  return (
+    error instanceof UnavailableModelForAuthError && error.message === PINNED_PROVIDER_NOT_CONNECTED
+  );
+}
+
 export function isTerminalModelSetupError(error: unknown): boolean {
   return (
     error instanceof UnavailableModelForAuthError ||
@@ -859,7 +868,7 @@ export async function resolveRunModel(
       };
     } catch (error) {
       if (
-        !(error instanceof UnavailableModelForAuthError) ||
+        !isDepartedSeatFallbackEligible(error) ||
         !(await sharedSeatOwnerDeparted(deps.prisma, scope, saved.sharedModelCredentialId ?? ""))
       )
         throw error;

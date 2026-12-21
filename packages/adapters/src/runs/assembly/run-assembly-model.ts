@@ -16,6 +16,7 @@ import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failur
 import type { RunHold } from "../lifecycle/run-attempt.js";
 import { failRunBeforeTurn } from "../lifecycle/run-lifecycle.js";
 import {
+  isDepartedSeatFallbackEligible,
   isTerminalModelSetupError,
   modelCreditBillingEnabled,
   resolveSharedSeatRunModel,
@@ -89,6 +90,7 @@ export async function startTurnModel(
       const departed =
         freshSeat &&
         !savedSeat &&
+        isDepartedSeatFallbackEligible(error) &&
         (await sharedSeatOwnerDeparted(deps.prisma, run, bot.sharedModelCredentialId ?? ""));
       if (!departed) {
         await failRunBeforeModel(
