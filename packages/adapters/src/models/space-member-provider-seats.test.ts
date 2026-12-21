@@ -47,7 +47,11 @@ describe("shared seat eligibility", () => {
   it("excludes Personal CLI and providers disallowed on the server", async () => {
     vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai,cli");
-    list.mockResolvedValue([seat, { ...seat, provider: "cli" }, { ...seat, provider: "anthropic" }]);
+    list.mockResolvedValue([
+      seat,
+      { ...seat, provider: "cli" },
+      { ...seat, provider: "anthropic" },
+    ]);
     expect(await selectableSpaceMemberProviderSeats(prisma, scope)).toEqual([seat]);
   });
 });

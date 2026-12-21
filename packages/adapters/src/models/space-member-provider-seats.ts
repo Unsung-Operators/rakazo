@@ -15,7 +15,8 @@ export async function selectableSpaceMemberProviderSeats(
   if (!serverFeatureEnabled("space_member_providers")) return [];
   const allowlist = modelProviderAllowlist();
   return (await listSpaceMemberProviderSeats(prisma, { ...scope, connectionId })).filter(
-    ({ provider }) => !connectablePersonalCli(provider) && modelProviderAllowed(allowlist, provider),
+    ({ provider }) =>
+      !connectablePersonalCli(provider) && modelProviderAllowed(allowlist, provider),
   );
 }
 

@@ -1386,6 +1386,7 @@ model Bot {
   modelCredential   UserModelCredential? @relation(fields: [modelCredentialId], references: [id], onDelete: SetNull)
   /// An exact Space member seat. Keep the ID if the credential disappears so it cannot silently fall back.
   sharedModelCredentialId String?
+  sharedModelId           String?
   thinkingLevel     String?
   disabledBuiltinTools String[] @default([])
   webhookSecretId   String?
