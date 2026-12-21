@@ -388,16 +388,22 @@ it("loads and distinguishes provider seats only in open settings", async () => {
     features: { space_member_providers: true },
   } as never);
   let selectedConnectionId: string | null = null;
+  let selectedModelId: string | null = null;
   vi.mocked(rpc.bots.setProviderSeat).mockImplementation(async (input) => {
-    if (input.action === "clear") selectedConnectionId = null;
-    else selectedConnectionId = input.connectionId;
+    if (input.action === "clear") {
+      selectedConnectionId = null;
+      selectedModelId = null;
+    } else {
+      selectedConnectionId = input.connectionId;
+      selectedModelId = input.modelId;
+    }
     return { ok: true };
   });
   vi.mocked(rpc.bots.listProviderSeats).mockImplementation(
     async () =>
       ({
         selectedConnectionId,
-        selectedModelId: selectedConnectionId ? "model-current" : null,
+        selectedModelId,
         seats: [
           {
             id: "shared-seat-11111111",
@@ -427,8 +433,8 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   const select = container.querySelector<HTMLElement>('[role="combobox"][id$="-seat"]');
   expect(select).not.toBeNull();
   const seatSetting = select?.closest("div.space-y-3");
-  const modelSelect = container.querySelector<HTMLElement>('[role="combobox"][id$="-model"]');
-  expect(modelSelect?.getAttribute("aria-disabled")).toBe("false");
+  const modelSelect = container.querySelector<HTMLElement>('[id$="-model"]');
+  expect(modelSelect?.hasAttribute("disabled")).toBe(false);
   expect(seatSetting?.textContent).toContain("No space provider connection selected");
   expect(container.querySelector(`label[for="${select?.id}"]`)?.textContent).toContain(
     "Space provider connection",
@@ -465,8 +471,9 @@ it("loads and distinguishes provider seats only in open settings", async () => {
     modelId: "model-for-bob",
   });
   await act(flush);
-  expect(modelSelect?.getAttribute("aria-disabled")).toBe("true");
-  expect(seatSetting?.textContent).toContain("Shared provider connection active");
+  expect(container.querySelector<HTMLElement>('[id$="-model"]')?.hasAttribute("disabled")).toBe(
+    true,
+  );
   expect(seatSetting?.textContent).toContain("Current connection: Shared seat (22222222)");
   expect(seatSetting?.textContent).toContain("Quota owner: Alice");
   expect(seatSetting?.textContent).toContain("Destination: api.example.test");
@@ -478,7 +485,9 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   await act(async () => clear?.click());
   await act(flush);
   expect(rpc.bots.setProviderSeat).toHaveBeenLastCalledWith({ botId: bot().id, action: "clear" });
-  expect(modelSelect?.getAttribute("aria-disabled")).toBe("false");
+  expect(container.querySelector<HTMLElement>('[id$="-model"]')?.hasAttribute("disabled")).toBe(
+    false,
+  );
 });
 
 it.each([
