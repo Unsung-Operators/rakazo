@@ -1,15 +1,9 @@
-import type { PrismaClient } from "@rakazo/db";
-import { listSpaceMemberProviderSeats } from "@rakazo/db";
+import type { listSpaceMemberProviderSeats, PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
 } from "./space-member-provider-seats.js";
-
-vi.mock("@rakazo/db", () => ({ listSpaceMemberProviderSeats: vi.fn() }));
-vi.mock("../cli-models/personal-cli-connections.js", () => ({
-  connectablePersonalCli: (provider: string) => provider === "cli",
-}));
 
 const prisma = {} as Pick<PrismaClient, "spaceMember">;
 const scope = { spaceId: "space", userId: "viewer" };
@@ -20,7 +14,8 @@ const seat = {
   ownerId: "owner",
   ownerName: "Owner",
 };
-const list = vi.mocked(listSpaceMemberProviderSeats);
+const list = vi.fn<typeof listSpaceMemberProviderSeats>();
+const sources = { list, isPersonalCli: (provider: string) => provider === "cli" };
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -30,7 +25,7 @@ afterEach(() => {
 describe("shared seat eligibility", () => {
   it("does not query for seats when disabled", async () => {
     vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "false");
-    expect(await selectableSpaceMemberProviderSeats(prisma, scope)).toEqual([]);
+    expect(await selectableSpaceMemberProviderSeats(prisma, scope, undefined, sources)).toEqual([]);
     expect(list).not.toHaveBeenCalled();
   });
 
@@ -38,8 +33,10 @@ describe("shared seat eligibility", () => {
     vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
     list.mockResolvedValueOnce([seat]).mockResolvedValueOnce([{ ...seat, id: "other" }]);
-    expect(await findSelectableSpaceMemberProviderSeat(prisma, scope, "exact")).toEqual(seat);
-    expect(await findSelectableSpaceMemberProviderSeat(prisma, scope, "exact")).toBeNull();
+    expect(await findSelectableSpaceMemberProviderSeat(prisma, scope, "exact", sources)).toEqual(
+      seat,
+    );
+    expect(await findSelectableSpaceMemberProviderSeat(prisma, scope, "exact", sources)).toBeNull();
     expect(list).toHaveBeenCalledTimes(2);
     expect(list).toHaveBeenLastCalledWith(prisma, { ...scope, connectionId: "exact" });
   });
@@ -52,6 +49,8 @@ describe("shared seat eligibility", () => {
       { ...seat, provider: "cli" },
       { ...seat, provider: "anthropic" },
     ]);
-    expect(await selectableSpaceMemberProviderSeats(prisma, scope)).toEqual([seat]);
+    expect(await selectableSpaceMemberProviderSeats(prisma, scope, undefined, sources)).toEqual([
+      seat,
+    ]);
   });
 });
