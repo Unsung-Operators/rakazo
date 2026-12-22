@@ -60,6 +60,7 @@ import {
 } from "../../models/model-provider-allowlist.js";
 import {
   memberHoldsUnspentCreditGrant,
+  memberMainModelIsRunnable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -911,13 +912,7 @@ export async function resolveRunModel(
           where: { id: "default" },
         }),
   ]);
-  if (
-    departedSeat &&
-    main?.credentialId &&
-    !main.credential &&
-    !main.creditOfferingId &&
-    !main.organizationConnectionId
-  )
+  if (departedSeat && !memberMainModelIsRunnable(main))
     throw new Error(
       "The shared connection owner left this space. Select a replacement connection or clear the shared connection.",
     );

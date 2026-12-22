@@ -6,6 +6,7 @@ import {
   cloudAgentsForActor,
   findEffectiveMemoryProvider,
   imageConnectionProvider,
+  memberMainModelIsRunnable,
   modelAiRecipient,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -243,7 +244,7 @@ export async function aiConsentStatus(
         },
       ),
     );
-    if (departedSeatFallback && accountMain) {
+    if (departedSeatFallback && memberMainModelIsRunnable(accountMain)) {
       const accountDefault = selectConfiguredModel({
         override: null,
         overrideCredential: null,

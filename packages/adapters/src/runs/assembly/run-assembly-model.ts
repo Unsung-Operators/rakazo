@@ -3,6 +3,7 @@ import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import {
   memberHoldsUnspentCreditGrant,
+  memberMainModelIsRunnable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   selectConfiguredModel,
 } from "../../models/model-roles.js";
@@ -146,14 +147,7 @@ export async function startTurnModel(
   const departureAccountMain = departedSeat
     ? await resolveMemberMainModel(deps, run, "account")
     : null;
-  if (
-    departedSeat &&
-    (!departureAccountMain ||
-      (departureAccountMain.credentialId &&
-        !departureAccountMain.credential &&
-        !departureAccountMain.creditOfferingId &&
-        !departureAccountMain.organizationConnectionId))
-  ) {
+  if (departedSeat && !memberMainModelIsRunnable(departureAccountMain)) {
     await failRunBeforeModel(
       "The shared connection owner left this space. Select a replacement connection or clear the shared connection.",
       true,

@@ -5,6 +5,7 @@ import {
   deploymentModelRole,
   effectiveApprovalModel,
   effectiveModelRole,
+  memberMainModelIsRunnable,
   resolveMemberMainModel,
   selectConfiguredModel,
 } from "./model-roles.js";
@@ -626,4 +627,47 @@ it("skips a cheaper offering whose provider the deployment does not allow", () =
   expect(
     deploymentModelRole("main", { ...deploymentDefaults, env, unspentCreditGrant: true }).primary,
   ).toEqual({ provider: "allowed-provider", modelId: "mid-model" });
+});
+
+it("does not treat a missing account credential as a runnable main model after seat departure", async () => {
+  expect(
+    memberMainModelIsRunnable({
+      provider: "stale-provider",
+      modelId: "stale-model",
+      credential: null as never,
+      credentialId: "deleted-account-credential",
+    }),
+  ).toBe(false);
+  expect(
+    selectConfiguredModel({
+      override: null,
+      overrideCredential: null,
+      main: {
+        provider: "stale-provider",
+        modelId: "stale-model",
+        credential: null as never,
+        credentialId: "deleted-account-credential",
+      },
+      hostedProvider: "hosted-provider",
+      defaults: {
+        settings: { defaultModelProvider: "hosted-provider", defaultModelId: "hosted-model" },
+        deployment: { provider: "hosted-provider", model: "hosted-model" },
+      },
+    }).provider,
+  ).toBeUndefined();
+  expect(
+    memberMainModelIsRunnable({
+      provider: "account-provider",
+      modelId: "account-model",
+      credential: credential("account-provider", "account-model"),
+    }),
+  ).toBe(true);
+  expect(
+    memberMainModelIsRunnable({
+      provider: "credits-provider",
+      modelId: "credits-model",
+      credential: null as never,
+      creditOfferingId: "approved-offering",
+    }),
+  ).toBe(true);
 });
