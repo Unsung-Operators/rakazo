@@ -6,6 +6,7 @@ import {
   cloudAgentsForActor,
   findEffectiveMemoryProvider,
   imageConnectionProvider,
+  memberMainModelIsRunnable,
   modelAiRecipient,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -185,6 +186,7 @@ export async function aiConsentStatus(
       bots.some((bot) => bot.sharedModelCredentialId || bot.sharedModelId) &&
       !(await readSpacePolicy(deps.prisma, actor.spaceId)).model;
     const originalBots = [];
+    let departedSeatFallback = false;
     for (const bot of bots) {
       if (!seatsEnabled || (!bot.sharedModelCredentialId && !bot.sharedModelId)) {
         originalBots.push(bot);
@@ -196,50 +198,80 @@ export async function aiConsentStatus(
         );
         if (seatRecipient) add(seatRecipient);
         else if (await sharedSeatOwnerDeparted(deps.prisma, actor, bot.sharedModelCredentialId))
-          // Fresh dispatch falls back to the surviving account model after owner departure;
-          // disclose that same destination so the member can grant its consent.
-          originalBots.push(bot);
+          departedSeatFallback = true;
       }
     }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
-      (target ? [...originalBots, ...routines] : [null, ...originalBots, ...routines]).map(
-        async (override) => {
-          const pinnedId =
-            override && "modelCredentialId" in override ? override.modelCredentialId : null;
-          const pinned =
-            typeof pinnedId === "string"
-              ? await findModelCredentialById(
-                  deps.prisma,
-                  actor,
-                  pinnedId,
-                  override?.modelProvider ?? undefined,
-                )
-              : null;
-          const overrideCredential =
-            pinned ??
-            (override?.modelProvider && override.modelId
-              ? await findModelCredential(
-                  deps.prisma,
-                  actor,
-                  override.modelProvider,
-                  override.modelId,
-                )
-              : null);
-          return selectConfiguredModel({
-            override,
-            overrideCredential,
-            main,
-            hostedProvider:
-              deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
-                ? deps.env.defaultProvider
-                : undefined,
-            defaults: deploymentAccess.hasDeployment
-              ? { settings, deployment }
-              : { settings: null, deployment: null, env: {} },
-          });
-        },
-      ),
+      [...originalBots, ...routines].map(async (override) => {
+        const pinnedId =
+          override && "modelCredentialId" in override ? override.modelCredentialId : null;
+        const pinned =
+          typeof pinnedId === "string"
+            ? await findModelCredentialById(
+                deps.prisma,
+                actor,
+                pinnedId,
+                override?.modelProvider ?? undefined,
+              )
+            : null;
+        const overrideCredential =
+          pinned ??
+          (override?.modelProvider && override.modelId
+            ? await findModelCredential(
+                deps.prisma,
+                actor,
+                override.modelProvider,
+                override.modelId,
+              )
+            : null);
+        return selectConfiguredModel({
+          override,
+          overrideCredential,
+          main,
+          hostedProvider:
+            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+              ? deps.env.defaultProvider
+              : undefined,
+          defaults: deploymentAccess.hasDeployment
+            ? { settings, deployment }
+            : { settings: null, deployment: null, env: {} },
+        });
+      }),
     );
+    // Keep the no-override/default model separate from bot/routine overrides. A [] | [null]
+    // sentinel widens the override union and can infer an unusable never[] branch in callers.
+    if (!target && !departedSeatFallback) {
+      selected.unshift(
+        selectConfiguredModel({
+          override: null,
+          overrideCredential: null,
+          main,
+          hostedProvider:
+            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+              ? deps.env.defaultProvider
+              : undefined,
+          defaults: deploymentAccess.hasDeployment
+            ? { settings, deployment }
+            : { settings: null, deployment: null, env: {} },
+        }),
+      );
+    }
+    const accountMain = departedSeatFallback
+      ? await resolveMemberMainModel(
+          { prisma: deps.prisma, secretStore: deps.secrets },
+          actor,
+          "account",
+        )
+      : null;
+    if (departedSeatFallback && memberMainModelIsRunnable(accountMain)) {
+      const accountDefault = selectConfiguredModel({
+        override: null,
+        overrideCredential: null,
+        main: accountMain,
+        defaults: { settings: null, deployment: null, env: {} },
+      });
+      if (accountDefault.provider && accountDefault.id) selected.push(accountDefault);
+    }
     // Connected models remain reachable by helpers during a targeted bot run.
     for (const preference of preferences)
       selected.push({

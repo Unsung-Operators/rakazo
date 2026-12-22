@@ -60,6 +60,7 @@ import {
 } from "../../models/model-provider-allowlist.js";
 import {
   memberHoldsUnspentCreditGrant,
+  memberMainModelIsRunnable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -849,6 +850,7 @@ export async function resolveRunModel(
     : null;
   // A model the Space locks wins here too, so background work reaches the same provider as turns.
   const locked = (await readSpacePolicy(deps.prisma, scope.spaceId)).model;
+  let departedSeat = false;
   if (
     !locked &&
     serverFeatureEnabled("space_member_providers") &&
@@ -872,22 +874,25 @@ export async function resolveRunModel(
         !(await sharedSeatOwnerDeparted(deps.prisma, scope, saved.sharedModelCredentialId ?? ""))
       )
         throw error;
-      // Fresh background work may use normal account model selection after a verified owner
-      // departure. Consent denial, credential revocation, and other setup failures do not fall back.
+      // Fresh background work after departure is limited to the account main model. Do not
+      // continue through bot overrides, deployment defaults, or runtime fallbacks.
+      departedSeat = true;
     }
   }
-  const override = locked
-    ? {
-        modelProvider: locked.provider,
-        modelId: locked.modelId,
-        modelCredentialId: null,
-        thinkingLevel:
-          !saved?.modelProvider ||
-          (saved.modelProvider === locked.provider && saved.modelId === locked.modelId)
-            ? (saved?.thinkingLevel ?? null)
-            : null,
-      }
-    : saved;
+  const override = departedSeat
+    ? null
+    : locked
+      ? {
+          modelProvider: locked.provider,
+          modelId: locked.modelId,
+          modelCredentialId: null,
+          thinkingLevel:
+            !saved?.modelProvider ||
+            (saved.modelProvider === locked.provider && saved.modelId === locked.modelId)
+              ? (saved?.thinkingLevel ?? null)
+              : null,
+        }
+      : saved;
   const hasOverride = Boolean(override?.modelProvider && override.modelId);
   const [overrideCredential, main, settings] = await Promise.all([
     hasOverride
@@ -900,22 +905,32 @@ export async function resolveRunModel(
           { preferredCredentialId: override!.modelCredentialId },
         )
       : Promise.resolve(null),
-    resolveMemberMainModel(deps, scope),
-    deps.prisma.deploymentSettings.findUnique({
-      where: { id: "default" },
-    }),
+    resolveMemberMainModel(deps, scope, departedSeat ? "account" : undefined),
+    departedSeat
+      ? Promise.resolve(null)
+      : deps.prisma.deploymentSettings.findUnique({
+          where: { id: "default" },
+        }),
   ]);
+  if (departedSeat && !memberMainModelIsRunnable(main))
+    throw new Error(
+      "The shared connection owner left this space. Select a replacement connection or clear the shared connection.",
+    );
   const selected = selectConfiguredModel({
     override,
     overrideCredential,
     main,
-    hostedProvider: (await modelCreditBillingEnabled(deps))
-      ? resolveDeploymentModel().provider
-      : undefined,
+    hostedProvider:
+      !departedSeat && (await modelCreditBillingEnabled(deps))
+        ? resolveDeploymentModel().provider
+        : undefined,
     defaults: {
-      settings,
-      deployment: deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
+      settings: departedSeat ? null : settings,
+      deployment: !departedSeat && deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
+      // Do not let deployment/environment defaults replace an account model after departure.
+      env: departedSeat ? {} : undefined,
       unspentCreditGrant:
+        !departedSeat &&
         (await modelCreditBillingEnabled(deps)) &&
         (await memberHoldsUnspentCreditGrant(deps.prisma, scope)),
     },
@@ -923,11 +938,16 @@ export async function resolveRunModel(
   const { credential, thinkingLevel } = selected;
   let { provider, id } = selected;
   if (!provider || !id) {
-    const runtimeFallback = runtimeFallbackModel(deps.runtime);
+    const runtimeFallback = departedSeat ? null : runtimeFallbackModel(deps.runtime);
     provider ??= runtimeFallback?.provider;
     id ??= runtimeFallback?.id ?? null;
   }
-  if (!provider || !id) throw new Error(MISSING_MODEL_RUN_ERROR);
+  if (!provider || !id)
+    throw new Error(
+      departedSeat
+        ? "The shared connection owner left this space. Select a replacement connection or clear the shared connection."
+        : MISSING_MODEL_RUN_ERROR,
+    );
   // Under a lock, work the locked model can't run fails rather than reaching another provider.
   if (locked && (provider !== locked.provider || id !== locked.modelId))
     throw new Error(MISSING_MODEL_RUN_ERROR);
