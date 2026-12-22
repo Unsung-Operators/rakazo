@@ -176,6 +176,15 @@ export type MemberMainModel = ModelRoleChoice & {
   organizationConnectionId?: string;
 };
 
+/** Whether a resolved member main model can actually be selected without deployment defaults. */
+export function memberMainModelIsRunnable(main: MemberMainModel | null | undefined): boolean {
+  return Boolean(
+    main?.provider &&
+      main.modelId &&
+      (main.credential || main.creditOfferingId || main.organizationConnectionId),
+  );
+}
+
 export async function selectedOrganizationModelConnection(
   prisma: PrismaClient,
   scope: { userId: string; spaceId: string },

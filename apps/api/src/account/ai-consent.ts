@@ -6,9 +6,13 @@ import {
   cloudAgentsForActor,
   findEffectiveMemoryProvider,
   imageConnectionProvider,
+  memberMainModelIsRunnable,
   modelAiRecipient,
   resolveMemberMainModel,
   selectConfiguredModel,
+  serverFeatureEnabled,
+  sharedSeatOwnerDeparted,
+  sharedSeatRecipient,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -26,6 +30,7 @@ import {
   listModelRoleChoices,
   listVoicePreferences,
   modelRoleTarget,
+  readSpacePolicy,
   voicePreferenceTarget,
 } from "@rakazo/db";
 import { includedVoice, voiceCredentialServer } from "../calls/voice.js";
@@ -111,6 +116,8 @@ export async function aiConsentStatus(
             modelProvider: true,
             modelId: true,
             modelCredentialId: true,
+            sharedModelCredentialId: true,
+            sharedModelId: true,
             thinkingLevel: true,
           },
         })
@@ -174,8 +181,28 @@ export async function aiConsentStatus(
       deploymentAccess.hasDeployment && deps.env.deploymentModelConfigured
         ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
         : null;
+    const seatsEnabled =
+      serverFeatureEnabled("space_member_providers") &&
+      bots.some((bot) => bot.sharedModelCredentialId || bot.sharedModelId) &&
+      !(await readSpacePolicy(deps.prisma, actor.spaceId)).model;
+    const originalBots = [];
+    let departedSeatFallback = false;
+    for (const bot of bots) {
+      if (!seatsEnabled || (!bot.sharedModelCredentialId && !bot.sharedModelId)) {
+        originalBots.push(bot);
+      } else if (bot.sharedModelCredentialId && bot.sharedModelId) {
+        const seatRecipient = await sharedSeatRecipient(
+          { prisma: deps.prisma, secretStore: deps.secrets },
+          actor,
+          bot.sharedModelCredentialId,
+        );
+        if (seatRecipient) add(seatRecipient);
+        else if (await sharedSeatOwnerDeparted(deps.prisma, actor, bot.sharedModelCredentialId))
+          departedSeatFallback = true;
+      }
+    }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
-      (target ? [...bots, ...routines] : [null, ...bots, ...routines]).map(async (override) => {
+      [...originalBots, ...routines].map(async (override) => {
         const pinnedId =
           override && "modelCredentialId" in override ? override.modelCredentialId : null;
         const pinned =
@@ -211,6 +238,40 @@ export async function aiConsentStatus(
         });
       }),
     );
+    // Keep the no-override/default model separate from bot/routine overrides. A [] | [null]
+    // sentinel widens the override union and can infer an unusable never[] branch in callers.
+    if (!target && !departedSeatFallback) {
+      selected.unshift(
+        selectConfiguredModel({
+          override: null,
+          overrideCredential: null,
+          main,
+          hostedProvider:
+            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+              ? deps.env.defaultProvider
+              : undefined,
+          defaults: deploymentAccess.hasDeployment
+            ? { settings, deployment }
+            : { settings: null, deployment: null, env: {} },
+        }),
+      );
+    }
+    const accountMain = departedSeatFallback
+      ? await resolveMemberMainModel(
+          { prisma: deps.prisma, secretStore: deps.secrets },
+          actor,
+          "account",
+        )
+      : null;
+    if (departedSeatFallback && memberMainModelIsRunnable(accountMain)) {
+      const accountDefault = selectConfiguredModel({
+        override: null,
+        overrideCredential: null,
+        main: accountMain,
+        defaults: { settings: null, deployment: null, env: {} },
+      });
+      if (accountDefault.provider && accountDefault.id) selected.push(accountDefault);
+    }
     // Connected models remain reachable by helpers during a targeted bot run.
     for (const preference of preferences)
       selected.push({

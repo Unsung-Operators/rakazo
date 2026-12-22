@@ -27,6 +27,7 @@ export function ChatComposerArea({
   active,
   activeGroup,
   activeSnapshot,
+  subThreadId,
   meId,
   memberName,
   recordingSkill,
@@ -52,6 +53,7 @@ export function ChatComposerArea({
   active: Bot | undefined;
   activeGroup: Group | undefined;
   activeSnapshot: ThreadSnapshot | null;
+  subThreadId: string | undefined;
   meId: string | undefined;
   memberName: (botId: string | undefined) => string | undefined;
   recordingSkill: boolean;
@@ -80,7 +82,10 @@ export function ChatComposerArea({
   // A bot that moves this person between its shared and private chats leaves each its own draft.
   const draftKey = inGroup
     ? chatKey
-    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+    : chatThreadKey(
+        chatKey,
+        subThreadId ?? shownBotThreadId(active?.id, activeSnapshot, active?.threadId),
+      );
   useEffect(() => forwardComposerOffers(chatKey, draftKey), [chatKey, draftKey]);
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;

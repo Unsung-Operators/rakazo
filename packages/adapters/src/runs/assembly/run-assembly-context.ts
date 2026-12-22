@@ -40,9 +40,9 @@ import type {
   PreparedRunComputer,
   RunCapabilities,
   SelectedRunTools,
-  StartedTurnModel,
 } from "./run-assembly-capabilities.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
+import type { StartedTurnModel } from "./run-assembly-model.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
 import type { ComputerInstructions } from "./run-computer-instructions.js";
 import type { RunContext, RunState } from "./run-context.js";

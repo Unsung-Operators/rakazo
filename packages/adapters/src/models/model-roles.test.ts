@@ -5,6 +5,7 @@ import {
   deploymentModelRole,
   effectiveApprovalModel,
   effectiveModelRole,
+  memberMainModelIsRunnable,
   resolveMemberMainModel,
   selectConfiguredModel,
 } from "./model-roles.js";
@@ -219,6 +220,40 @@ describe("configured model selection", () => {
     },
   ])("$name", ({ input, expected }) => {
     expect(selectConfiguredModel({ ...defaults, ...input })).toEqual(expected);
+  });
+});
+
+describe("configured model defaults remain generic", () => {
+  it("honors ordinary bot overrides and hosted/deployment defaults", () => {
+    const overrideCredential = credential("stale-bot-provider", "stale-bot-model");
+    expect(
+      selectConfiguredModel({
+        override: {
+          modelProvider: "stale-bot-provider",
+          modelId: "stale-bot-model",
+          thinkingLevel: null,
+        },
+        overrideCredential,
+        main: null,
+        hostedProvider: "hosted-provider",
+        defaults: {
+          settings: null,
+          deployment: { provider: "deployment-provider", model: "deployment-model" },
+        },
+      }),
+    ).toMatchObject({ provider: "stale-bot-provider", id: "stale-bot-model" });
+    expect(
+      selectConfiguredModel({
+        override: null,
+        overrideCredential: null,
+        main: null,
+        hostedProvider: "hosted-provider",
+        defaults: {
+          settings: null,
+          deployment: { provider: "deployment-provider", model: "deployment-model" },
+        },
+      }),
+    ).toMatchObject({ provider: "deployment-provider", id: "deployment-model" });
   });
 });
 
@@ -608,4 +643,23 @@ it("skips a cheaper offering whose provider the deployment does not allow", () =
   expect(
     deploymentModelRole("main", { ...deploymentDefaults, env, unspentCreditGrant: true }).primary,
   ).toEqual({ provider: "allowed-provider", modelId: "mid-model" });
+});
+
+it("recognizes missing bound credentials as unrunnable, while credit models remain runnable", () => {
+  expect(
+    memberMainModelIsRunnable({
+      provider: "stale-provider",
+      modelId: "stale-model",
+      credential: null as never,
+      credentialId: "deleted-account-credential",
+    }),
+  ).toBe(false);
+  expect(
+    memberMainModelIsRunnable({
+      provider: "credits-provider",
+      modelId: "credits-model",
+      credential: null as never,
+      creditOfferingId: "approved-offering",
+    }),
+  ).toBe(true);
 });

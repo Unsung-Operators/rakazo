@@ -7,12 +7,19 @@ import type {
   ModelCredentialRetireReason,
 } from "@rakazo/adapter-kit";
 import {
+  AI_CONSENT_REQUIRED,
+  AI_DISCLOSURE_VERSION,
   canonicalPiProviderId,
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
-import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
-import { readSpacePolicy } from "@rakazo/db";
+import {
+  MISSING_MODEL_RUN_ERROR,
+  MODEL_ACCESS_REQUIRED_RUN_ERROR,
+  savedThinkingLevel,
+} from "@rakazo/core";
+import { findModelCredentialById, memberHasModelAccess, readSpacePolicy } from "@rakazo/db";
+import { serverFeatureEnabled } from "../../features.js";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,
@@ -53,6 +60,7 @@ import {
 } from "../../models/model-provider-allowlist.js";
 import {
   memberHoldsUnspentCreditGrant,
+  memberMainModelIsRunnable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -72,6 +80,11 @@ import {
   validateModelAuthAvailability,
 } from "../../models/model-selection.js";
 import { connectionModelSettings } from "../../models/model-settings.js";
+import {
+  findSelectableSpaceMemberProviderSeat,
+  seatModelRecipient,
+  sharedSeatOwnerDeparted,
+} from "../../models/space-member-provider-seats.js";
 import { codexLiveModel } from "../../runtime/pi/models/pi-codex-catalog.js";
 import { LOCAL_PROVIDER_ID } from "../../runtime/pi/models/pi-local-provider.js";
 import {
@@ -84,6 +97,15 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 
 export function runtimeFallbackModel(runtime: AgentRuntime) {
   return runtime.describe().capabilities.scripted ? { provider: "scripted", id: "scripted" } : null;
+}
+
+/** Only a live missing-seat result can justify fresh-turn departure fallback. Consent,
+ * endpoint validation, credential revocation, model policy, and all other setup errors fail closed.
+ */
+export function isDepartedSeatFallbackEligible(error: unknown): boolean {
+  return (
+    error instanceof UnavailableModelForAuthError && error.message === PINNED_PROVIDER_NOT_CONNECTED
+  );
 }
 
 export function isTerminalModelSetupError(error: unknown): boolean {
@@ -238,7 +260,9 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     (!credential && deployment.provider === provider && deployment.hostCredentials);
   // Match Pi's OpenRouter fallback only when no explicit key overrides it.
   const runtimeKey =
-    material.apiKey === undefined && (provider === "openrouter" || provider === "scripted")
+    !args[7]?.authorizeStoredSecret &&
+    material.apiKey === undefined &&
+    (provider === "openrouter" || provider === "scripted")
       ? process.env.OPENROUTER_API_KEY
       : undefined;
   if (!material.apiKey?.trim() && !runtimeKey?.trim() && !keyless) {
@@ -380,6 +404,7 @@ async function resolveModelKeyMaterial(
   {
     requireStoredSecret = false,
     fixedPersonalConnection = false,
+    authorizeStoredSecret,
     operatorFunded = false,
     adminSettings,
   }: {
@@ -387,6 +412,7 @@ async function resolveModelKeyMaterial(
     creditOfferingId?: string;
     connectionId?: string;
     fixedPersonalConnection?: boolean;
+    authorizeStoredSecret?: (secret: StoredModelSecret) => Promise<void>;
     operatorFunded?: boolean;
     /** The same settings snapshot used to choose the deployment fallback. */
     adminSettings?: SavedDeploymentModel | null;
@@ -449,7 +475,9 @@ async function resolveModelKeyMaterial(
         return { apiKey: operatorModelKey(deps, provider), redact: [] };
       }
       const plaintext = await deps.secretStore.load(row.ciphertext, row.id);
-      registerSecrets?.(secretValuesToRedact(parseModelSecret(plaintext)));
+      const storedSecret = parseModelSecret(plaintext);
+      registerSecrets?.(secretValuesToRedact(storedSecret));
+      await authorizeStoredSecret?.(storedSecret);
       const retire = retireToReconnectMarker(
         deps.prisma,
         deps.secretStore,
@@ -732,6 +760,72 @@ export async function resolveConnectedRunModel(
   };
 }
 
+export async function resolveSharedSeatRunModel(
+  deps: ExecutorDeps,
+  recipient: { userId: string; spaceId: string },
+  pin: {
+    connectionId: string | null;
+    modelId: string | null;
+    recipientKey?: string | null;
+    requireRecipientKey?: boolean;
+  },
+  registerSecrets?: (values: string[]) => void,
+) {
+  const unavailable = () => new UnavailableModelForAuthError(PINNED_PROVIDER_NOT_CONNECTED);
+  if (!pin.connectionId || !pin.modelId || (pin.requireRecipientKey && !pin.recipientKey))
+    throw unavailable();
+  const seat = await findSelectableSpaceMemberProviderSeat(
+    deps.prisma,
+    recipient,
+    pin.connectionId,
+  );
+  if (!seat) throw unavailable();
+  if (
+    (await modelCreditBillingEnabled(deps)) &&
+    !(await memberHasModelAccess(deps.prisma, recipient))
+  )
+    throw new UnavailableModelForAuthError(MODEL_ACCESS_REQUIRED_RUN_ERROR);
+  const owner = { spaceId: recipient.spaceId, userId: seat.ownerId };
+  const credential = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
+  if (!credential || credential.provider !== seat.provider) throw unavailable();
+  let recipientKey: string | undefined;
+  const resolved = await resolveModelKey(
+    deps,
+    owner.userId,
+    owner.spaceId,
+    credential,
+    seat.provider,
+    pin.modelId,
+    registerSecrets,
+    {
+      requireStoredSecret: true,
+      fixedPersonalConnection: true,
+      authorizeStoredSecret: async (secret) => {
+        const destination = seatModelRecipient(seat.provider, secret);
+        if (!destination || (pin.recipientKey && pin.recipientKey !== destination.key))
+          throw unavailable();
+        // Recheck both memberships after loading the exact secret, before authentication or catalog I/O.
+        const live = await findSelectableSpaceMemberProviderSeat(deps.prisma, recipient, seat.id);
+        if (live?.ownerId !== seat.ownerId || live.provider !== seat.provider) throw unavailable();
+        const where = {
+          userId: recipient.userId,
+          spaceId: recipient.spaceId,
+          version: AI_DISCLOSURE_VERSION,
+          recipientKey: destination.key,
+        };
+        const [consent, decline] = await Promise.all([
+          deps.prisma.aiDataConsent.findFirst({ where, select: { recipientKey: true } }),
+          deps.prisma.aiDataDecline.findFirst({ where, select: { recipientKey: true } }),
+        ]);
+        if (!consent || decline) throw new UnavailableModelForAuthError(AI_CONSENT_REQUIRED);
+        recipientKey = destination.key;
+      },
+    },
+  );
+  if (!recipientKey) throw unavailable();
+  return { seat, credential, resolved, recipientKey, modelId: pin.modelId };
+}
+
 export async function resolveRunModel(
   deps: ExecutorDeps,
   scope: {
@@ -748,24 +842,57 @@ export async function resolveRunModel(
           modelProvider: true,
           modelId: true,
           modelCredentialId: true,
+          sharedModelCredentialId: true,
+          sharedModelId: true,
           thinkingLevel: true,
         },
       })
     : null;
   // A model the Space locks wins here too, so background work reaches the same provider as turns.
   const locked = (await readSpacePolicy(deps.prisma, scope.spaceId)).model;
-  const override = locked
-    ? {
-        modelProvider: locked.provider,
-        modelId: locked.modelId,
-        modelCredentialId: null,
-        thinkingLevel:
-          !saved?.modelProvider ||
-          (saved.modelProvider === locked.provider && saved.modelId === locked.modelId)
-            ? (saved?.thinkingLevel ?? null)
-            : null,
-      }
-    : saved;
+  let departedSeat = false;
+  if (
+    !locked &&
+    serverFeatureEnabled("space_member_providers") &&
+    (saved?.sharedModelCredentialId || saved?.sharedModelId) &&
+    !deps.runtime.describe().capabilities.scripted
+  ) {
+    try {
+      const { seat, resolved, modelId } = await resolveSharedSeatRunModel(deps, scope, {
+        connectionId: saved.sharedModelCredentialId,
+        modelId: saved.sharedModelId,
+      });
+      return {
+        provider: seat.provider,
+        id: modelId,
+        ...resolvedModelRunFields(resolved),
+        fixedPersonalConnection: true,
+      };
+    } catch (error) {
+      if (
+        !isDepartedSeatFallbackEligible(error) ||
+        !(await sharedSeatOwnerDeparted(deps.prisma, scope, saved.sharedModelCredentialId ?? ""))
+      )
+        throw error;
+      // Fresh background work after departure is limited to the account main model. Do not
+      // continue through bot overrides, deployment defaults, or runtime fallbacks.
+      departedSeat = true;
+    }
+  }
+  const override = departedSeat
+    ? null
+    : locked
+      ? {
+          modelProvider: locked.provider,
+          modelId: locked.modelId,
+          modelCredentialId: null,
+          thinkingLevel:
+            !saved?.modelProvider ||
+            (saved.modelProvider === locked.provider && saved.modelId === locked.modelId)
+              ? (saved?.thinkingLevel ?? null)
+              : null,
+        }
+      : saved;
   const hasOverride = Boolean(override?.modelProvider && override.modelId);
   const [overrideCredential, main, settings] = await Promise.all([
     hasOverride
@@ -778,22 +905,32 @@ export async function resolveRunModel(
           { preferredCredentialId: override!.modelCredentialId },
         )
       : Promise.resolve(null),
-    resolveMemberMainModel(deps, scope),
-    deps.prisma.deploymentSettings.findUnique({
-      where: { id: "default" },
-    }),
+    resolveMemberMainModel(deps, scope, departedSeat ? "account" : undefined),
+    departedSeat
+      ? Promise.resolve(null)
+      : deps.prisma.deploymentSettings.findUnique({
+          where: { id: "default" },
+        }),
   ]);
+  if (departedSeat && !memberMainModelIsRunnable(main))
+    throw new Error(
+      "The shared connection owner left this space. Select a replacement connection or clear the shared connection.",
+    );
   const selected = selectConfiguredModel({
     override,
     overrideCredential,
     main,
-    hostedProvider: (await modelCreditBillingEnabled(deps))
-      ? resolveDeploymentModel().provider
-      : undefined,
+    hostedProvider:
+      !departedSeat && (await modelCreditBillingEnabled(deps))
+        ? resolveDeploymentModel().provider
+        : undefined,
     defaults: {
-      settings,
-      deployment: deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
+      settings: departedSeat ? null : settings,
+      deployment: !departedSeat && deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
+      // Do not let deployment/environment defaults replace an account model after departure.
+      env: departedSeat ? {} : undefined,
       unspentCreditGrant:
+        !departedSeat &&
         (await modelCreditBillingEnabled(deps)) &&
         (await memberHoldsUnspentCreditGrant(deps.prisma, scope)),
     },
@@ -801,11 +938,16 @@ export async function resolveRunModel(
   const { credential, thinkingLevel } = selected;
   let { provider, id } = selected;
   if (!provider || !id) {
-    const runtimeFallback = runtimeFallbackModel(deps.runtime);
+    const runtimeFallback = departedSeat ? null : runtimeFallbackModel(deps.runtime);
     provider ??= runtimeFallback?.provider;
     id ??= runtimeFallback?.id ?? null;
   }
-  if (!provider || !id) throw new Error(MISSING_MODEL_RUN_ERROR);
+  if (!provider || !id)
+    throw new Error(
+      departedSeat
+        ? "The shared connection owner left this space. Select a replacement connection or clear the shared connection."
+        : MISSING_MODEL_RUN_ERROR,
+    );
   // Under a lock, work the locked model can't run fails rather than reaching another provider.
   if (locked && (provider !== locked.provider || id !== locked.modelId))
     throw new Error(MISSING_MODEL_RUN_ERROR);

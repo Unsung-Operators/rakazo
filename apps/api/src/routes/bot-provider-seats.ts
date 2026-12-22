@@ -1,0 +1,123 @@
+import {
+  assertFeatureEnabled,
+  findSelectableSpaceMemberProviderSeat,
+  selectableSpaceMemberProviderSeats,
+  sharedSeatOwnerDeparted,
+  sharedSeatRecipient,
+  validateBotModelChange,
+} from "@rakazo/adapters";
+import { ClientError } from "@rakazo/core";
+import { assertCanChangeBot, IsolationError, readSpacePolicy } from "@rakazo/db";
+import type { RouterContext } from "./context.js";
+
+export function botProviderSeatRoutes({ authed, deps, botModelValidation }: RouterContext) {
+  return {
+    listProviderSeats: authed.bots.listProviderSeats.handler(async ({ context, input }) => {
+      assertFeatureEnabled("space_member_providers");
+      const { actor } = context;
+      if (
+        !(await deps.prisma.spaceMember.findFirst({
+          where: {
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            space: { deletingAt: null, pausedAt: null },
+          },
+          select: { id: true },
+        }))
+      )
+        throw new IsolationError();
+      const bot = await deps.prisma.bot.findFirst({
+        where: { id: input.botId, spaceId: actor.spaceId, archivedAt: null },
+        select: {
+          userId: true,
+          conversationMode: true,
+          sharedModelCredentialId: true,
+          sharedModelId: true,
+        },
+      });
+      if (!bot) throw new IsolationError();
+      await assertCanChangeBot(deps.prisma, actor, bot);
+      const seats = await selectableSpaceMemberProviderSeats(deps.prisma, actor);
+      const departed = bot.sharedModelCredentialId
+        ? await sharedSeatOwnerDeparted(deps.prisma, actor, bot.sharedModelCredentialId)
+        : false;
+      return {
+        selectedConnectionId: bot.sharedModelCredentialId,
+        selectedModelId: bot.sharedModelId,
+        selectedSeatStatus: bot.sharedModelCredentialId
+          ? departed
+            ? ("owner_departed" as const)
+            : seats.some(({ id }) => id === bot.sharedModelCredentialId)
+              ? ("available" as const)
+              : ("unavailable" as const)
+          : ("none" as const),
+        seats: await Promise.all(
+          seats.map(async (seat) => {
+            const recipient = await sharedSeatRecipient(
+              { prisma: deps.prisma, secretStore: deps.secrets },
+              actor,
+              seat.id,
+            );
+            return { ...seat, destination: recipient?.name ?? null };
+          }),
+        ),
+      };
+    }),
+    setProviderSeat: authed.bots.setProviderSeat.handler(async ({ context, input }) => {
+      assertFeatureEnabled("space_member_providers");
+      const { actor } = context;
+      if (
+        !(await deps.prisma.spaceMember.findFirst({
+          where: {
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            space: { deletingAt: null, pausedAt: null },
+          },
+          select: { id: true },
+        }))
+      )
+        throw new IsolationError();
+      const where = { id: input.botId, spaceId: actor.spaceId, archivedAt: null };
+      const bot = await deps.prisma.bot.findFirst({
+        where,
+        select: { userId: true, conversationMode: true },
+      });
+      if (!bot) throw new IsolationError();
+      await assertCanChangeBot(deps.prisma, actor, bot);
+      let data = {
+        sharedModelCredentialId: null as string | null,
+        sharedModelId: null as string | null,
+      };
+      if (input.action === "select") {
+        if ((await readSpacePolicy(deps.prisma, actor.spaceId)).model) {
+          throw new ClientError("BAD_REQUEST", "This space locks the model for all bots.");
+        }
+        const seat = await findSelectableSpaceMemberProviderSeat(
+          deps.prisma,
+          actor,
+          input.connectionId,
+        );
+        if (!seat)
+          throw new ClientError(
+            "BAD_REQUEST",
+            "This provider connection is no longer available in this space.",
+          );
+        const result = await validateBotModelChange(botModelValidation(actor), {
+          userId: seat.ownerId,
+          spaceId: actor.spaceId,
+          provider: seat.provider,
+          model: input.modelId,
+          credentialId: seat.id,
+        });
+        if (!result.ok) throw new ClientError("BAD_REQUEST", result.error);
+        data = { sharedModelCredentialId: seat.id, sharedModelId: input.modelId };
+      }
+      const { count } = await deps.prisma.bot.updateMany({
+        where: { ...where, userId: bot.userId, conversationMode: bot.conversationMode },
+        data,
+      });
+      if (count !== 1) throw new IsolationError();
+      return { ok: true as const };
+    }),
+  };
+}
