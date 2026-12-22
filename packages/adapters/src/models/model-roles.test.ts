@@ -226,7 +226,11 @@ describe("configured model selection", () => {
 describe("departed shared-seat defaults", () => {
   it("does not choose a deployment/environment fallback when no account model survives", () => {
     const selected = selectConfiguredModel({
-      override: { modelProvider: "stale-bot-provider", modelId: "stale-bot-model" },
+      override: {
+        modelProvider: "stale-bot-provider",
+        modelId: "stale-bot-model",
+        thinkingLevel: null,
+      },
       overrideCredential: null,
       main: null,
       thinkingLevel: null,

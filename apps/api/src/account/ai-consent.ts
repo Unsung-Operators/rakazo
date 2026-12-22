@@ -202,10 +202,7 @@ export async function aiConsentStatus(
       }
     }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
-      (target
-        ? [...originalBots, ...routines]
-        : [...(departedSeatFallback ? [] : [null]), ...originalBots, ...routines]
-      ).map(async (override) => {
+      [...originalBots, ...routines].map(async (override) => {
         const pinnedId =
           override && "modelCredentialId" in override ? override.modelCredentialId : null;
         const pinned =
@@ -241,6 +238,24 @@ export async function aiConsentStatus(
         });
       }),
     );
+    // Keep the no-override/default model separate from bot/routine overrides. A [] | [null]
+    // sentinel widens the override union and can infer an unusable never[] branch in callers.
+    if (!target && !departedSeatFallback) {
+      selected.unshift(
+        selectConfiguredModel({
+          override: null,
+          overrideCredential: null,
+          main,
+          hostedProvider:
+            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+              ? deps.env.defaultProvider
+              : undefined,
+          defaults: deploymentAccess.hasDeployment
+            ? { settings, deployment }
+            : { settings: null, deployment: null, env: {} },
+        }),
+      );
+    }
     const accountMain = departedSeatFallback
       ? await resolveMemberMainModel(
           { prisma: deps.prisma, secretStore: deps.secrets },
