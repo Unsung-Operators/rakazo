@@ -81,6 +81,7 @@ export async function aiConsentStatus(
     preferences,
     roleChoices,
     main,
+    accountMain,
     bots,
     routines,
     voices,
@@ -102,6 +103,9 @@ export async function aiConsentStatus(
       : [],
     modelsEnabled
       ? resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
+      : null,
+    modelsEnabled
+      ? resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor, "account")
       : null,
     modelsEnabled
       ? // Any bot in the space runs on this member's credentials when they message it.
@@ -185,6 +189,7 @@ export async function aiConsentStatus(
       bots.some((bot) => bot.sharedModelCredentialId || bot.sharedModelId) &&
       !(await readSpacePolicy(deps.prisma, actor.spaceId)).model;
     const originalBots = [];
+    let departedSeatFallback = false;
     for (const bot of bots) {
       if (!seatsEnabled || (!bot.sharedModelCredentialId && !bot.sharedModelId)) {
         originalBots.push(bot);
@@ -196,9 +201,7 @@ export async function aiConsentStatus(
         );
         if (seatRecipient) add(seatRecipient);
         else if (await sharedSeatOwnerDeparted(deps.prisma, actor, bot.sharedModelCredentialId))
-          // Fresh dispatch falls back to the surviving account model after owner departure;
-          // disclose that same destination so the member can grant its consent.
-          originalBots.push(bot);
+          departedSeatFallback = true;
       }
     }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
@@ -240,6 +243,15 @@ export async function aiConsentStatus(
         },
       ),
     );
+    if (departedSeatFallback && accountMain) {
+      const accountDefault = selectConfiguredModel({
+        override: null,
+        overrideCredential: null,
+        main: accountMain,
+        defaults: { settings: null, deployment: null, env: {} },
+      });
+      if (accountDefault.provider && accountDefault.id) selected.push(accountDefault);
+    }
     // Connected models remain reachable by helpers during a targeted bot run.
     for (const preference of preferences)
       selected.push({

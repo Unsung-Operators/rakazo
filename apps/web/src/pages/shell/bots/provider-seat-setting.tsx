@@ -73,10 +73,9 @@ export function ProviderSeatSetting({
         <p role="alert" className="text-body-sm text-muted-foreground">
           {data.selectedSeatStatus === "owner_departed" ? (
             <Trans>
-              The connection owner left this space. New runs use this bot’s account model only when
-              that model is available. If it is unavailable, select a replacement connection or use
-              original model settings. In-progress runs remain pinned and will not switch
-              connections.
+              The connection owner left this space. Select a replacement connection or clear this
+              shared connection to reassign the bot. New runs cannot use the departed connection;
+              in-progress runs remain pinned and will not switch connections.
             </Trans>
           ) : (
             <Trans>

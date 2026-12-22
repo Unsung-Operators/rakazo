@@ -71,6 +71,7 @@ export async function startTurnModel(
     !parts.saved.storedTurnCheckpoint &&
     !parts.saved.checkpointLoadError &&
     Boolean(bot.sharedModelCredentialId || bot.sharedModelId);
+  let departedSeat = false;
   if (savedSeat || freshSeat) {
     let shared: Awaited<ReturnType<typeof resolveSharedSeatRunModel>> | null = null;
     try {
@@ -102,6 +103,7 @@ export async function startTurnModel(
         );
         return;
       }
+      departedSeat = true;
     }
     if (shared) {
       const { seat, credential, resolved, modelId, recipientKey } = shared;
@@ -129,16 +131,41 @@ export async function startTurnModel(
       };
     }
   }
-  const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
+  const runDeployment =
+    !departedSeat && deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
   const defaults = {
-    settings,
+    settings: departedSeat ? null : settings,
     deployment: runDeployment,
+    // Prevent deployment/environment defaults from replacing a departed shared seat.
+    env: departedSeat ? {} : undefined,
     unspentCreditGrant:
+      !departedSeat &&
       (await modelCreditBillingEnabled(deps)) &&
       (await memberHoldsUnspentCreditGrant(deps.prisma, run)),
   };
-  const runtimeFallback = runtimeFallbackModel(deps.runtime);
+  const departureAccountMain = departedSeat
+    ? await resolveMemberMainModel(deps, run, "account")
+    : null;
+  if (
+    departedSeat &&
+    (!departureAccountMain ||
+      (departureAccountMain.credentialId &&
+        !departureAccountMain.credential &&
+        !departureAccountMain.creditOfferingId &&
+        !departureAccountMain.organizationConnectionId))
+  ) {
+    await failRunBeforeModel(
+      "The shared connection owner left this space. Select a replacement connection or clear the shared connection.",
+      true,
+    );
+    return;
+  }
+  const effectiveMain = departedSeat ? departureAccountMain : main;
+  const effectiveModelChoice = departedSeat ? null : modelChoice;
+  const effectiveOverrideCredential = departedSeat ? null : overrideCredential;
+  const runtimeFallback = departedSeat ? null : runtimeFallbackModel(deps.runtime);
   const pinError =
+    !departedSeat &&
     !pinnedTurnModels &&
     (run.modelPinned || modelLocked) &&
     !(
@@ -160,16 +187,24 @@ export async function startTurnModel(
         fixedPersonalConnection: pinnedTurnModels.main.fixedPersonalConnection,
       }
     : selectConfiguredModel({
-        override: modelChoice,
-        overrideCredential,
-        main,
-        hostedProvider: (await modelCreditBillingEnabled(deps))
-          ? resolveDeploymentModel().provider
-          : undefined,
+        override: effectiveModelChoice,
+        overrideCredential: effectiveOverrideCredential,
+        main: effectiveMain,
+        hostedProvider:
+          !departedSeat && (await modelCreditBillingEnabled(deps))
+            ? resolveDeploymentModel().provider
+            : undefined,
         defaults,
       });
   const selectedProvider = selected.provider ?? runtimeFallback?.provider;
   const selectedModelId = selected.id ?? runtimeFallback?.id;
+  if (departedSeat && (!selectedProvider || !selectedModelId)) {
+    await failRunBeforeModel(
+      "The shared connection owner left this space. Select a replacement connection or clear the shared connection.",
+      true,
+    );
+    return;
+  }
   if (pinnedTurnFailure || lockedTurnError) {
     await failRunBeforeModel((pinnedTurnFailure ?? lockedTurnError)!, !lockedTurnError);
     return;
@@ -186,16 +221,18 @@ export async function startTurnModel(
     await failRunBeforeModel(PINNED_PROVIDER_NOT_CONNECTED, true);
     return;
   }
-  const backups = runModelBackups(
-    deps,
-    { ...run, modelPinned: run.modelPinned || modelLocked },
-    defaults,
-    scripted,
-    registerRunSecrets,
-    modelLocked ||
-      selected.fixedPersonalConnection ||
-      selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
-  );
+  const backups = departedSeat
+    ? []
+    : runModelBackups(
+        deps,
+        { ...run, modelPinned: run.modelPinned || modelLocked },
+        defaults,
+        scripted,
+        registerRunSecrets,
+        modelLocked ||
+          selected.fixedPersonalConnection ||
+          selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
+      );
   const started = await startRunModel(
     deps,
     run,

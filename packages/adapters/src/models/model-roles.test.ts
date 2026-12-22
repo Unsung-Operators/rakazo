@@ -222,6 +222,24 @@ describe("configured model selection", () => {
   });
 });
 
+describe("departed shared-seat defaults", () => {
+  it("does not choose a deployment/environment fallback when no account model survives", () => {
+    const selected = selectConfiguredModel({
+      override: { modelProvider: "stale-bot-provider", modelId: "stale-bot-model" },
+      overrideCredential: null,
+      main: null,
+      hostedProvider: "hosted-provider",
+      defaults: {
+        settings: null,
+        deployment: { provider: "deployment-provider", model: "deployment-model" },
+        // Empty environment is intentional: departure may select only the resolved account model.
+        env: {},
+      },
+    });
+    expect(selected).toMatchObject({ provider: undefined, id: null, credential: null });
+  });
+});
+
 describe("model roles", () => {
   it("derives each purpose's deployment default in the shape of a member's choices", () => {
     expect(deploymentModelRole("main", deploymentDefaults)).toEqual({
