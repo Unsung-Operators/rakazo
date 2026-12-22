@@ -287,6 +287,22 @@ it("does not send another chat's attachments from the open chat", async () => {
   expect(latest.activePendingAttachments.map((pending) => pending.file)).toEqual([file]);
 });
 
+it("guards the selected sub-thread while the parent snapshot is still visible to the composer", async () => {
+  activeSnapshot = {
+    botId: "bot-1",
+    threadId: "parent-1",
+    messages: [],
+  } as unknown as ThreadSnapshot;
+  act(() => root.render(<Harness extras={{ activeSubThreadId: ref("sub-1") }} />));
+  rpc.threads.send.mockResolvedValue({ runId: "run-1", taskId: "task-1" });
+  await act(async () => {
+    await latest.sendMessage("hello", [], "nonce-sub");
+  });
+  expect(rpc.threads.send).toHaveBeenCalledWith(
+    expect.objectContaining({ botId: "bot-1", subThreadId: "sub-1", expectedThreadId: "sub-1" }),
+  );
+});
+
 it("keeps files picked in a bot's private chat out of its shared chat", async () => {
   const file = new File(["a"], "a.txt", { type: "text/plain" });
   activeSnapshot = {

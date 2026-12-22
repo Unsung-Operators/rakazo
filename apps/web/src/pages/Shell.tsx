@@ -773,6 +773,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
+            subThreadId={subThreadId}
             meId={userId}
             memberName={view.resolveMemberName}
             recordingSkill={Boolean(recordingSkill)}
