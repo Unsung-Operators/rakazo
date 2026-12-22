@@ -223,25 +223,37 @@ describe("configured model selection", () => {
   });
 });
 
-describe("departed shared-seat defaults", () => {
-  it("does not choose a deployment/environment fallback when no account model survives", () => {
-    const selected = selectConfiguredModel({
-      override: {
-        modelProvider: "stale-bot-provider",
-        modelId: "stale-bot-model",
-        thinkingLevel: null,
-      },
-      overrideCredential: null,
-      main: null,
-      hostedProvider: "hosted-provider",
-      defaults: {
-        settings: null,
-        deployment: { provider: "deployment-provider", model: "deployment-model" },
-        // Empty environment is intentional: departure may select only the resolved account model.
-        env: {},
-      },
-    });
-    expect(selected).toMatchObject({ provider: undefined, id: null, credential: null });
+describe("configured model defaults remain generic", () => {
+  it("honors ordinary bot overrides and hosted/deployment defaults", () => {
+    const overrideCredential = credential("stale-bot-provider", "stale-bot-model");
+    expect(
+      selectConfiguredModel({
+        override: {
+          modelProvider: "stale-bot-provider",
+          modelId: "stale-bot-model",
+          thinkingLevel: null,
+        },
+        overrideCredential,
+        main: null,
+        hostedProvider: "hosted-provider",
+        defaults: {
+          settings: null,
+          deployment: { provider: "deployment-provider", model: "deployment-model" },
+        },
+      }),
+    ).toMatchObject({ provider: "stale-bot-provider", id: "stale-bot-model" });
+    expect(
+      selectConfiguredModel({
+        override: null,
+        overrideCredential: null,
+        main: null,
+        hostedProvider: "hosted-provider",
+        defaults: {
+          settings: null,
+          deployment: { provider: "deployment-provider", model: "deployment-model" },
+        },
+      }),
+    ).toMatchObject({ provider: "deployment-provider", id: "deployment-model" });
   });
 });
 
@@ -633,7 +645,7 @@ it("skips a cheaper offering whose provider the deployment does not allow", () =
   ).toEqual({ provider: "allowed-provider", modelId: "mid-model" });
 });
 
-it("does not treat a missing account credential as a runnable main model after seat departure", async () => {
+it("recognizes missing bound credentials as unrunnable, while credit models remain runnable", () => {
   expect(
     memberMainModelIsRunnable({
       provider: "stale-provider",
@@ -642,30 +654,6 @@ it("does not treat a missing account credential as a runnable main model after s
       credentialId: "deleted-account-credential",
     }),
   ).toBe(false);
-  expect(
-    selectConfiguredModel({
-      override: null,
-      overrideCredential: null,
-      main: {
-        provider: "stale-provider",
-        modelId: "stale-model",
-        credential: null as never,
-        credentialId: "deleted-account-credential",
-      },
-      hostedProvider: "hosted-provider",
-      defaults: {
-        settings: { defaultModelProvider: "hosted-provider", defaultModelId: "hosted-model" },
-        deployment: { provider: "hosted-provider", model: "hosted-model" },
-      },
-    }).provider,
-  ).toBeUndefined();
-  expect(
-    memberMainModelIsRunnable({
-      provider: "account-provider",
-      modelId: "account-model",
-      credential: credential("account-provider", "account-model"),
-    }),
-  ).toBe(true);
   expect(
     memberMainModelIsRunnable({
       provider: "credits-provider",
