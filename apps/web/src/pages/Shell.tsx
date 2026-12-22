@@ -852,7 +852,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         transcribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />
-
       <ShellSidePanel
         rpc={rpc}
         panel={panel}
