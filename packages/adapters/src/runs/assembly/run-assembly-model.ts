@@ -65,6 +65,9 @@ export async function startTurnModel(
   const freshSeat =
     seatsEnabled &&
     !modelLocked &&
+    // A captured per-turn model choice outranks the bot's default shared seat. Saved shared-seat
+    // pins above still win for runs that already committed to that seat.
+    !run.modelPinned &&
     !parts.saved.storedTurnCheckpoint &&
     !parts.saved.checkpointLoadError &&
     Boolean(bot.sharedModelCredentialId || bot.sharedModelId);
