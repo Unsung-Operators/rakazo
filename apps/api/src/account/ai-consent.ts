@@ -82,7 +82,6 @@ export async function aiConsentStatus(
     preferences,
     roleChoices,
     main,
-    accountMain,
     bots,
     routines,
     voices,
@@ -104,9 +103,6 @@ export async function aiConsentStatus(
       : [],
     modelsEnabled
       ? resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor)
-      : null,
-    modelsEnabled
-      ? resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor, "account")
       : null,
     modelsEnabled
       ? // Any bot in the space runs on this member's credentials when they message it.
@@ -206,44 +202,52 @@ export async function aiConsentStatus(
       }
     }
     const selected: Array<SelectedModel & { optional?: boolean }> = await Promise.all(
-      (target ? [...originalBots, ...routines] : [null, ...originalBots, ...routines]).map(
-        async (override) => {
-          const pinnedId =
-            override && "modelCredentialId" in override ? override.modelCredentialId : null;
-          const pinned =
-            typeof pinnedId === "string"
-              ? await findModelCredentialById(
-                  deps.prisma,
-                  actor,
-                  pinnedId,
-                  override?.modelProvider ?? undefined,
-                )
-              : null;
-          const overrideCredential =
-            pinned ??
-            (override?.modelProvider && override.modelId
-              ? await findModelCredential(
-                  deps.prisma,
-                  actor,
-                  override.modelProvider,
-                  override.modelId,
-                )
-              : null);
-          return selectConfiguredModel({
-            override,
-            overrideCredential,
-            main,
-            hostedProvider:
-              deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
-                ? deps.env.defaultProvider
-                : undefined,
-            defaults: deploymentAccess.hasDeployment
-              ? { settings, deployment }
-              : { settings: null, deployment: null, env: {} },
-          });
-        },
-      ),
+      (target
+        ? [...originalBots, ...routines]
+        : [...(departedSeatFallback ? [] : [null]), ...originalBots, ...routines]
+      ).map(async (override) => {
+        const pinnedId =
+          override && "modelCredentialId" in override ? override.modelCredentialId : null;
+        const pinned =
+          typeof pinnedId === "string"
+            ? await findModelCredentialById(
+                deps.prisma,
+                actor,
+                pinnedId,
+                override?.modelProvider ?? undefined,
+              )
+            : null;
+        const overrideCredential =
+          pinned ??
+          (override?.modelProvider && override.modelId
+            ? await findModelCredential(
+                deps.prisma,
+                actor,
+                override.modelProvider,
+                override.modelId,
+              )
+            : null);
+        return selectConfiguredModel({
+          override,
+          overrideCredential,
+          main,
+          hostedProvider:
+            deploymentAccess.creditsAvailable && deps.billing?.modelCreditsEnabled
+              ? deps.env.defaultProvider
+              : undefined,
+          defaults: deploymentAccess.hasDeployment
+            ? { settings, deployment }
+            : { settings: null, deployment: null, env: {} },
+        });
+      }),
     );
+    const accountMain = departedSeatFallback
+      ? await resolveMemberMainModel(
+          { prisma: deps.prisma, secretStore: deps.secrets },
+          actor,
+          "account",
+        )
+      : null;
     if (departedSeatFallback && memberMainModelIsRunnable(accountMain)) {
       const accountDefault = selectConfiguredModel({
         override: null,

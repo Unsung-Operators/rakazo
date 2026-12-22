@@ -229,6 +229,7 @@ describe("departed shared-seat defaults", () => {
       override: { modelProvider: "stale-bot-provider", modelId: "stale-bot-model" },
       overrideCredential: null,
       main: null,
+      thinkingLevel: null,
       hostedProvider: "hosted-provider",
       defaults: {
         settings: null,

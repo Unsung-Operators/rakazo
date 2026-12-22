@@ -5,6 +5,7 @@ import {
   memberHoldsUnspentCreditGrant,
   memberMainModelIsRunnable,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
+  resolveMemberMainModel,
   selectConfiguredModel,
 } from "../../models/model-roles.js";
 import {
