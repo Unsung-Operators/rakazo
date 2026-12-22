@@ -11,10 +11,10 @@ import {
   prepareRunComputer,
   resolveRunCapabilities,
   selectRunTools,
-  startTurnModel,
 } from "./run-assembly-capabilities.js";
 import { buildTurnPrompt, createRunContext } from "./run-assembly-context.js";
 import { loadTurnContext, readThreadHistory } from "./run-assembly-history.js";
+import { startTurnModel } from "./run-assembly-model.js";
 import type { ConnectedRun } from "./run-assembly-records.js";
 import { connectRun, loadRunRecords, loadSavedTurn } from "./run-assembly-records.js";
 import { loadComputerInstructions } from "./run-computer-instructions.js";

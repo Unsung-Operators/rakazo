@@ -76,6 +76,37 @@ export const botsRpc = {
     list: oc.output(z.array(ListedBotSchema)),
     listArchived: oc.output(z.array(ListedBotSchema)),
     get: oc.input(botId).output(BotSchema),
+    listProviderSeats: oc.input(botId).output(
+      z.object({
+        selectedConnectionId: Id.nullable(),
+        selectedModelId: z.string().nullable(),
+        selectedSeatStatus: z.enum(["none", "available", "unavailable", "owner_departed"]),
+        seats: z.array(
+          z.object({
+            id: Id,
+            provider: z.string(),
+            label: z.string(),
+            ownerId: Id,
+            ownerName: z.string(),
+            destination: z.string().nullable(),
+          }),
+        ),
+      }),
+    ),
+    setProviderSeat: oc
+      .input(
+        botId.and(
+          z.discriminatedUnion("action", [
+            z.object({
+              action: z.literal("select"),
+              connectionId: Id,
+              modelId: z.string().trim().min(1).max(512),
+            }),
+            z.object({ action: z.literal("clear") }),
+          ]),
+        ),
+      )
+      .output(z.object({ ok: z.literal(true) })),
     create: oc.input(CreateBotInput).output(BotSchema),
     importPreview: oc.input(AgentImportPreviewInput).output(AgentImportPlanSchema),
     importCreate: oc.input(AgentImportCreateInput).output(BotSchema),

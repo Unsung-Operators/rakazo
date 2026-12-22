@@ -91,6 +91,7 @@ import { changedBotSettings } from "../telemetry/bot-setting-analytics.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import { loadMessagePage } from "../threads/thread-message-pages.js";
 import { botDetailsRoutes } from "./bot-details.js";
+import { botProviderSeatRoutes } from "./bot-provider-seats.js";
 import { botTemplateRoutes } from "./bot-templates.js";
 import type { RouterContext } from "./context.js";
 import { computerContext, THREAD_MESSAGE_PAGE_SIZE } from "./shared.js";
@@ -309,6 +310,7 @@ export function botsRoutes(ctx: RouterContext) {
         repos.listBots(context.actor, { archived: true }),
       ),
       ...botDetailsRoutes(ctx),
+      ...botProviderSeatRoutes(ctx),
       create: authed.bots.create.handler(async ({ context, input }) => {
         // Older apps always send Original, which would pin every new bot to it.
         const { avatarSet: _ignored, ...request } = input;

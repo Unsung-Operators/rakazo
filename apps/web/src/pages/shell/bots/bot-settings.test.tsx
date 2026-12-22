@@ -23,7 +23,7 @@ vi.mock("../../../lib/query/rpc", () => {
       credentials: vi.fn(async () => []),
       list: vi.fn(async () => []),
     },
-    me: vi.fn(async () => ({})),
+    me: vi.fn(async () => ({ features: { space_member_providers: false } })),
     spacePolicy: {
       get: vi.fn(async () => ({
         model: null,
@@ -37,6 +37,14 @@ vi.mock("../../../lib/query/rpc", () => {
       browserEgress: vi.fn(async () => ({ available: false, setting: null })),
       emailAddress: vi.fn(async () => null),
       get: vi.fn(async () => bot),
+      list: vi.fn(async () => []),
+      listProviderSeats: vi.fn(async () => ({
+        selectedConnectionId: null,
+        selectedSeatStatus: "none",
+        selectedModelId: null,
+        seats: [],
+      })),
+      setProviderSeat: vi.fn(async () => ({ ok: true as const })),
     },
   };
   return {
@@ -571,7 +579,11 @@ it("offers Share as template only to the member who made the bot", async () => {
   const { rpc } = (await import("../../../lib/query/rpc")) as unknown as {
     rpc: { me: ReturnType<typeof vi.fn> };
   };
-  rpc.me.mockResolvedValue({ userId: "user-1", templateSharingEnabled: true });
+  rpc.me.mockResolvedValue({
+    userId: "user-1",
+    templateSharingEnabled: true,
+    features: { space_member_providers: false },
+  });
   const offered = () =>
     [...document.querySelectorAll("button, [role='menuitem']")].some(
       (item) => item.textContent?.trim() === "Share as template",
@@ -589,5 +601,5 @@ it("offers Share as template only to the member who made the bot", async () => {
     { ...bot, ownerId: "user-1" },
   );
   expect(offered()).toBe(true);
-  rpc.me.mockResolvedValue({});
+  rpc.me.mockResolvedValue({ features: { space_member_providers: false } });
 });

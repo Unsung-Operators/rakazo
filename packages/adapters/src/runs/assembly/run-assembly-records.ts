@@ -110,7 +110,7 @@ export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold
     checkpointModelResolver?.checkpoint ?? {};
   let pinnedTurnModels: { main: AgentRunModel; computer?: AgentRunModel } | undefined;
   let pinnedTurnFailure: string | undefined;
-  if (savedComputerMode || savedBackup) {
+  if (!run.sharedSeatId && (savedComputerMode || savedBackup)) {
     try {
       const resolver = { resolveFallbackModel: checkpointModelResolver };
       if (savedComputerMode)

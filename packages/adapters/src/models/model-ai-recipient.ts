@@ -37,6 +37,7 @@ export async function modelAiRecipient(
     id: string | null;
     credential?: { secretId: string } | null;
     connectionId?: string | null;
+    requireCustomEndpoint?: boolean;
   },
 ): Promise<Omit<AiRecipient, "allowed"> | null> {
   let baseUrl: string | undefined;
@@ -59,6 +60,9 @@ export async function modelAiRecipient(
     });
     if (secret)
       baseUrl = await readBaseUrl(() => deps.secretStore.load(secret.ciphertext, secretId));
+  }
+  if (model.requireCustomEndpoint && model.provider === "openai-compatible" && !baseUrl) {
+    return null;
   }
   return aiRecipient({ provider: model.provider, baseUrl, use: "model" });
 }

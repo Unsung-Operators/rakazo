@@ -15,6 +15,14 @@ describe("server feature flags", () => {
     expect(() => assertFeatureEnabled("history_controls", env)).toThrow("turned off");
   });
 
+  it("switches member provider connections off independently", () => {
+    const env = { FEATURE_SPACE_MEMBER_PROVIDERS: "off" };
+    expect(serverFeatureEnabled("space_member_providers", {})).toBe(true);
+    expect(serverFeatureEnabled("space_member_providers", env)).toBe(false);
+    expect(serverFeatureEnabled("sub_threads", env)).toBe(true);
+    expect(() => assertFeatureEnabled("space_member_providers", env)).toThrow("turned off");
+  });
+
   it("switch thread keys and routine thread modes off with threads", () => {
     const env = { RAKAZO_FEATURE_SUB_THREADS: "0" };
     expect(serverFeatureEnabled("thread_keys", env)).toBe(false);
