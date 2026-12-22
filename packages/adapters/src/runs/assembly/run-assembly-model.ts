@@ -216,18 +216,17 @@ export async function startTurnModel(
     await failRunBeforeModel(PINNED_PROVIDER_NOT_CONNECTED, true);
     return;
   }
-  const backups = departedSeat
-    ? []
-    : runModelBackups(
-        deps,
-        { ...run, modelPinned: run.modelPinned || modelLocked },
-        defaults,
-        scripted,
-        registerRunSecrets,
-        modelLocked ||
-          selected.fixedPersonalConnection ||
-          selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
-      );
+  const backups = runModelBackups(
+    deps,
+    { ...run, modelPinned: run.modelPinned || modelLocked },
+    defaults,
+    scripted,
+    registerRunSecrets,
+    departedSeat ||
+      modelLocked ||
+      selected.fixedPersonalConnection ||
+      selected.connectionId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX),
+  );
   const started = await startRunModel(
     deps,
     run,
