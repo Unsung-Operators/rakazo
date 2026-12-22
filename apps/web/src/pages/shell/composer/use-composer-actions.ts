@@ -532,11 +532,16 @@ export function useComposerActions({
       const groupTarget = plan.rerouteGroupId ?? initialGroupTarget;
       const botTarget = reroutedToGroup ? undefined : initialBotTarget;
       // The chat on screen: a bot that has since switched between shared and private chats refuses it.
-      const expectedThreadId = shownBotThreadId(
-        botTarget,
-        activeSnapshot,
-        botsRef.current.find((bot) => bot.id === botTarget)?.threadId,
-      );
+      // The selected sub-thread is known before its snapshot arrives. Use the same
+      // captured target for the request and the guard, even while the parent snapshot is stale.
+      const expectedThreadId = botTarget
+        ? (subThreadAtSend ??
+          shownBotThreadId(
+            botTarget,
+            activeSnapshot,
+            botsRef.current.find((bot) => bot.id === botTarget)?.threadId,
+          ))
+        : undefined;
       if (
         plan.shouldSend &&
         (groupTarget || botsRef.current.find((bot) => bot.id === botTarget)?.notifyOnFinish)
