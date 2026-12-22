@@ -233,7 +233,6 @@ describe("departed shared-seat defaults", () => {
       },
       overrideCredential: null,
       main: null,
-      thinkingLevel: null,
       hostedProvider: "hosted-provider",
       defaults: {
         settings: null,
