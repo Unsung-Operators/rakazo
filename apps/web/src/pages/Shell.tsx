@@ -773,6 +773,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
+            subThreadId={subThreadId}
             meId={userId}
             memberName={view.resolveMemberName}
             recordingSkill={Boolean(recordingSkill)}
@@ -851,7 +852,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         transcribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />
-
       <ShellSidePanel
         rpc={rpc}
         panel={panel}
