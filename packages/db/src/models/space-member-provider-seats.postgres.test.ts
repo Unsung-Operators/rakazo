@@ -30,9 +30,9 @@ describePostgres("space member provider seat metadata (PostgreSQL)", () => {
         runAsTenant({ spaceId, userId }, () =>
           listSpaceMemberProviderSeats(db.prisma, { spaceId, userId, connectionId }),
         );
-      const departed = (userId: string) =>
+      const departed = (userId: string, connectionId = first) =>
         runAsTenant({ spaceId, userId }, () =>
-          spaceMemberProviderSeatOwnerDeparted(db.prisma, { spaceId, userId, connectionId: first }),
+          spaceMemberProviderSeatOwnerDeparted(db.prisma, { spaceId, userId, connectionId }),
         );
       try {
         await prisma.user.createMany({
@@ -129,6 +129,20 @@ describePostgres("space member provider seat metadata (PostgreSQL)", () => {
         expect(await list(viewer, first)).toEqual([]);
         expect(await departed(viewer)).toBe(true);
         expect(await departed(outside)).toBe(false);
+        await prisma.space.update({ where: { id: spaceId }, data: { pausedAt: new Date() } });
+        expect(await departed(viewer)).toBe(false);
+        await prisma.space.update({
+          where: { id: spaceId },
+          data: { pausedAt: null, deletingAt: new Date() },
+        });
+        expect(await departed(viewer)).toBe(false);
+        await prisma.space.update({ where: { id: spaceId }, data: { deletingAt: null } });
+        expect(await departed(viewer)).toBe(true);
+        await prisma.userModelCredential.deleteMany({ where: { id: first } });
+        expect(await departed(viewer)).toBe(false);
+        expect(await departed(viewer, second)).toBe(true);
+        await prisma.spaceMember.deleteMany({ where: { spaceId, userId: viewer } });
+        expect(await departed(viewer, second)).toBe(false);
       } finally {
         try {
           await prisma.organization.deleteMany({ where: { id: organizationId } });

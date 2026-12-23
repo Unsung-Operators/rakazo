@@ -1,5 +1,5 @@
 import type { PrismaClient } from "../database/client.js";
-import { runAsSystem, runAsTenant } from "../database/row-security.js";
+import { runAsSystem } from "../database/row-security.js";
 
 /**
  * Metadata only, for the shared-seat picker and exact-seat authorization. Keep both
@@ -53,46 +53,31 @@ export async function listSpaceMemberProviderSeats(
 
 /** Return only whether a still-existing exact seat's owner left this live Space. */
 export async function spaceMemberProviderSeatOwnerDeparted(
-  prisma: Pick<PrismaClient, "spaceMember" | "userModelCredential">,
+  prisma: Pick<PrismaClient, "$queryRaw">,
   input: { spaceId: string; userId: string; connectionId: string },
 ): Promise<boolean> {
-  const requester = await runAsTenant({ spaceId: input.spaceId, userId: input.userId }, () =>
-    prisma.spaceMember.findFirst({
-      where: {
-        spaceId: input.spaceId,
-        userId: input.userId,
-        space: {
-          deletingAt: null,
-          pausedAt: null,
-          memberships: { some: { userId: input.userId } },
-        },
-      },
-      select: { id: true },
-    }),
-  );
-  if (!requester) return false;
-
-  return runAsSystem(
+  // Check positive requester membership and owner absence in one snapshot. A revoked
+  // requester or paused Space must not look like a departed owner and enable fallback.
+  const [result] = await runAsSystem(
     "check whether an exact provider-seat owner departed a live Space",
-    async () => {
-      const credential = await prisma.userModelCredential.findFirst({
-        where: { id: input.connectionId },
-        select: { userId: true },
-      });
-      if (!credential || credential.userId === input.userId) return false;
-      const ownerMembership = await prisma.spaceMember.findFirst({
-        where: {
-          spaceId: input.spaceId,
-          userId: credential.userId,
-          space: {
-            deletingAt: null,
-            pausedAt: null,
-            memberships: { some: { userId: input.userId } },
-          },
-        },
-        select: { id: true },
-      });
-      return !ownerMembership;
-    },
+    () =>
+      prisma.$queryRaw<Array<{ departed: boolean }>>`
+        SELECT EXISTS (
+          SELECT 1
+          FROM user_model_credentials credential
+          JOIN spaces space ON space.id = ${input.spaceId}
+          JOIN space_members requester ON requester."spaceId" = space.id
+            AND requester."userId" = ${input.userId}
+          WHERE credential.id = ${input.connectionId}
+            AND credential."userId" <> requester."userId"
+            AND space."deletingAt" IS NULL
+            AND space."pausedAt" IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM space_members owner
+              WHERE owner."spaceId" = space.id AND owner."userId" = credential."userId"
+            )
+        ) AS departed
+      `,
   );
+  return result?.departed === true;
 }

@@ -42,35 +42,28 @@ describe("shared seat eligibility", () => {
     expect(list).toHaveBeenLastCalledWith(prisma, { ...scope, connectionId: "exact" });
   });
 
-  it("allows fresh fallback only when the original seat owner left and the requester remains", async () => {
-    vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
-    const credentialLookup = vi.fn().mockResolvedValue({ userId: "owner" });
-    const membershipLookup = vi
-      .fn()
-      .mockResolvedValueOnce({ id: "requester-member" })
-      .mockResolvedValueOnce(null);
-    const db = {
-      userModelCredential: { findFirst: credentialLookup },
-      spaceMember: { findFirst: membershipLookup },
-    } as unknown as Pick<PrismaClient, "spaceMember" | "userModelCredential">;
-    await expect(sharedSeatOwnerDeparted(db, scope, "exact")).resolves.toBe(true);
-    expect(credentialLookup).toHaveBeenCalledWith({
-      where: { id: "exact" },
-      select: { userId: true },
-    });
-    expect(membershipLookup).toHaveBeenCalledTimes(2);
-  });
+  it.each([{ departed: true }, { departed: false }])(
+    "uses the atomic departure check for an exact saved seat ($departed)",
+    async ({ departed }) => {
+      vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+      const queryRaw = vi.fn().mockResolvedValue([{ departed }]);
+      const db = { $queryRaw: queryRaw } as Pick<PrismaClient, "$queryRaw">;
+      await expect(sharedSeatOwnerDeparted(db, scope, "exact")).resolves.toBe(departed);
+      expect(queryRaw).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Array),
+        "space",
+        "viewer",
+        "exact",
+      );
+    },
+  );
 
-  it("does not treat a revoked/deleted connection as an eligible departure fallback", async () => {
-    vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
-    const credentialLookup = vi.fn().mockResolvedValue(null);
-    const membershipLookup = vi.fn().mockResolvedValue({ id: "requester-member" });
-    const db = {
-      userModelCredential: { findFirst: credentialLookup },
-      spaceMember: { findFirst: membershipLookup },
-    } as unknown as Pick<PrismaClient, "spaceMember" | "userModelCredential">;
+  it("does not query for departure when disabled", async () => {
+    vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "false");
+    const queryRaw = vi.fn();
+    const db = { $queryRaw: queryRaw } as Pick<PrismaClient, "$queryRaw">;
     await expect(sharedSeatOwnerDeparted(db, scope, "exact")).resolves.toBe(false);
-    expect(membershipLookup).toHaveBeenCalledTimes(1);
+    expect(queryRaw).not.toHaveBeenCalled();
   });
 
   it("excludes Personal CLI and providers disallowed on the server", async () => {

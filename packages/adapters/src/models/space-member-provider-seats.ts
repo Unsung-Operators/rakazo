@@ -52,7 +52,7 @@ export async function findSelectableSpaceMemberProviderSeat(
  * rejection, and endpoint/consent failures are not departure and must never trigger fallback.
  */
 export async function sharedSeatOwnerDeparted(
-  prisma: Pick<PrismaClient, "spaceMember" | "userModelCredential">,
+  prisma: Pick<PrismaClient, "$queryRaw">,
   scope: SeatScope,
   connectionId: string,
 ) {
