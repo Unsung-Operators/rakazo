@@ -777,7 +777,8 @@ export async function resolveSharedSeatRunModel(
   registerSecrets?: (values: string[]) => void,
 ) {
   const unavailable = () => new UnavailableModelForAuthError(PINNED_PROVIDER_NOT_CONNECTED);
-  if (!pin.connectionId || !pin.modelId || (pin.requireRecipientKey && !pin.recipientKey))
+  const modelId = pin.modelId;
+  if (!pin.connectionId || !modelId || (pin.requireRecipientKey && !pin.recipientKey))
     throw unavailable();
   const seat = await findSelectableSpaceMemberProviderSeat(
     deps.prisma,
@@ -801,7 +802,7 @@ export async function resolveSharedSeatRunModel(
       owner.spaceId,
       credential,
       seat.provider,
-      pin.modelId,
+      modelId,
       registerSecrets,
       {
         requireStoredSecret: true,
@@ -835,7 +836,7 @@ export async function resolveSharedSeatRunModel(
     return { credential, resolved };
   });
   if (!recipientKey) throw unavailable();
-  return { seat, credential, resolved, recipientKey, modelId: pin.modelId };
+  return { seat, credential, resolved, recipientKey, modelId };
 }
 
 export async function resolveRunModel(
