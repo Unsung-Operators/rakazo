@@ -73,8 +73,10 @@ it.skipIf(!databaseUrl)(
           createdAt: stamp,
         },
       });
-      await db.spaceMember.create({
-        data: { id: randomUUID(), spaceId, organizationId, userId: ownerId, createdAt: stamp },
+      await db.spaceMember.upsert({
+        where: { spaceId_userId: { spaceId, userId: ownerId } },
+        create: { id: randomUUID(), spaceId, organizationId, userId: ownerId, createdAt: stamp },
+        update: {},
       });
       const store = new EncryptedSecretStore(encryptionKey);
       const plaintext = serializeModelSecret({
