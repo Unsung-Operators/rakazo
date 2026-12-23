@@ -1,0 +1,22 @@
+name: Fork provider seat regression
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/fork-provider-seat-regression.yml'
+      - '**/*provider-seat*'
+      - '**/run-model.ts'
+      - 'packages/db/prisma/migrations/**'
+permissions:
+  contents: read
+jobs:
+  provider-seat-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup-workspace
+      - run: bash .github/actions/start-postgres/wait.sh
+      - run: pnpm test:integration --spec=space-member-provider-seats.postgres.test.ts

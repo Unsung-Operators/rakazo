@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../database/client.js";
-import { asSystem } from "../database/row-security.js";
+import { asSystem, runAsTenant } from "../database/row-security.js";
 import { listSpaceMemberProviderSeats } from "./space-member-provider-seats.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -21,7 +21,9 @@ describePostgres("space member provider seat metadata (PostgreSQL)", () => {
     const outsiderSeat = randomUUID();
     const createdAt = new Date();
     const list = (userId: string, connectionId?: string) =>
-      listSpaceMemberProviderSeats(prisma, { spaceId, userId, connectionId });
+      runAsTenant({ spaceId, userId }, () =>
+        listSpaceMemberProviderSeats(db.prisma, { spaceId, userId, connectionId }),
+      );
     try {
       await prisma.user.createMany({
         data: [viewer, owner, outside].map((id) => ({
@@ -59,7 +61,7 @@ describePostgres("space member provider seat metadata (PostgreSQL)", () => {
         data: [first, second, outsiderSeat].map((id) => ({
           id,
           userId: id === outsiderSeat ? outside : owner,
-          provider: "openai",
+          provider: "openai-codex",
           label: "Work",
           secretId: randomUUID(),
         })),
@@ -67,7 +69,7 @@ describePostgres("space member provider seat metadata (PostgreSQL)", () => {
 
       expect((await list(viewer)).map(({ id }) => id).sort()).toEqual([first, second].sort());
       expect(await list(viewer, first)).toEqual([
-        { id: first, provider: "openai", label: "Work", ownerId: owner, ownerName: owner },
+        { id: first, provider: "openai-codex", label: "Work", ownerId: owner, ownerName: owner },
       ]);
       expect(await list(viewer, outsiderSeat)).toEqual([]);
       expect(await list(outside, first)).toEqual([]);
