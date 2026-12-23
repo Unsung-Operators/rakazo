@@ -7,7 +7,7 @@ import {
   validateBotModelChange,
 } from "@rakazo/adapters";
 import { ClientError } from "@rakazo/core";
-import { assertCanChangeBot, IsolationError, readSpacePolicy } from "@rakazo/db";
+import { assertCanChangeBot, IsolationError, readSpacePolicy, runAsTenant } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 
 export function botProviderSeatRoutes({ authed, deps, botModelValidation }: RouterContext) {
@@ -102,13 +102,15 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
             "BAD_REQUEST",
             "This provider connection is no longer available in this space.",
           );
-        const result = await validateBotModelChange(botModelValidation(actor), {
-          userId: seat.ownerId,
-          spaceId: actor.spaceId,
-          provider: seat.provider,
-          model: input.modelId,
-          credentialId: seat.id,
-        });
+        const result = await runAsTenant({ spaceId: actor.spaceId, userId: seat.ownerId }, () =>
+          validateBotModelChange(botModelValidation(actor), {
+            userId: seat.ownerId,
+            spaceId: actor.spaceId,
+            provider: seat.provider,
+            model: input.modelId,
+            credentialId: seat.id,
+          }),
+        );
         if (!result.ok) throw new ClientError("BAD_REQUEST", result.error);
         data = { sharedModelCredentialId: seat.id, sharedModelId: input.modelId };
       }

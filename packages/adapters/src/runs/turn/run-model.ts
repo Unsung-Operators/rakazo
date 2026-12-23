@@ -18,7 +18,12 @@ import {
   MODEL_ACCESS_REQUIRED_RUN_ERROR,
   savedThinkingLevel,
 } from "@rakazo/core";
-import { findModelCredentialById, memberHasModelAccess, readSpacePolicy } from "@rakazo/db";
+import {
+  findModelCredentialById,
+  memberHasModelAccess,
+  readSpacePolicy,
+  runAsTenant,
+} from "@rakazo/db";
 import { serverFeatureEnabled } from "../../features.js";
 import {
   approvedModelCreditOffering,
@@ -772,7 +777,8 @@ export async function resolveSharedSeatRunModel(
   registerSecrets?: (values: string[]) => void,
 ) {
   const unavailable = () => new UnavailableModelForAuthError(PINNED_PROVIDER_NOT_CONNECTED);
-  if (!pin.connectionId || !pin.modelId || (pin.requireRecipientKey && !pin.recipientKey))
+  const modelId = pin.modelId;
+  if (!pin.connectionId || !modelId || (pin.requireRecipientKey && !pin.recipientKey))
     throw unavailable();
   const seat = await findSelectableSpaceMemberProviderSeat(
     deps.prisma,
@@ -786,44 +792,51 @@ export async function resolveSharedSeatRunModel(
   )
     throw new UnavailableModelForAuthError(MODEL_ACCESS_REQUIRED_RUN_ERROR);
   const owner = { spaceId: recipient.spaceId, userId: seat.ownerId };
-  const credential = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
-  if (!credential || credential.provider !== seat.provider) throw unavailable();
   let recipientKey: string | undefined;
-  const resolved = await resolveModelKey(
-    deps,
-    owner.userId,
-    owner.spaceId,
-    credential,
-    seat.provider,
-    pin.modelId,
-    registerSecrets,
-    {
-      requireStoredSecret: true,
-      fixedPersonalConnection: true,
-      authorizeStoredSecret: async (secret) => {
-        const destination = seatModelRecipient(seat.provider, secret);
-        if (!destination || (pin.recipientKey && pin.recipientKey !== destination.key))
-          throw unavailable();
-        // Recheck both memberships after loading the exact secret, before authentication or catalog I/O.
-        const live = await findSelectableSpaceMemberProviderSeat(deps.prisma, recipient, seat.id);
-        if (live?.ownerId !== seat.ownerId || live.provider !== seat.provider) throw unavailable();
-        const where = {
-          userId: recipient.userId,
-          spaceId: recipient.spaceId,
-          version: AI_DISCLOSURE_VERSION,
-          recipientKey: destination.key,
-        };
-        const [consent, decline] = await Promise.all([
-          deps.prisma.aiDataConsent.findFirst({ where, select: { recipientKey: true } }),
-          deps.prisma.aiDataDecline.findFirst({ where, select: { recipientKey: true } }),
-        ]);
-        if (!consent || decline) throw new UnavailableModelForAuthError(AI_CONSENT_REQUIRED);
-        recipientKey = destination.key;
+  const { credential, resolved } = await runAsTenant(owner, async () => {
+    const credential = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
+    if (!credential || credential.provider !== seat.provider) throw unavailable();
+    const resolved = await resolveModelKey(
+      deps,
+      owner.userId,
+      owner.spaceId,
+      credential,
+      seat.provider,
+      modelId,
+      registerSecrets,
+      {
+        requireStoredSecret: true,
+        fixedPersonalConnection: true,
+        authorizeStoredSecret: async (secret) => {
+          const destination = seatModelRecipient(seat.provider, secret);
+          if (!destination || (pin.recipientKey && pin.recipientKey !== destination.key))
+            throw unavailable();
+          // Recheck live membership before consent, authentication, or catalog I/O.
+          const live = await findSelectableSpaceMemberProviderSeat(deps.prisma, recipient, seat.id);
+          if (live?.ownerId !== seat.ownerId || live.provider !== seat.provider)
+            throw unavailable();
+          const where = {
+            userId: recipient.userId,
+            spaceId: recipient.spaceId,
+            version: AI_DISCLOSURE_VERSION,
+            recipientKey: destination.key,
+          };
+          const consentGranted = await runAsTenant(recipient, async () => {
+            const [consent, decline] = await Promise.all([
+              deps.prisma.aiDataConsent.findFirst({ where, select: { recipientKey: true } }),
+              deps.prisma.aiDataDecline.findFirst({ where, select: { recipientKey: true } }),
+            ]);
+            return Boolean(consent && !decline);
+          });
+          if (!consentGranted) throw new UnavailableModelForAuthError(AI_CONSENT_REQUIRED);
+          recipientKey = destination.key;
+        },
       },
-    },
-  );
+    );
+    return { credential, resolved };
+  });
   if (!recipientKey) throw unavailable();
-  return { seat, credential, resolved, recipientKey, modelId: pin.modelId };
+  return { seat, credential, resolved, recipientKey, modelId };
 }
 
 export async function resolveRunModel(
