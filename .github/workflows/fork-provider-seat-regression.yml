@@ -2,10 +2,10 @@ name: Fork provider seat regression
 on:
   pull_request:
     paths:
-      - '.github/workflows/fork-provider-seat-regression.yml'
-      - '**/*provider-seat*'
-      - '**/run-model.ts'
-      - 'packages/db/prisma/migrations/**'
+      - ".github/workflows/fork-provider-seat-regression.yml"
+      - "**/*provider-seat*"
+      - "**/run-model.ts"
+      - "packages/db/prisma/migrations/**"
 permissions:
   contents: read
 jobs:

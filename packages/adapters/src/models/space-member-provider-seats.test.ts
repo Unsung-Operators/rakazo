@@ -64,13 +64,13 @@ describe("shared seat eligibility", () => {
   it("does not treat a revoked/deleted connection as an eligible departure fallback", async () => {
     vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
     const credentialLookup = vi.fn().mockResolvedValue(null);
-    const membershipLookup = vi.fn();
+    const membershipLookup = vi.fn().mockResolvedValue({ id: "requester-member" });
     const db = {
       userModelCredential: { findFirst: credentialLookup },
       spaceMember: { findFirst: membershipLookup },
     } as unknown as Pick<PrismaClient, "spaceMember" | "userModelCredential">;
     await expect(sharedSeatOwnerDeparted(db, scope, "exact")).resolves.toBe(false);
-    expect(membershipLookup).not.toHaveBeenCalled();
+    expect(membershipLookup).toHaveBeenCalledTimes(1);
   });
 
   it("excludes Personal CLI and providers disallowed on the server", async () => {

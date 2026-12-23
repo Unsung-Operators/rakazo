@@ -1,6 +1,11 @@
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { findModelCredentialById, listSpaceMemberProviderSeats } from "@rakazo/db";
+import {
+  findModelCredentialById,
+  listSpaceMemberProviderSeats,
+  runAsTenant,
+  spaceMemberProviderSeatOwnerDeparted,
+} from "@rakazo/db";
 import { serverFeatureEnabled } from "../features.js";
 import { aiRecipient } from "./ai-consent.js";
 import { modelProviderAllowed, modelProviderAllowlist } from "./model-provider-allowlist.js";
@@ -52,38 +57,7 @@ export async function sharedSeatOwnerDeparted(
   connectionId: string,
 ) {
   if (!serverFeatureEnabled("space_member_providers") || !connectionId) return false;
-  const credential = await prisma.userModelCredential.findFirst({
-    where: { id: connectionId },
-    select: { userId: true },
-  });
-  if (!credential || credential.userId === scope.userId) return false;
-  const [requesterMembership, ownerMembership] = await Promise.all([
-    prisma.spaceMember.findFirst({
-      where: {
-        spaceId: scope.spaceId,
-        userId: scope.userId,
-        space: {
-          deletingAt: null,
-          pausedAt: null,
-          memberships: { some: { userId: scope.userId } },
-        },
-      },
-      select: { id: true },
-    }),
-    prisma.spaceMember.findFirst({
-      where: {
-        spaceId: scope.spaceId,
-        userId: credential.userId,
-        space: {
-          deletingAt: null,
-          pausedAt: null,
-          memberships: { some: { userId: scope.userId } },
-        },
-      },
-      select: { id: true },
-    }),
-  ]);
-  return Boolean(requesterMembership && !ownerMembership);
+  return spaceMemberProviderSeatOwnerDeparted(prisma, { ...scope, connectionId });
 }
 
 /** Disclose the same endpoint parsed by runtime, never a provider-only alias for a custom server. */
@@ -102,19 +76,21 @@ export async function sharedSeatRecipient(
   const seat = await findSelectableSpaceMemberProviderSeat(deps.prisma, scope, connectionId);
   if (!seat) return null;
   const owner = { ...scope, userId: seat.ownerId };
-  const credential = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
-  if (!credential || credential.provider !== seat.provider) return null;
-  const row = await deps.prisma.secret.findFirst({
-    where: { id: credential.secretId, userId: owner.userId, spaceId: null },
-    select: { ciphertext: true },
+  return runAsTenant(owner, async () => {
+    const credential = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
+    if (!credential || credential.provider !== seat.provider) return null;
+    const row = await deps.prisma.secret.findFirst({
+      where: { id: credential.secretId, userId: owner.userId, spaceId: null },
+      select: { ciphertext: true },
+    });
+    if (!row) return null;
+    try {
+      return seatModelRecipient(
+        seat.provider,
+        parseModelSecret(await deps.secretStore.load(row.ciphertext, credential.secretId)),
+      );
+    } catch {
+      return null;
+    }
   });
-  if (!row) return null;
-  try {
-    return seatModelRecipient(
-      seat.provider,
-      parseModelSecret(await deps.secretStore.load(row.ciphertext, credential.secretId)),
-    );
-  } catch {
-    return null;
-  }
 }
