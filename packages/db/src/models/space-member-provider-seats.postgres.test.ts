@@ -93,12 +93,12 @@ describePostgres("space member provider seat metadata (PostgreSQL)", () => {
         ).toEqual([]);
         expect(
           await runAsTenant({ spaceId, userId: owner }, () =>
-            findModelCredentialById(db.prisma, { spaceId, userId: owner }, first, "openai-codex"),
+            findModelCredentialById(db.prisma, { userId: owner }, first, "openai-codex"),
           ),
         ).toMatchObject({ id: first, secretId: ownerSecret });
         expect(
           await runAsTenant({ spaceId, userId: viewer }, () =>
-            findModelCredentialById(db.prisma, { spaceId, userId: owner }, first, "openai-codex"),
+            findModelCredentialById(db.prisma, { userId: owner }, first, "openai-codex"),
           ),
         ).toBeNull();
         expect(
