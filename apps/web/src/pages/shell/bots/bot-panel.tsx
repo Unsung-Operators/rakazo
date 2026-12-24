@@ -733,7 +733,7 @@ export function BotSettings({
           <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-2">
             <SettingsCard>
               <BotProviderModelControl
-                key={bot.id}
+                key={`model-${bot.id}`}
                 botId={bot.id}
                 viewerId={me?.userId}
                 ids={ids}
@@ -744,7 +744,9 @@ export function BotSettings({
                   meQuery.isSuccess && clientFeatureEnabled(me?.features, "space_member_providers")
                 }
                 enableUnified={me?.features?.space_provider_model_picker === true}
-                canChooseSeat={bot.conversationMode !== "private" || bot.canChangeConversationMode}
+                canChooseSeat={
+                  bot.conversationMode !== "private" || bot.canChangeConversationMode === true
+                }
                 choices={modelChoices}
                 value={shownKey}
                 onModelChange={(key) => {
