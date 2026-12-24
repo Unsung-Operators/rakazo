@@ -123,7 +123,7 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     CommandList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     CommandEmpty: () => null,
-    CommandGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    CommandGroup: ({ children }: { children: ReactNode }) => <div data-model-group>{children}</div>,
     CommandItem: ({
       value,
       onSelect,
@@ -1164,11 +1164,13 @@ it("uses one Model control to select, reopen, switch, and clear a shared ChatGPT
   const trigger = () => container.querySelector<HTMLButtonElement>('button[id$="-model"]')!;
   const choose = async (name: string) => {
     await act(async () => trigger().click());
-    const items = [...document.querySelectorAll<HTMLElement>("[cmdk-item]")];
+    const items = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
     if (name !== "Use original model settings") {
       const models = items.filter((node) => node.textContent === "GPT fixture");
       expect(models).toHaveLength(2);
-      expect(models[0]?.closest("[cmdk-group]")).not.toBe(models[1]?.closest("[cmdk-group]"));
+      expect(models[0]?.closest("[data-model-group]")).not.toBe(
+        models[1]?.closest("[data-model-group]"),
+      );
     }
     const item = items.find((node) => node.getAttribute("aria-label")?.includes(name));
     expect(item).toBeDefined();

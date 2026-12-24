@@ -35,7 +35,7 @@ export function SharedProviderModelPicker({
   const seats = data?.seats ?? [];
   const connectionGroups = seats.map((seat) => ({
     seat,
-    heading: `${seat.destination ?? seat.provider} — ${seat.label} · ${seat.ownerName}`,
+    heading: `${seat.destination ?? seat.provider} — ${seat.label} (${seat.ownerName})`,
   }));
   const shared = connectionGroups.flatMap(({ seat, heading }) => {
     if (!seat.destination) return [];

@@ -1,5 +1,4 @@
 import type { SecretStore } from "@rakazo/adapter-kit";
-import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
   findModelCredentialById,
@@ -8,17 +7,11 @@ import {
   spaceMemberProviderSeatOwnerDeparted,
 } from "@rakazo/db";
 import { serverFeatureEnabled } from "../features.js";
-import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
 import { aiRecipient } from "./ai-consent.js";
 import { modelProviderAllowed, modelProviderAllowlist } from "./model-provider-allowlist.js";
 import { modelProviderDefinition } from "./model-provider-registry.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret } from "./model-secret.js";
-import {
-  enabledOpenAiCompatibleModelIds,
-  isCatalogModelChoice,
-  validateModelAuthAvailability,
-} from "./model-selection.js";
 
 const seatSources = {
   list: (...args: Parameters<typeof listSpaceMemberProviderSeats>) =>
@@ -75,7 +68,7 @@ export function seatModelRecipient(provider: string, secret: StoredModelSecret) 
   return aiRecipient({ provider, baseUrl, use: "model" });
 }
 
-async function readSharedSeatConnection(
+export async function readSharedSeatConnection(
   deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
   scope: SeatScope,
   connectionId: string,
@@ -104,33 +97,4 @@ async function readSharedSeatConnection(
 
 export async function sharedSeatRecipient(...args: Parameters<typeof readSharedSeatConnection>) {
   return (await readSharedSeatConnection(...args))?.recipient ?? null;
-}
-
-/** Only local catalog and exact-connection settings; never probe a member's provider. */
-export async function sharedSeatPickerCatalog(
-  ...args: Parameters<typeof readSharedSeatConnection>
-) {
-  const connection = await readSharedSeatConnection(...args);
-  if (!connection) return null;
-  const { seat, credential, secret, plaintext, recipient } = connection;
-  if (secret.kind === "oauth" && secret.reconnectRequired) {
-    return { destination: recipient.name, models: [] };
-  }
-  const bundled = listPiCatalog().filter(
-    ({ provider }) => provider === canonicalPiProviderId(seat.provider),
-  );
-  const models =
-    secret.kind === "openai_compatible"
-      ? enabledOpenAiCompatibleModelIds(secret, credential.defaultModel).map((id) => ({
-          id,
-          label: bundled.find((entry) => entry.id === id)?.label ?? id,
-        }))
-      : bundled
-          .filter(
-            ({ id }) =>
-              isCatalogModelChoice(seat.provider, id) &&
-              !validateModelAuthAvailability(seat.provider, id, plaintext),
-          )
-          .map(({ id, label }) => ({ id, label }));
-  return { destination: recipient.name, models };
 }
