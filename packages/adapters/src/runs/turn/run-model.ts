@@ -857,6 +857,7 @@ export async function resolveRunModel(
           modelCredentialId: true,
           sharedModelCredentialId: true,
           sharedModelId: true,
+          sharedModelThinkingLevel: true,
           thinkingLevel: true,
         },
       })
@@ -878,7 +879,12 @@ export async function resolveRunModel(
       return {
         provider: seat.provider,
         id: modelId,
-        ...resolvedModelRunFields(resolved),
+        ...resolvedModelRunFields(
+          resolved,
+          serverFeatureEnabled("space_provider_shared_thinking")
+            ? saved.sharedModelThinkingLevel
+            : null,
+        ),
         fixedPersonalConnection: true,
       };
     } catch (error) {

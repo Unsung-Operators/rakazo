@@ -11,6 +11,8 @@ export const FEATURE_OFF_MESSAGE: Record<FeatureFlag, string> = {
   history_controls: "History controls are turned off on this server.",
   thread_close_tool: "Closing threads from a tool is turned off on this server.",
   thread_tools: "Thread tools are turned off on this server.",
+  space_provider_shared_thinking:
+    "Shared provider thinking settings are turned off on this server.",
   space_provider_model_picker: "The shared provider model picker is turned off on this server.",
   space_member_providers: "Space member provider connections are turned off on this server.",
 };
@@ -25,6 +27,12 @@ export function serverFeatureEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
   if (!featureEnabled(flag, env)) return false;
+  if (flag === "space_provider_shared_thinking") {
+    return (
+      featureEnabled("space_provider_model_picker", env) &&
+      featureEnabled("space_member_providers", env)
+    );
+  }
   if (
     flag === "thread_keys" ||
     flag === "routine_thread_mode" ||

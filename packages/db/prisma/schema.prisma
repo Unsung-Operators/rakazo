@@ -1385,6 +1385,7 @@ model Bot {
   modelCredentialId String?
   modelCredential   UserModelCredential? @relation(fields: [modelCredentialId], references: [id], onDelete: SetNull)
   /// An exact Space member seat. Keep the ID if the credential disappears so it cannot silently fall back.
+  sharedModelThinkingLevel String?
   sharedModelCredentialId String?
   sharedModelId           String?
   thinkingLevel     String?
@@ -1730,6 +1731,7 @@ model Run {
   sharedSeatId         String?
   sharedSeatModelId    String?
   sharedSeatRecipient  String?
+  sharedSeatThinkingLevel String?
   groupReplyOptional   Boolean           @default(false)
   promptVersion        String?
   error                String?

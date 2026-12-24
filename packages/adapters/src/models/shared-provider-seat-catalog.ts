@@ -1,5 +1,8 @@
+import type { ThinkingLevel } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
+import { serverFeatureEnabled } from "../features.js";
 import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
+import { compatibleModelThinkingLevels } from "./model-connect.js";
 import {
   enabledOpenAiCompatibleModelIds,
   validateModelAuthAvailability,
@@ -19,7 +22,7 @@ export async function sharedSeatPickerCatalog(
   const bundled = listPiCatalog().filter(
     ({ provider }) => provider === canonicalPiProviderId(seat.provider),
   );
-  const models =
+  const models: { id: string; label: string; thinkingLevels?: ThinkingLevel[] }[] =
     secret.kind === "openai_compatible"
       ? enabledOpenAiCompatibleModelIds(secret, credential.defaultModel).map((id) => ({
           id,
@@ -28,5 +31,17 @@ export async function sharedSeatPickerCatalog(
       : bundled
           .filter(({ id }) => !validateModelAuthAvailability(seat.provider, id, plaintext))
           .map(({ id, label }) => ({ id, label }));
-  return { destination: recipient.name, models };
+  if (!serverFeatureEnabled("space_provider_shared_thinking")) {
+    return { destination: recipient.name, models };
+  }
+  return {
+    destination: recipient.name,
+    models: models.map((model) => ({
+      ...model,
+      thinkingLevels: (secret.kind === "openai_compatible"
+        ? compatibleModelThinkingLevels(secret, model.id, credential)
+        : (bundled.find(({ id }) => id === model.id)?.thinkingLevels ?? [])
+      ).filter((level, _, levels) => level !== "off" || levels.length > 1),
+    })),
+  };
 }

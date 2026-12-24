@@ -142,20 +142,30 @@ it.skipIf(!databaseUrl)(
         expect(JSON.stringify(answer.body)).not.toMatch(/test-access|test-refresh|secretId/);
       }
       vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", "true");
       const picker = () => rpc(viewer, "bots/listProviderSeats", { botId, picker: true });
       const set = (
-        choice: { action: "select"; connectionId: string; modelId: string } | { action: "clear" },
+        choice:
+          | { action: "select"; connectionId: string; modelId: string }
+          | { action: "setThinking"; connectionId: string; modelId: string; thinkingLevel: string }
+          | { action: "clear" },
       ) => rpc(viewer, "bots/setProviderSeat", { botId, picker: true, ...choice });
       const catalog = await picker();
       expect(catalog.status).toBe(200);
       const entry = (
-        catalog.body as { seats: { id: string; models: { id: string }[] }[] }
+        catalog.body as {
+          seats: { id: string; models: { id: string; thinkingLevels?: string[] }[] }[];
+        }
       ).seats.find(({ id }) => id === seat.id);
       expect(entry?.models.length).toBeGreaterThan(0);
+      const reasoning = entry?.models.find(({ thinkingLevels }) =>
+        thinkingLevels?.some((level) => level !== "off"),
+      );
+      expect(reasoning).toBeDefined();
       const selection = {
         action: "select" as const,
         connectionId: seat.id,
-        modelId: entry!.models[0]!.id,
+        modelId: reasoning!.id,
       };
       expect(
         (await set({ ...selection, modelId: "not-a-supported-model" })).status,
@@ -165,6 +175,26 @@ it.skipIf(!databaseUrl)(
         selectedConnectionId: seat.id,
         selectedModelId: selection.modelId,
       });
+      const effort = {
+        ...selection,
+        action: "setThinking" as const,
+        thinkingLevel: reasoning!.thinkingLevels!.find((level) => level !== "off")!,
+      };
+      expect((await set({ ...effort, connectionId: ownSeat.id })).status).toBeGreaterThanOrEqual(
+        400,
+      );
+      expect(
+        (await rpc(outside, "bots/setProviderSeat", { botId, picker: true, ...effort })).status,
+      ).toBeGreaterThanOrEqual(400);
+      expect((await set(effort)).status).toBe(200);
+      expect((await picker()).body).toMatchObject({ selectedThinkingLevel: effort.thinkingLevel });
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", "false");
+      const hidden = await picker();
+      expect(hidden.status).toBe(200);
+      expect(hidden.body).not.toHaveProperty("selectedThinkingLevel");
+      expect((await set(effort)).status).toBeGreaterThanOrEqual(400);
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", "true");
+      expect((await picker()).body).toMatchObject({ selectedThinkingLevel: effort.thinkingLevel });
       vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "false");
       expect((await picker()).status).toBeGreaterThanOrEqual(400);
       expect((await set({ action: "clear" })).status).toBeGreaterThanOrEqual(400);

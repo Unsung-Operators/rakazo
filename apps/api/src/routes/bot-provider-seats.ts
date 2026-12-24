@@ -2,11 +2,13 @@ import {
   assertFeatureEnabled,
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
+  serverFeatureEnabled,
   sharedSeatOwnerDeparted,
   sharedSeatPickerCatalog,
   sharedSeatRecipient,
   validateBotModelChange,
 } from "@rakazo/adapters";
+import { ThinkingLevelSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { assertCanChangeBot, IsolationError, readSpacePolicy, runAsTenant } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
@@ -35,6 +37,7 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
           conversationMode: true,
           sharedModelCredentialId: true,
           sharedModelId: true,
+          sharedModelThinkingLevel: true,
         },
       });
       if (!bot) throw new IsolationError();
@@ -46,6 +49,12 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
       return {
         selectedConnectionId: bot.sharedModelCredentialId,
         selectedModelId: bot.sharedModelId,
+        ...(input.picker && serverFeatureEnabled("space_provider_shared_thinking")
+          ? {
+              selectedThinkingLevel:
+                ThinkingLevelSchema.safeParse(bot.sharedModelThinkingLevel).data ?? null,
+            }
+          : {}),
         selectedSeatStatus: bot.sharedModelCredentialId
           ? departed
             ? ("owner_departed" as const)
@@ -78,6 +87,7 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
       };
     }),
     setProviderSeat: authed.bots.setProviderSeat.handler(async ({ context, input }) => {
+      if (input.action === "setThinking") assertFeatureEnabled("space_provider_shared_thinking");
       assertFeatureEnabled("space_member_providers");
       if (input.picker) assertFeatureEnabled("space_provider_model_picker");
       const { actor } = context;
@@ -102,8 +112,9 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
       let data = {
         sharedModelCredentialId: null as string | null,
         sharedModelId: null as string | null,
+        sharedModelThinkingLevel: null as string | null,
       };
-      if (input.action === "select") {
+      if (input.action !== "clear") {
         if ((await readSpacePolicy(deps.prisma, actor.spaceId)).model) {
           throw new ClientError("BAD_REQUEST", "This space locks the model for all bots.");
         }
@@ -123,10 +134,21 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
             actor,
             seat.id,
           );
-          if (!catalog?.models.some(({ id }) => id === input.modelId)) {
+          const model = catalog?.models.find(({ id }) => id === input.modelId);
+          if (!model) {
             throw new ClientError(
               "BAD_REQUEST",
               "Choose a model supported by this provider connection.",
+            );
+          }
+          if (
+            input.action === "setThinking" &&
+            (!model.thinkingLevels?.length ||
+              (input.thinkingLevel !== null && !model.thinkingLevels.includes(input.thinkingLevel)))
+          ) {
+            throw new ClientError(
+              "BAD_REQUEST",
+              "Choose a thinking level supported by this provider connection and model.",
             );
           }
         } else {
@@ -141,10 +163,24 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
           );
           if (!result.ok) throw new ClientError("BAD_REQUEST", result.error);
         }
-        data = { sharedModelCredentialId: seat.id, sharedModelId: input.modelId };
+        data = {
+          sharedModelCredentialId: seat.id,
+          sharedModelId: input.modelId,
+          sharedModelThinkingLevel: input.action === "setThinking" ? input.thinkingLevel : null,
+        };
       }
       const { count } = await deps.prisma.bot.updateMany({
-        where: { ...where, userId: bot.userId, conversationMode: bot.conversationMode },
+        where: {
+          ...where,
+          userId: bot.userId,
+          conversationMode: bot.conversationMode,
+          ...(input.action === "setThinking"
+            ? {
+                sharedModelCredentialId: input.connectionId,
+                sharedModelId: input.modelId,
+              }
+            : {}),
+        },
         data,
       });
       if (count !== 1) throw new IsolationError();

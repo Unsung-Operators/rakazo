@@ -4192,6 +4192,8 @@ description: Prepare standup notes
 
   it("routes a background routine through the exact pinned provider seat to fake transport", async () => {
     vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+    vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+    vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", "true");
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
     const endpoint = "https://shared-seat.example.test/v1";
     const secret = serializeModelSecret({
@@ -4216,6 +4218,7 @@ description: Prepare standup notes
         modelCredentialId: null,
         sharedModelCredentialId: "seat-exact",
         sharedModelId: "seat-model",
+        sharedModelThinkingLevel: "high",
         thinkingLevel: null,
       })),
     };
@@ -4278,7 +4281,12 @@ description: Prepare standup notes
       provider: COMPATIBLE_PROVIDER,
       id: "seat-model",
       fixedPersonalConnection: true,
+      thinkingLevel: "high",
     });
+    vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", "false");
+    expect(
+      await executor.resolveModel({ userId: "user-1", spaceId: "ws-1", botId: "bot-1" }),
+    ).not.toMatchObject({ thinkingLevel: "high" });
     const models = modelsForRequest(
       { model } as Parameters<typeof modelsForRequest>[0],
       COMPATIBLE_PROVIDER,
