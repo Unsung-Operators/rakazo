@@ -16,6 +16,7 @@ export const FEATURE_FLAGS = [
   "thread_tools",
   "space_member_providers",
   "space_provider_model_picker",
+  "space_provider_shared_thinking",
 ] as const;
 const FeatureFlagSchema = z.enum(FEATURE_FLAGS);
 export type FeatureFlag = z.infer<typeof FeatureFlagSchema>;
@@ -33,6 +34,7 @@ export const FEATURE_FLAG_ENV: Record<FeatureFlag, string> = {
   thread_close_tool: "RAKAZO_FEATURE_THREAD_CLOSE_TOOL",
   thread_tools: "RAKAZO_FEATURE_THREAD_TOOLS",
   space_member_providers: "FEATURE_SPACE_MEMBER_PROVIDERS",
+  space_provider_shared_thinking: "FEATURE_SPACE_PROVIDER_SHARED_THINKING",
   space_provider_model_picker: "FEATURE_SPACE_PROVIDER_MODEL_PICKER",
 };
 

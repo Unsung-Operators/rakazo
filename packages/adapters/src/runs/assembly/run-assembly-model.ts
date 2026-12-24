@@ -109,12 +109,19 @@ export async function startTurnModel(
     }
     if (shared) {
       const { seat, credential, resolved, modelId, recipientKey } = shared;
+      const sharedThinkingEnabled = serverFeatureEnabled("space_provider_shared_thinking");
+      const thinkingLevel = sharedThinkingEnabled
+        ? ((savedSeat ? run.sharedSeatThinkingLevel : bot.sharedModelThinkingLevel) ?? null)
+        : null;
       const { count } = await deps.prisma.run.updateMany({
         where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
         data: {
           sharedSeatId: seat.id,
           sharedSeatModelId: modelId,
           sharedSeatRecipient: recipientKey,
+          ...(!savedSeat && sharedThinkingEnabled
+            ? { sharedSeatThinkingLevel: thinkingLevel }
+            : {}),
           modelProvider: seat.provider,
           modelId,
         },
@@ -128,7 +135,7 @@ export async function startTurnModel(
         runModelProvider: seat.provider,
         runModelId: modelId,
         credential,
-        thinkingLevel: null,
+        thinkingLevel,
         resolved: { ...resolved, fixedPersonalConnection: true },
       };
     }

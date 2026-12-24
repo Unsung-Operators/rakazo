@@ -2,7 +2,7 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { BrowserEgressSettings } from "../computers/browser-egress.js";
 import { ComputerModeSchema } from "../computers/computer.js";
-import { Id, MemoryScope } from "../ids.js";
+import { Id, MemoryScope, ThinkingLevelSchema } from "../ids.js";
 import {
   AgentImportCreateInput,
   AgentImportGroupsInput,
@@ -80,6 +80,7 @@ export const botsRpc = {
       z.object({
         selectedConnectionId: Id.nullable(),
         selectedModelId: z.string().nullable(),
+        selectedThinkingLevel: ThinkingLevelSchema.nullable().optional(),
         selectedSeatStatus: z.enum(["none", "available", "unavailable", "owner_departed"]),
         seats: z.array(
           z.object({
@@ -89,7 +90,15 @@ export const botsRpc = {
             ownerId: Id,
             ownerName: z.string(),
             destination: z.string().nullable(),
-            models: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
+            models: z
+              .array(
+                z.object({
+                  id: z.string(),
+                  label: z.string(),
+                  thinkingLevels: z.array(ThinkingLevelSchema).optional(),
+                }),
+              )
+              .optional(),
           }),
         ),
       }),
@@ -105,6 +114,13 @@ export const botsRpc = {
                 modelId: z.string().trim().min(1).max(512),
               }),
               z.object({ action: z.literal("clear") }),
+              z.object({
+                action: z.literal("setThinking"),
+                picker: z.literal(true),
+                connectionId: Id,
+                modelId: z.string().trim().min(1).max(512),
+                thinkingLevel: ThinkingLevelSchema.nullable(),
+              }),
             ]),
           ),
         ),

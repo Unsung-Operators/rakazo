@@ -1,7 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import type { ThinkingLevel } from "@rakazo/contracts";
+import { canonicalPiProviderId, ThinkingLevelSchema } from "@rakazo/contracts";
 import { parseModelOptionKey } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+import { Button, Field, FieldLabel, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useQuerySpaceId, useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -53,9 +55,25 @@ export function SharedProviderModelPicker({
   // A failed refresh must not leave cached shared choices or the clear action selectable.
   const data = unavailable ? undefined : lookup.data;
   const save = useSave({
-    save: (choice: { connectionId: string; modelId: string } | null, client) =>
+    save: (
+      choice: {
+        connectionId: string;
+        modelId: string;
+        thinkingLevel?: ThinkingLevel | null;
+      } | null,
+      client,
+    ) =>
       client.bots.setProviderSeat(
-        choice ? { ...input, action: "select", ...choice } : { ...input, action: "clear" },
+        choice === null
+          ? { ...input, action: "clear" }
+          : choice.thinkingLevel === undefined
+            ? {
+                ...input,
+                action: "select",
+                connectionId: choice.connectionId,
+                modelId: choice.modelId,
+              }
+            : { ...input, action: "setThinking", ...choice, thinkingLevel: choice.thinkingLevel },
       ),
     stale: [options.queryKey, queries.bots.list.key()],
     failed: t`Could not change the provider connection`,
@@ -83,6 +101,7 @@ export function SharedProviderModelPicker({
       connectionId: seat.id,
       provider: canonicalPiProviderId(seat.provider),
       modelId: entry.id,
+      thinkingLevels: entry.thinkingLevels ?? [],
     }));
   });
   const sharedChoice = shared.find(
@@ -146,6 +165,37 @@ export function SharedProviderModelPicker({
       </div>
       {editable && !active && model.thinkingOptions.length ? (
         <ModelThinkingRow {...model} />
+      ) : editable && active && sharedChoice?.thinkingLevels.length ? (
+        <Field orientation="horizontal" className="min-h-12 justify-between gap-3">
+          <FieldLabel htmlFor={`${model.ids}-thinking`} className="font-normal text-foreground">
+            <Trans>Thinking</Trans>
+          </FieldLabel>
+          <OptionSelect
+            id={`${model.ids}-thinking`}
+            className="w-fit max-w-2/3"
+            value={data?.selectedThinkingLevel ?? "default"}
+            onValueChange={(value) => {
+              const parsed = ThinkingLevelSchema.safeParse(value);
+              if (
+                value !== "default" &&
+                (!parsed.success || !sharedChoice.thinkingLevels.includes(parsed.data))
+              )
+                return;
+              void save.run({
+                connectionId: sharedChoice.connectionId,
+                modelId: sharedChoice.modelId,
+                thinkingLevel: parsed.data ?? null,
+              });
+            }}
+            options={[
+              { value: "default", label: t`Connection default` },
+              ...sharedChoice.thinkingLevels.map((level) => ({
+                value: level,
+                label: thinkingLevelLabel(level),
+              })),
+            ]}
+          />
+        </Field>
       ) : (
         <div className="flex min-h-12 items-center justify-between gap-3">
           <span>
