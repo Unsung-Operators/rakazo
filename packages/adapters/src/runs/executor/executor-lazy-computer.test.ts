@@ -10,6 +10,8 @@ import { COMPUTER_DAMAGED_ERROR, COMPUTER_START_FAILED_ERROR } from "@rakazo/con
 import { deferred, flush } from "@rakazo/core/test-async";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aiRecipient } from "../../models/ai-consent.js";
+import { serializeModelSecret } from "../../models/model-secret.js";
 import { NoneSandboxProvider } from "../../providers/computer/none/none-sandbox.js";
 import { VaultKeyUnavailableError } from "../../secrets/bot-secrets.js";
 import * as runMessages from "../assembly/run-messages.js";
@@ -53,6 +55,7 @@ async function runRoutine(
   toolCalls: Array<{ name: string; args: Record<string, unknown> }>,
   options: {
     takeover?: boolean;
+    sharedSeat?: { thinkingLevel: "high" | "low" | null };
     takeoverReleased?: boolean;
     scope?: "dedicated" | "team";
     native?: boolean;
@@ -295,6 +298,65 @@ async function runRoutine(
       ),
     },
   };
+  const sharedSeat = options.sharedSeat;
+  const endpoint = "https://shared-thinking.example.test/v1";
+  const provider = "openai-compatible";
+  const credential = {
+    id: "shared-thinking-seat",
+    userId: "seat-owner",
+    provider,
+    label: "Shared fixture",
+    secretId: "shared-thinking-secret",
+    userPreferences: [],
+  };
+  const recipient = aiRecipient({ provider, baseUrl: endpoint, use: "model" });
+  const seatPrisma = sharedSeat && {
+    spaceMember: {
+      ...prisma.spaceMember,
+      findMany: async () => [
+        {
+          userId: credential.userId,
+          member: { user: { name: "Owner", modelCredentials: [credential] } },
+        },
+      ],
+    },
+    bot: {
+      ...prisma.bot,
+      findUniqueOrThrow: async () => ({
+        ...(await prisma.bot.findUniqueOrThrow()),
+        sharedModelCredentialId: credential.id,
+        sharedModelId: "shared-model",
+        sharedModelThinkingLevel: sharedSeat.thinkingLevel,
+        thinkingLevel: "medium",
+      }),
+    },
+    userModelCredential: {
+      ...prisma.userModelCredential,
+      findFirst: async ({ where }: { where: { id?: string; userId?: string } }) =>
+        where.id === credential.id && where.userId === credential.userId ? credential : null,
+    },
+    secret: {
+      ...prisma.secret,
+      findFirst: async ({ where }: { where: { id?: string; userId?: string } }) =>
+        where.id === credential.secretId && where.userId === credential.userId
+          ? {
+              id: credential.secretId,
+              ciphertext: serializeModelSecret({
+                kind: "openai_compatible",
+                baseUrl: endpoint,
+                apiKey: "fixture-shared-thinking-key",
+                reasoning: true,
+                enabledModelIds: ["shared-model"],
+              }),
+            }
+          : null,
+    },
+    aiDataConsent: {
+      findFirst: async ({ where }: { where: { recipientKey: string } }) =>
+        recipient && where.recipientKey === recipient.key ? { recipientKey: recipient.key } : null,
+    },
+    aiDataDecline: { findFirst: async () => null },
+  };
   const sandbox = {
     describe: () => ({ id: "e2b", capabilities: { graphical: false } }),
     environment: options.native
@@ -328,7 +390,10 @@ async function runRoutine(
     }),
   };
   const executorInput = executorDeps({
-    prisma: fakePrisma(prisma),
+    prisma: fakePrisma({ ...prisma, ...seatPrisma }),
+    ...(sharedSeat
+      ? { billingEnabled: false, secretStore: { load: async (ciphertext: string) => ciphertext } }
+      : {}),
     deploymentModelKey: "fake-deployment-key",
     runtime: fakeRuntime(runtimeRun),
     sandbox: options.noSandbox ? new NoneSandboxProvider() : sandbox,
@@ -403,6 +468,60 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   installLogger(createLogger({ service: "test", level: "off", sinks: [] }));
+});
+
+describe("shared-seat Thinking at executor dispatch", () => {
+  it.each([
+    { level: "high", enabled: true, resumeEnabled: true, resumed: "high" },
+    { level: null, enabled: true, resumeEnabled: true, resumed: null },
+    { level: "high", enabled: true, resumeEnabled: false, resumed: null },
+    { level: "high", enabled: false, resumeEnabled: false, resumed: null },
+  ] as const)(
+    "starts with $level (flag $enabled) and dispatches $resumed on continuation (flag $resumeEnabled)",
+    async ({ level, enabled, resumeEnabled, resumed }) => {
+      vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", String(enabled));
+      vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
+      const publish = vi.spyOn(runMessages, "publishMessage").mockResolvedValue(null);
+      try {
+        const sharedSeat: { thinkingLevel: "high" | "low" | null } = { thinkingLevel: level };
+        const first = await runRoutine([], { takeover: true, sharedSeat });
+        const model = {
+          provider: "openai-compatible",
+          id: "shared-model",
+          connectionId: "shared-thinking-seat",
+          baseUrl: "https://shared-thinking.example.test/v1",
+          apiKey: "fixture-shared-thinking-key",
+        };
+        expect(first.runtimeRun).toHaveBeenCalledOnce();
+        expect(first.runtimeRun.mock.calls[0]?.[0].model).toMatchObject({
+          ...model,
+          thinkingLevel: enabled ? level : null,
+        });
+        expect(first.run).toMatchObject({
+          status: "waiting_takeover",
+          sharedSeatId: "shared-thinking-seat",
+          sharedSeatModelId: "shared-model",
+          ...(enabled ? { sharedSeatThinkingLevel: level } : {}),
+        });
+        sharedSeat.thinkingLevel = "low";
+        vi.stubEnv("FEATURE_SPACE_PROVIDER_SHARED_THINKING", String(resumeEnabled));
+        Object.assign(first.run, { status: "queued", checkpoint: "takeover" });
+        const continuation = await first.resumeOnNextWorker();
+        expect(continuation.runtimeRun).toHaveBeenCalledOnce();
+        expect(continuation.runtimeRun.mock.calls[0]?.[0].model).toMatchObject({
+          ...model,
+          thinkingLevel: resumed,
+        });
+        if (enabled) expect(first.run).toMatchObject({ sharedSeatThinkingLevel: level });
+        else expect(first.run).not.toHaveProperty("sharedSeatThinkingLevel");
+      } finally {
+        publish.mockRestore();
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 });
 
 describe("run computer provisioning", () => {
