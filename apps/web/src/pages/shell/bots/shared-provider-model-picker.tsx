@@ -7,6 +7,7 @@ import { Button, Field, FieldLabel, OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { useQuerySpaceId, useSave, useSpaceQueries } from "../../../lib/query/query";
+import { withQueryDeadline } from "../../../lib/query/query-deadline";
 import { createSpaceRpc, rpcForSpace } from "../../../lib/query/rpc";
 import { ChatModelPicker } from "../chat/chat-model-picker";
 import type { ModelRow } from "./bot-settings-sections";
@@ -31,25 +32,10 @@ export function SharedProviderModelPicker({
   const lookup = useQuery({
     ...options,
     retry: false,
-    queryFn: async ({ signal }) => {
-      const deadline = new AbortController();
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      try {
-        return await Promise.race([
-          rpc.bots.listProviderSeats(input, {
-            signal: AbortSignal.any([signal, deadline.signal]),
-          }),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(() => {
-              reject(new Error("Provider connection lookup timed out"));
-              deadline.abort();
-            }, CONNECTION_LOOKUP_TIMEOUT_MS);
-          }),
-        ]);
-      } finally {
-        clearTimeout(timer);
-      }
-    },
+    queryFn: ({ signal }) =>
+      withQueryDeadline(signal, CONNECTION_LOOKUP_TIMEOUT_MS, (requestSignal) =>
+        rpc.bots.listProviderSeats(input, { signal: requestSignal }),
+      ),
   });
   const unavailable = lookup.isError || lookup.isPaused;
   // A failed refresh must not leave cached shared choices or the clear action selectable.
