@@ -123,7 +123,7 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     CommandList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     CommandEmpty: () => null,
-    CommandGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    CommandGroup: ({ children }: { children: ReactNode }) => <div data-model-group>{children}</div>,
     CommandItem: ({
       value,
       onSelect,
@@ -386,7 +386,7 @@ it("keeps provider-seat UI and RPCs gated until the feature flag is confirmed on
 
 it("loads and distinguishes provider seats only in open settings", async () => {
   vi.mocked(rpc.me).mockResolvedValueOnce({
-    features: { space_member_providers: true },
+    features: { space_member_providers: true, space_provider_model_picker: false },
   } as never);
   let selectedConnectionId: string | null = null;
   let selectedModelId: string | null = null;
@@ -1128,5 +1128,85 @@ describe("BotSettings cached data", () => {
     const patch = onSave.mock.lastCall?.[0];
     expect(patch).toMatchObject({ description: "Invoices", computerMode: "dedicated" });
     expect(patch).not.toHaveProperty("name");
+  });
+});
+
+it("uses one Model control to select, reopen, switch, and clear a shared ChatGPT model", async () => {
+  vi.mocked(rpc.me).mockResolvedValueOnce({
+    features: { space_member_providers: true, space_provider_model_picker: true },
+  } as never);
+  let selectedConnectionId: string | null = null;
+  let selectedModelId: string | null = null;
+  const connections = [
+    { id: "shared-seat-11111111", label: "JD’s ChatGPT", ownerName: "JD" },
+    { id: "shared-seat-22222222", label: "Coworker’s ChatGPT", ownerName: "Coworker" },
+  ];
+  vi.mocked(rpc.bots.listProviderSeats).mockImplementation(async () => ({
+    selectedConnectionId,
+    selectedModelId,
+    selectedSeatStatus: selectedConnectionId ? "available" : "none",
+    seats: connections.map((seat) => ({
+      ...seat,
+      provider: "openai-codex",
+      ownerId: seat.id,
+      destination: "ChatGPT",
+      models: [{ id: "gpt-test", label: "GPT fixture" }],
+    })),
+  }));
+  vi.mocked(rpc.bots.setProviderSeat).mockImplementation(async (input) => {
+    selectedConnectionId = input.action === "select" ? input.connectionId : null;
+    selectedModelId = input.action === "select" ? input.modelId : null;
+    return { ok: true };
+  });
+  await render();
+  await openSettings();
+  await act(flush);
+  const trigger = () => container.querySelector<HTMLButtonElement>('button[id$="-model"]')!;
+  const choose = async (name: string) => {
+    await act(async () => trigger().click());
+    const items = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    if (name !== "Use original model settings") {
+      const models = items.filter((node) => node.textContent === "GPT fixture");
+      expect(models).toHaveLength(2);
+      expect(models[0]?.closest("[data-model-group]")).not.toBe(
+        models[1]?.closest("[data-model-group]"),
+      );
+    }
+    const item = items.find((node) => node.getAttribute("aria-label")?.includes(name));
+    expect(item).toBeDefined();
+    await act(async () => item!.click());
+    await act(flush);
+  };
+  expect(container.querySelectorAll('[id$="-model"]')).toHaveLength(1);
+  expect(container.querySelector('[id$="-seat"]')).toBeNull();
+  await choose("Coworker’s ChatGPT");
+  expect(rpc.bots.setProviderSeat).toHaveBeenCalledWith({
+    botId: bot().id,
+    picker: true,
+    action: "select",
+    connectionId: connections[1]!.id,
+    modelId: "gpt-test",
+  });
+  await openSettings();
+  await openSettings();
+  await act(flush);
+  expect(trigger().textContent).toContain("Coworker’s ChatGPT");
+  await choose("JD’s ChatGPT");
+  expect(rpc.bots.setProviderSeat).toHaveBeenLastCalledWith({
+    botId: bot().id,
+    picker: true,
+    action: "select",
+    connectionId: connections[0]!.id,
+    modelId: "gpt-test",
+  });
+  await openSettings();
+  await openSettings();
+  await act(flush);
+  expect(trigger().textContent).toContain("JD’s ChatGPT");
+  await choose("Use original model settings");
+  expect(rpc.bots.setProviderSeat).toHaveBeenLastCalledWith({
+    botId: bot().id,
+    picker: true,
+    action: "clear",
   });
 });

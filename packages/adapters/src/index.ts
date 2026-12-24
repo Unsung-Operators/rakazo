@@ -199,6 +199,7 @@ export * from "./models/model-selection.js";
 export * from "./models/model-settings.js";
 export * from "./models/model-vision.js";
 export { MODEL_CANNOT_SEE_MESSAGE } from "./models/model-vision.prompt.js";
+export { sharedSeatPickerCatalog } from "./models/shared-provider-seat-catalog.js";
 export {
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,

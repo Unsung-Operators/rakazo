@@ -141,11 +141,43 @@ it.skipIf(!databaseUrl)(
         expect((answer.body as { seats: unknown[] }).seats).toHaveLength(2);
         expect(JSON.stringify(answer.body)).not.toMatch(/test-access|test-refresh|secretId/);
       }
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+      const picker = () => rpc(viewer, "bots/listProviderSeats", { botId, picker: true });
+      const set = (
+        choice: { action: "select"; connectionId: string; modelId: string } | { action: "clear" },
+      ) => rpc(viewer, "bots/setProviderSeat", { botId, picker: true, ...choice });
+      const catalog = await picker();
+      expect(catalog.status).toBe(200);
+      const entry = (
+        catalog.body as { seats: { id: string; models: { id: string }[] }[] }
+      ).seats.find(({ id }) => id === seat.id);
+      expect(entry?.models.length).toBeGreaterThan(0);
+      const selection = {
+        action: "select" as const,
+        connectionId: seat.id,
+        modelId: entry!.models[0]!.id,
+      };
+      expect(
+        (await set({ ...selection, modelId: "not-a-supported-model" })).status,
+      ).toBeGreaterThanOrEqual(400);
+      expect((await set(selection)).status).toBe(200);
+      expect((await picker()).body).toMatchObject({
+        selectedConnectionId: seat.id,
+        selectedModelId: selection.modelId,
+      });
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "false");
+      expect((await picker()).status).toBeGreaterThanOrEqual(400);
+      expect((await set({ action: "clear" })).status).toBeGreaterThanOrEqual(400);
+      expect((await list()).body).toMatchObject({ selectedConnectionId: seat.id });
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
       await db.spaceMember.deleteMany({ where: { spaceId, userId: ownerId } });
       expect(await list()).toMatchObject({
         status: 200,
         body: { seats: [expect.objectContaining({ id: ownSeat.id })] },
       });
+      expect((await set(selection)).status).toBeGreaterThanOrEqual(400);
+      expect((await set({ action: "clear" })).status).toBe(200);
+      expect((await picker()).body).toMatchObject({ selectedConnectionId: null });
       vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "false");
       expect((await list()).status).toBeGreaterThanOrEqual(400);
     } finally {

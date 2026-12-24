@@ -28,7 +28,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
@@ -43,10 +43,10 @@ import { useLab } from "../../../lib/use-lab";
 import { ROUTINE_PREVIEW_COUNT, RoutineList } from "../../routines/RoutineList";
 import { PanelHeader } from "../panel-header";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
+import { BotProviderModelControl } from "./bot-provider-model-control";
 import {
   ConversationModeRow,
   DescriptionGroup,
-  ModelRow,
   PanelSection,
   SettingsCard,
   SwitchRow,
@@ -57,7 +57,6 @@ import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InstructionSettings } from "./instruction-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 import { ParallelThreadsSetting } from "./parallel-threads-setting";
-import { ProviderSeatSetting } from "./provider-seat-setting";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -329,16 +328,6 @@ export function BotSettings({
           (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
         )?.label ?? lockedModel.modelId)
     : undefined;
-  const [seatSelection, setSeatSelection] = useState<{ botId: string; active: boolean } | null>(
-    null,
-  );
-  const providerSeatsEnabled =
-    meQuery.isSuccess && clientFeatureEnabled(meQuery.data?.features, "space_member_providers");
-  const sharedSeatActive = seatSelection?.botId === bot.id ? seatSelection.active : undefined;
-  const reportSharedSeat = useCallback(
-    (active: boolean) => setSeatSelection({ botId: bot.id, active }),
-    [bot.id],
-  );
 
   async function executeSave(
     patchOverrides?: {
@@ -743,16 +732,20 @@ export function BotSettings({
           {/* Stays mounted so an instructions or description draft survives folding it away. */}
           <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-2">
             <SettingsCard>
-              <ModelRow
+              <BotProviderModelControl
+                key={`model-${bot.id}`}
+                botId={bot.id}
+                viewerId={me?.userId}
                 ids={ids}
                 containerRef={modelRef}
-                locked={
-                  lockedModelLabel ??
-                  (providerSeatsEnabled && settingsOpen && sharedSeatActive !== false
-                    ? t`Checking provider connection`
-                    : sharedSeatActive
-                      ? t`Shared provider connection active`
-                      : undefined)
+                locked={lockedModelLabel}
+                open={settingsOpen}
+                enableLegacy={
+                  meQuery.isSuccess && clientFeatureEnabled(me?.features, "space_member_providers")
+                }
+                enableUnified={me?.features?.space_provider_model_picker === true}
+                canChooseSeat={
+                  bot.conversationMode !== "private" || bot.canChangeConversationMode === true
                 }
                 choices={modelChoices}
                 value={shownKey}
@@ -768,17 +761,6 @@ export function BotSettings({
                   setThinkingLevel(savedThinkingLevel(level as ThinkingLevel) ?? "")
                 }
               />
-              {settingsOpen &&
-              !lockedModelLabel &&
-              (bot.conversationMode !== "private" || bot.canChangeConversationMode) &&
-              meQuery.isSuccess &&
-              clientFeatureEnabled(meQuery.data?.features, "space_member_providers") ? (
-                <ProviderSeatSetting
-                  key={bot.id}
-                  botId={bot.id}
-                  onActiveChange={reportSharedSeat}
-                />
-              ) : null}
               <SwitchRow
                 id={`${ids}-notify-finish`}
                 label={<Trans>Notifications</Trans>}

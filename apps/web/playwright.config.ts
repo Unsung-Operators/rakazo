@@ -20,6 +20,7 @@ const prSmokeSpecs = [
   "account/first-account-setup.spec.ts",
   "approvals/consequential-approval.spec.ts",
   "bots/bot-crud.spec.ts",
+  "bots/shared-provider-model-picker.spec.ts",
   "bots/routine-execution.spec.ts",
   "calls/call-controls.spec.ts",
   "chat/artifact-preview.spec.ts",

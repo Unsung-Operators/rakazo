@@ -68,7 +68,7 @@ export function seatModelRecipient(provider: string, secret: StoredModelSecret) 
   return aiRecipient({ provider, baseUrl, use: "model" });
 }
 
-export async function sharedSeatRecipient(
+export async function readSharedSeatConnection(
   deps: { prisma: PrismaClient; secretStore: Pick<SecretStore, "load"> },
   scope: SeatScope,
   connectionId: string,
@@ -85,12 +85,16 @@ export async function sharedSeatRecipient(
     });
     if (!row) return null;
     try {
-      return seatModelRecipient(
-        seat.provider,
-        parseModelSecret(await deps.secretStore.load(row.ciphertext, credential.secretId)),
-      );
+      const plaintext = await deps.secretStore.load(row.ciphertext, credential.secretId);
+      const secret = parseModelSecret(plaintext);
+      const recipient = seatModelRecipient(seat.provider, secret);
+      return recipient ? { seat, credential, recipient, plaintext, secret } : null;
     } catch {
       return null;
     }
   });
+}
+
+export async function sharedSeatRecipient(...args: Parameters<typeof readSharedSeatConnection>) {
+  return (await readSharedSeatConnection(...args))?.recipient ?? null;
 }
