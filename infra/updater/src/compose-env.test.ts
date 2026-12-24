@@ -131,6 +131,7 @@ const INDIRECT = {
     "no_proxy",
   ],
   api: [
+    "FEATURE_SPACE_PROVIDER_MODEL_PICKER", // read by name through the feature registry
     // core/secrets-guard.ts resolves these by name.
     "SCREEN_PROXY_SECRET",
   ],

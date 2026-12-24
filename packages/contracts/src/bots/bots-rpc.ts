@@ -76,7 +76,7 @@ export const botsRpc = {
     list: oc.output(z.array(ListedBotSchema)),
     listArchived: oc.output(z.array(ListedBotSchema)),
     get: oc.input(botId).output(BotSchema),
-    listProviderSeats: oc.input(botId).output(
+    listProviderSeats: oc.input(botId.extend({ picker: z.literal(true).optional() })).output(
       z.object({
         selectedConnectionId: Id.nullable(),
         selectedModelId: z.string().nullable(),
@@ -89,6 +89,7 @@ export const botsRpc = {
             ownerId: Id,
             ownerName: z.string(),
             destination: z.string().nullable(),
+            models: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
           }),
         ),
       }),
@@ -96,14 +97,16 @@ export const botsRpc = {
     setProviderSeat: oc
       .input(
         botId.and(
-          z.discriminatedUnion("action", [
-            z.object({
-              action: z.literal("select"),
-              connectionId: Id,
-              modelId: z.string().trim().min(1).max(512),
-            }),
-            z.object({ action: z.literal("clear") }),
-          ]),
+          z.object({ picker: z.literal(true).optional() }).and(
+            z.discriminatedUnion("action", [
+              z.object({
+                action: z.literal("select"),
+                connectionId: Id,
+                modelId: z.string().trim().min(1).max(512),
+              }),
+              z.object({ action: z.literal("clear") }),
+            ]),
+          ),
         ),
       )
       .output(z.object({ ok: z.literal(true) })),

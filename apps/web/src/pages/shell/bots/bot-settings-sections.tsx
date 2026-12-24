@@ -139,25 +139,41 @@ export function ModelRow({
           selectedLabel={locked}
         />
       </div>
-      {thinkingOptions.length && locked === undefined ? (
-        <Field orientation="horizontal" className="min-h-12 justify-between gap-3">
-          <FieldLabel htmlFor={`${ids}-thinking`} className="font-normal text-foreground">
-            <Trans>Thinking</Trans>
-          </FieldLabel>
-          <OptionSelect
-            id={`${ids}-thinking`}
-            className="w-fit max-w-2/3"
-            value={thinkingLevel}
-            onValueChange={onThinkingLevelChange}
-            options={thinkingOptions.map((level) => ({
-              value: level,
-              label: thinkingLevelLabel(level),
-            }))}
-          />
-        </Field>
+      {locked === undefined ? (
+        <ModelThinkingRow {...{ ids, thinkingOptions, thinkingLevel, onThinkingLevelChange }} />
       ) : null}
     </>
   );
+}
+
+export function ModelThinkingRow({
+  ids,
+  thinkingOptions,
+  thinkingLevel,
+  onThinkingLevelChange,
+}: {
+  ids: string;
+  thinkingOptions: ThinkingLevel[];
+  thinkingLevel: ThinkingLevel;
+  onThinkingLevelChange: (level: string) => void;
+}) {
+  return thinkingOptions.length ? (
+    <Field orientation="horizontal" className="min-h-12 justify-between gap-3">
+      <FieldLabel htmlFor={`${ids}-thinking`} className="font-normal text-foreground">
+        <Trans>Thinking</Trans>
+      </FieldLabel>
+      <OptionSelect
+        id={`${ids}-thinking`}
+        className="w-fit max-w-2/3"
+        value={thinkingLevel}
+        onValueChange={onThinkingLevelChange}
+        options={thinkingOptions.map((level) => ({
+          value: level,
+          label: thinkingLevelLabel(level),
+        }))}
+      />
+    </Field>
+  ) : null;
 }
 
 /** The voice that reads replies aloud. */

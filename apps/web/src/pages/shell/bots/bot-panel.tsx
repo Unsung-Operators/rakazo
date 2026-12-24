@@ -58,6 +58,7 @@ import { InstructionSettings } from "./instruction-settings";
 import { MemorySuggestionsSection } from "./memory-suggestions-section";
 import { ParallelThreadsSetting } from "./parallel-threads-setting";
 import { ProviderSeatSetting } from "./provider-seat-setting";
+import { SharedProviderModelPicker } from "./shared-provider-model-picker";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -334,6 +335,14 @@ export function BotSettings({
   );
   const providerSeatsEnabled =
     meQuery.isSuccess && clientFeatureEnabled(meQuery.data?.features, "space_member_providers");
+  const canChooseProviderSeat =
+    !lockedModelLabel && (bot.conversationMode !== "private" || bot.canChangeConversationMode);
+  const unifiedProviderPicker =
+    providerSeatsEnabled &&
+    canChooseProviderSeat &&
+    meQuery.data?.features?.space_provider_model_picker === true;
+  const BotModelControl =
+    unifiedProviderPicker && settingsOpen ? SharedProviderModelPicker : ModelRow;
   const sharedSeatActive = seatSelection?.botId === bot.id ? seatSelection.active : undefined;
   const reportSharedSeat = useCallback(
     (active: boolean) => setSeatSelection({ botId: bot.id, active }),
@@ -743,12 +752,18 @@ export function BotSettings({
           {/* Stays mounted so an instructions or description draft survives folding it away. */}
           <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-2">
             <SettingsCard>
-              <ModelRow
+              <BotModelControl
+                key={bot.id}
+                botId={bot.id}
+                viewerId={me?.userId}
                 ids={ids}
                 containerRef={modelRef}
                 locked={
                   lockedModelLabel ??
-                  (providerSeatsEnabled && settingsOpen && sharedSeatActive !== false
+                  (!unifiedProviderPicker &&
+                  providerSeatsEnabled &&
+                  settingsOpen &&
+                  sharedSeatActive !== false
                     ? t`Checking provider connection`
                     : sharedSeatActive
                       ? t`Shared provider connection active`
@@ -769,10 +784,9 @@ export function BotSettings({
                 }
               />
               {settingsOpen &&
-              !lockedModelLabel &&
-              (bot.conversationMode !== "private" || bot.canChangeConversationMode) &&
-              meQuery.isSuccess &&
-              clientFeatureEnabled(meQuery.data?.features, "space_member_providers") ? (
+              canChooseProviderSeat &&
+              providerSeatsEnabled &&
+              !unifiedProviderPicker ? (
                 <ProviderSeatSetting
                   key={bot.id}
                   botId={bot.id}

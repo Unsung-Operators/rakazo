@@ -3,6 +3,7 @@ import {
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
   sharedSeatOwnerDeparted,
+  sharedSeatPickerCatalog,
   sharedSeatRecipient,
   validateBotModelChange,
 } from "@rakazo/adapters";
@@ -14,6 +15,7 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
   return {
     listProviderSeats: authed.bots.listProviderSeats.handler(async ({ context, input }) => {
       assertFeatureEnabled("space_member_providers");
+      if (input.picker) assertFeatureEnabled("space_provider_model_picker");
       const { actor } = context;
       if (
         !(await deps.prisma.spaceMember.findFirst({
@@ -53,6 +55,18 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
           : ("none" as const),
         seats: await Promise.all(
           seats.map(async (seat) => {
+            if (input.picker) {
+              const catalog = await sharedSeatPickerCatalog(
+                { prisma: deps.prisma, secretStore: deps.secrets },
+                actor,
+                seat.id,
+              );
+              return {
+                ...seat,
+                destination: catalog?.destination ?? null,
+                models: catalog?.models ?? [],
+              };
+            }
             const recipient = await sharedSeatRecipient(
               { prisma: deps.prisma, secretStore: deps.secrets },
               actor,
@@ -65,6 +79,7 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
     }),
     setProviderSeat: authed.bots.setProviderSeat.handler(async ({ context, input }) => {
       assertFeatureEnabled("space_member_providers");
+      if (input.picker) assertFeatureEnabled("space_provider_model_picker");
       const { actor } = context;
       if (
         !(await deps.prisma.spaceMember.findFirst({
@@ -102,16 +117,30 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
             "BAD_REQUEST",
             "This provider connection is no longer available in this space.",
           );
-        const result = await runAsTenant({ spaceId: actor.spaceId, userId: seat.ownerId }, () =>
-          validateBotModelChange(botModelValidation(actor), {
-            userId: seat.ownerId,
-            spaceId: actor.spaceId,
-            provider: seat.provider,
-            model: input.modelId,
-            credentialId: seat.id,
-          }),
-        );
-        if (!result.ok) throw new ClientError("BAD_REQUEST", result.error);
+        if (input.picker) {
+          const catalog = await sharedSeatPickerCatalog(
+            { prisma: deps.prisma, secretStore: deps.secrets },
+            actor,
+            seat.id,
+          );
+          if (!catalog?.models.some(({ id }) => id === input.modelId)) {
+            throw new ClientError(
+              "BAD_REQUEST",
+              "Choose a model supported by this provider connection.",
+            );
+          }
+        } else {
+          const result = await runAsTenant({ spaceId: actor.spaceId, userId: seat.ownerId }, () =>
+            validateBotModelChange(botModelValidation(actor), {
+              userId: seat.ownerId,
+              spaceId: actor.spaceId,
+              provider: seat.provider,
+              model: input.modelId,
+              credentialId: seat.id,
+            }),
+          );
+          if (!result.ok) throw new ClientError("BAD_REQUEST", result.error);
+        }
         data = { sharedModelCredentialId: seat.id, sharedModelId: input.modelId };
       }
       const { count } = await deps.prisma.bot.updateMany({

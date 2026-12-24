@@ -203,6 +203,7 @@ export {
   findSelectableSpaceMemberProviderSeat,
   selectableSpaceMemberProviderSeats,
   sharedSeatOwnerDeparted,
+  sharedSeatPickerCatalog,
   sharedSeatRecipient,
 } from "./models/space-member-provider-seats.js";
 export { dispatcherFetch } from "./network/undici-fetch.js";
