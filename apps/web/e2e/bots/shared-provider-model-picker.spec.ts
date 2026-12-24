@@ -17,8 +17,13 @@ test("one Model menu distinguishes the same model on two Space connections", asy
     models: [{ id: modelId, label: "Sol 6.2" }],
   }));
   let selected: string | null = null;
-  await page.route("**/rpc/bots/listProviderSeats", (route) =>
-    route.fulfill({
+  let lookups = 0;
+  await page.route("**/rpc/bots/listProviderSeats", async (route) => {
+    lookups++;
+    // Hold the first HTTP request open until the client's deadline aborts it.
+    if (lookups === 1) return;
+    if (lookups === 2) return route.abort("failed");
+    await route.fulfill({
       json: {
         json: {
           selectedConnectionId: selected,
@@ -27,8 +32,8 @@ test("one Model menu distinguishes the same model on two Space connections", asy
           seats,
         },
       },
-    }),
-  );
+    });
+  });
   await page.route("**/rpc/bots/setProviderSeat", async (route) => {
     const { json } = route.request().postDataJSON();
     expect(json).toMatchObject({ picker: true, action: "select", modelId });
@@ -40,7 +45,24 @@ test("one Model menu distinguishes the same model on two Space connections", asy
   const settings = page.getByTestId("bot-settings");
   const menu = settings.locator('button[id$="-model"]');
   await openBotSettings(page);
+  const thinking = settings.getByText("Thinking", { exact: true });
   await expect(menu).toHaveCount(1);
+  await expect(thinking).toBeVisible();
+  await expect(settings.locator('button[id$="-thinking"]')).toHaveCount(0);
+  await expect(menu).toContainText("Checking provider connections");
+  await expect(menu).toBeDisabled();
+  await expect(menu).toContainText("Provider connections unavailable", { timeout: 12_000 });
+  await expect(menu).toBeDisabled();
+  const retry = settings.getByRole("button", { name: "Retry loading provider connections" });
+  await retry.click();
+  await expect.poll(() => lookups).toBe(2);
+  await expect(menu).toContainText("Provider connections unavailable");
+  await expect(menu).toBeDisabled();
+  expect(selected).toBeNull();
+  await expect(thinking).toBeVisible();
+  await expect(settings.locator('button[id$="-thinking"]')).toHaveCount(0);
+  await retry.click();
+  await expect(menu).toBeEnabled();
   await expect(settings.getByText("Model ID", { exact: true })).toHaveCount(0);
   await menu.click();
   const own = page.getByRole("option", { name: /Sol 6\.2.*My ChatGPT/ });
@@ -51,6 +73,10 @@ test("one Model menu distinguishes the same model on two Space connections", asy
   await other.click();
   await expect(menu).toContainText("Research ChatGPT");
   expect(selected).toBe("their-connection");
+  await expect(thinking).toBeVisible();
+  await expect(
+    settings.getByText("Thinking controls are unavailable for shared models"),
+  ).toBeVisible();
   await page.reload();
   await openBotSettings(page);
   await expect(menu).toContainText("Research ChatGPT");
