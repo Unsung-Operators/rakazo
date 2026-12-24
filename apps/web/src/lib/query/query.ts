@@ -117,11 +117,13 @@ export function useQueryUserId(): string | null {
 }
 
 /** Query helpers for the space these components act on: a bound settings space or the selected one. */
-export function useSpaceQueries(): SpaceQueries {
-  const userId = useQueryUserId();
+export function useQuerySpaceId(): string | null {
   const boundSpaceId = useBoundSpaceId();
-  const spaceId = boundSpaceId === undefined ? selectedSpaceId() : boundSpaceId;
-  return spaceQueries(userId, spaceId);
+  return boundSpaceId === undefined ? selectedSpaceId() : boundSpaceId;
+}
+
+export function useSpaceQueries(): SpaceQueries {
+  return spaceQueries(useQueryUserId(), useQuerySpaceId());
 }
 
 /**
