@@ -10,6 +10,7 @@ import {
   findSelectableSpaceMemberProviderSeat,
   seatModelRecipient,
 } from "../../models/space-member-provider-seats.js";
+import { toOAuthCredential } from "../../runtime/pi/models/pi-credentials.js";
 import {
   CHATGPT_OAUTH_PROVIDER,
   loadProviderOAuth,
@@ -133,9 +134,10 @@ export function bindSharedSeatOAuthRefresh({
         return checkedRefresh(
           held,
           async (stored, boundedSignal) => {
-            await authorizeStoredSecret({ kind: "oauth", credential: stored });
+            const providerCredential = toOAuthCredential(stored);
+            await authorizeStoredSecret({ kind: "oauth", credential: providerCredential });
             boundedSignal.throwIfAborted();
-            return oauth.refresh(stored, boundedSignal);
+            return oauth.refresh(providerCredential, boundedSignal);
           },
           {
             rejectedAccess,
