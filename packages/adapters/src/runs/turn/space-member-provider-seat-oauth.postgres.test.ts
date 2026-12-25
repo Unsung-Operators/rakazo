@@ -44,7 +44,10 @@ it.skipIf(!url)(
       const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
       const member = { organizationId, userId: ownerId, createdAt: new Date() };
       await system.member.create({ data: { ...member, id: randomUUID(), role: "member" } });
-      await system.spaceMember.create({ data: { ...member, id: randomUUID(), spaceId } });
+      // The organization membership trigger adds the owner to this default Space.
+      expect(
+        await system.spaceMember.findFirst({ where: { spaceId, userId: ownerId } }),
+      ).not.toBeNull();
       const provider = "openai-codex";
       const recipientKey = aiRecipient({ provider, use: "model" })!.key;
       const consent = { userId, spaceId, recipientKey, version: AI_DISCLOSURE_VERSION };
@@ -81,7 +84,7 @@ it.skipIf(!url)(
       const selectSecret = () => prisma.secret.findFirst({ where: { id: stored.id } });
       expect(await runAsTenant(borrower, selectSecret)).toBeNull();
       await expect(runAsTenant({ spaceId, userId: ownerId }, selectSecret)).resolves.not.toBeNull();
-      const deps = { prisma, secretStore: store, billingEnabled: false } as ExecutorDeps;
+      const deps = { prisma, secretStore: store, billingEnabled: false } as unknown as ExecutorDeps;
       const { resolved } = await runAsTenant(borrower, () =>
         resolveSharedSeatRunModel(deps, borrower, {
           connectionId: seat.id,
