@@ -23,6 +23,8 @@ import {
   resolveCompletionMaxTokens,
 } from "../pi-runtime-limits.js";
 
+import { sharedCodexExpiryFetch } from "./shared-codex-expiry-fetch.js";
+
 /** Stable OpenCode affinity id for a bot conversation (and optional nested agent). */
 export function conversationSessionId(threadId: string, botId: string, agentId?: string): string {
   return agentId ? `${threadId}:${botId}:${agentId}` : `${threadId}:${botId}`;
@@ -239,8 +241,11 @@ export function reliableModelStream(
   accessToken?: string | (() => string | undefined),
   runStream?: (options: ModelsSimpleStreamOptions) => AssistantMessageEventStream,
   cacheRetention?: ModelsSimpleStreamOptions["cacheRetention"],
+  recoverExpiredAccess?: Parameters<typeof sharedCodexExpiryFetch>[1],
 ): AssistantMessageEventStream {
   const watchdog = modelStreamIdleWatchdog(options?.signal);
+  const fetch = modelRequestFetch(options?.fetch, modelStreamIdleTimeoutMs(), watchdog.signal);
+  const recover = model.api === "openai-codex-responses" && recoverExpiredAccess;
   try {
     const preparedOptions = reliableStreamOptions(
       model,
@@ -249,7 +254,9 @@ export function reliableModelStream(
         signal: watchdog.signal,
         fetch: APIS_WITHOUT_CUSTOM_FETCH.has(model.api)
           ? options?.fetch
-          : modelRequestFetch(options?.fetch, modelStreamIdleTimeoutMs(), watchdog.signal),
+          : recover
+            ? sharedCodexExpiryFetch(fetch, recover)
+            : fetch,
         // Only a 2xx arms the shared watchdog. Error bodies are bounded by
         // the fetch wrapper where supported; caller hooks still see every status.
         onResponse: (response, requestModel) => {

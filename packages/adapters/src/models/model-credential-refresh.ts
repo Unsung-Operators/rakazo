@@ -187,12 +187,13 @@ export async function resolveStoredModelAuth(
   provider: string,
   opts: Pick<ResolveModelOpts, "oauth" | "signal" | "now"> & {
     validateRefreshSource?: (stored: StoredModelSecret) => void;
+    rejectedAccess?: string;
   } = {},
 ): ReturnType<typeof resolveModelAuth> {
   // One clock reading, so the locked and unlocked paths agree on whether a refresh is due.
   const now = opts.now ?? Date.now();
   opts = { ...opts, now };
-  if (!oauthRefreshDue(plaintext, now)) {
+  if (opts.rejectedAccess === undefined && !oauthRefreshDue(plaintext, now)) {
     return resolveModelAuth(plaintext, provider, opts);
   }
   const { secretId } = credential;
@@ -276,6 +277,7 @@ export function refreshStoredModelCredential(
       stored: AgentModelOAuthCredential,
       signal: AbortSignal,
     ) => Promise<AgentModelOAuthCredential | undefined>,
+    recovery?: { rejectedAccess: string; signal?: AbortSignal },
   ): Promise<AgentModelOAuthCredential> => {
     const toAuth = (opts?.oauth ?? loadProviderOAuth(provider))?.toAuth;
     const resolved = await withModelCredentialLock(credential.secretId, () =>
@@ -289,11 +291,12 @@ export function refreshStoredModelCredential(
         toAuth
           ? {
               validateRefreshSource: opts?.validateRefreshSource,
+              ...recovery,
               oauth: {
-                refresh: async (stored) => {
+                refresh: async (stored, signal) => {
                   const next = await refresh(
                     stored,
-                    AbortSignal.timeout(RUNTIME_REFRESH_BACKSTOP_MS),
+                    recovery ? signal : AbortSignal.timeout(RUNTIME_REFRESH_BACKSTOP_MS),
                   );
                   return next ? { ...next } : stored;
                 },

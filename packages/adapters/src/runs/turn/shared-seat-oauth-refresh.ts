@@ -2,6 +2,7 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { AI_CONSENT_REQUIRED, AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredentialById, runAsTenant } from "@rakazo/db";
+import { sharedCodexExpiryRecoveryEnabled } from "../../features.js";
 import { refreshStoredModelCredential } from "../../models/model-credential-refresh.js";
 import type { StoredModelSecret } from "../../models/model-secret.js";
 import { parseModelSecret } from "../../models/model-secret.js";
@@ -11,6 +12,7 @@ import {
 } from "../../models/space-member-provider-seats.js";
 import {
   CHATGPT_OAUTH_PROVIDER,
+  loadProviderOAuth,
   oauthCredentialAccountId,
 } from "../../runtime/pi/models/pi-oauth.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -57,6 +59,7 @@ export function bindSharedSeatOAuthRefresh({
   credential,
   resolved,
   expectedRecipient,
+  registerSecrets,
   authorizeStoredSecret,
   unavailable,
 }: {
@@ -66,11 +69,13 @@ export function bindSharedSeatOAuthRefresh({
   credential: { id: string; secretId: string };
   resolved: {
     oauth?: RuntimeOAuth["credential"];
+    recoverExpiredAccess?: RuntimeOAuth["recoverExpiredAccess"];
     refreshOAuth?: RuntimeOAuth["refresh"];
     persistOAuth?: RuntimeOAuth["persist"];
     retireOAuth?: RuntimeOAuth["retire"];
   };
   expectedRecipient: string;
+  registerSecrets?: (values: string[]) => void;
   authorizeStoredSecret: (secret: StoredModelSecret) => Promise<void>;
   unavailable: () => Error;
 }) {
@@ -96,20 +101,49 @@ export function bindSharedSeatOAuthRefresh({
       seat.provider,
       { validateRefreshSource },
     );
-    resolved.refreshOAuth = (held, rotate) =>
+    const checkedRefresh: typeof refresh = (held, rotate, recovery) =>
       runAsTenant(owner, async () => {
-        const current = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
-        if (current?.secretId !== credential.secretId || current.provider !== seat.provider)
-          throw unavailable();
-        const row = await deps.prisma.secret.findFirst({
-          where: { id: credential.secretId, userId: owner.userId, spaceId: null },
-        });
-        if (!row) throw unavailable();
-        const secret = parseModelSecret(await deps.secretStore.load(row.ciphertext, row.id));
-        validateRefreshSource(secret);
-        await authorizeStoredSecret(secret);
-        return refresh(held, rotate);
+        const readAuthorizedSecret = async () => {
+          const current = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
+          if (current?.secretId !== credential.secretId || current.provider !== seat.provider)
+            throw unavailable();
+          const row = await deps.prisma.secret.findFirst({
+            where: { id: credential.secretId, userId: owner.userId, spaceId: null },
+          });
+          if (!row) throw unavailable();
+          const secret = parseModelSecret(await deps.secretStore.load(row.ciphertext, row.id));
+          validateRefreshSource(secret);
+          await authorizeStoredSecret(secret);
+        };
+        await readAuthorizedSecret();
+        recovery?.signal?.throwIfAborted();
+        const next = await refresh(held, rotate, recovery);
+        if (recovery) {
+          registerSecrets?.([next.access, next.refresh]);
+          await readAuthorizedSecret();
+        }
+        return next;
       });
+    resolved.refreshOAuth = checkedRefresh;
+    const held = resolved.oauth;
+    if (seat.provider === CHATGPT_OAUTH_PROVIDER && account && sharedCodexExpiryRecoveryEnabled()) {
+      resolved.recoverExpiredAccess = (rejectedAccess, signal) => {
+        const oauth = loadProviderOAuth(seat.provider);
+        if (!oauth || !sharedCodexExpiryRecoveryEnabled()) throw unavailable();
+        return checkedRefresh(
+          held,
+          async (stored, boundedSignal) => {
+            await authorizeStoredSecret({ kind: "oauth", credential: stored });
+            boundedSignal.throwIfAborted();
+            return oauth.refresh(stored, boundedSignal);
+          },
+          {
+            rejectedAccess,
+            signal,
+          },
+        );
+      };
+    }
     // The coordinated refresh owns persistence and retirement. Do not expose
     // independent writers for the coworker's credential to the runtime.
     resolved.persistOAuth = undefined;

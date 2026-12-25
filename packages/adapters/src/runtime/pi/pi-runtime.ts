@@ -570,6 +570,7 @@ export class PiAgentRuntime implements AgentRuntime {
                   );
                 },
                 target.config.cacheCapabilities?.retentionMode,
+                target.credentials?.recoverExpiredAccess,
               ),
               setThinking,
             );

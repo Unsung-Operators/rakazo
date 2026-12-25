@@ -169,6 +169,7 @@ function credentialStoreForRequest(
     persist ? (next) => persist(next) : undefined,
     oauth.retire,
     oauth.refresh,
+    oauth.recoverExpiredAccess,
   );
 }
 

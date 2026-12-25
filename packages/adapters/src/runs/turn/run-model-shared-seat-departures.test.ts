@@ -2,6 +2,7 @@ import { AI_CONSENT_REQUIRED, AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import { currentDbContext, runAsTenant } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { sharedCodexExpiryRecoveryEnabled } from "../../features.js";
 import { aiRecipient } from "../../models/ai-consent.js";
 import { serializeModelSecret } from "../../models/model-secret.js";
 import {
@@ -9,8 +10,14 @@ import {
   UnavailableModelForAuthError,
 } from "../../models/model-selection.js";
 import { findSelectableSpaceMemberProviderSeat } from "../../models/space-member-provider-seats.js";
+import { resolveRuntimeModel } from "../../runtime/pi/pi-runtime-models.js";
+import { reliableModelStream } from "../../runtime/pi/stream/pi-runtime-stream.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { isDepartedSeatFallbackEligible, resolveSharedSeatRunModel } from "./run-model.js";
+import {
+  isDepartedSeatFallbackEligible,
+  resolvedModelRunFields,
+  resolveSharedSeatRunModel,
+} from "./run-model.js";
 
 type SeatQuery = {
   where?: { spaceId?: string };
@@ -164,11 +171,13 @@ function fixture(connectionProvider = provider) {
     approvals,
     secretsById,
     persist,
+    lockedRead: tx.secret.findUnique,
   };
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 
@@ -333,5 +342,185 @@ it.each(["rotate", "consent revoked", "owner departed", "flag off", "account cha
       expect(rotate).not.toHaveBeenCalled();
       expect(state.persist).not.toHaveBeenCalled();
     }
+  },
+);
+
+function fakeCodexAccess(account: string, version: string) {
+  const claims = { "https://api.openai.com/auth": { chatgpt_account_id: account } };
+  return `fake.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.${version}`;
+}
+
+function fakeCodexAnswer() {
+  const packet = {
+    type: "response.completed",
+    response: {
+      id: "resp_fixture",
+      status: "completed",
+      output: [
+        {
+          id: "msg_fixture",
+          role: "assistant",
+          type: "message",
+          status: "completed",
+          content: [{ type: "output_text", text: "Recovered", annotations: [] }],
+        },
+      ],
+    },
+  };
+  const packets = [
+    { type: "response.output_item.done", output_index: 0, item: packet.response.output[0] },
+    packet,
+  ];
+  return new Response(packets.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
+    headers: { "content-type": "text/event-stream" },
+  });
+}
+
+it.each([
+  { scenario: "success", sends: 2, renewals: 1, success: true },
+  { scenario: "generic 401", sends: 2, renewals: 0, success: false },
+  { scenario: "transient 429", sends: 2, renewals: 0, success: true },
+  { scenario: "account switched after refresh", sends: 1, renewals: 1, success: false },
+  { scenario: "flag off", sends: 2, renewals: 0, success: false },
+  { scenario: "picker off", sends: 2, renewals: 0, success: false },
+  { scenario: "repeated 401", sends: 2, renewals: 1, success: false },
+  { scenario: "accepted stream error", sends: 1, renewals: 0, success: false },
+  { scenario: "consent revoked", sends: 1, renewals: 0, success: false },
+  { scenario: "account switched under lock", sends: 1, renewals: 0, success: false },
+  { scenario: "concurrent refresh under lock", sends: 2, renewals: 0, success: true },
+])(
+  "recovers only the rejected shared Codex SSE POST: $scenario",
+  async ({ scenario, sends, renewals, success }) => {
+    const provider = "openai-codex";
+    const state = fixture(provider);
+    vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", String(scenario !== "picker off"));
+    vi.stubEnv("FEATURE_SHARED_CODEX_EXPIRY_RECOVERY", scenario === "flag off" ? "false" : "");
+    expect(
+      sharedCodexExpiryRecoveryEnabled(),
+      process.env.FEATURE_SHARED_CODEX_EXPIRY_RECOVERY,
+    ).toBe(scenario !== "flag off" && scenario !== "picker off");
+    const seatScope = `${recipient.userId}:${aiRecipient({ provider, use: "model" })!.key}`;
+    state.approvals.add(seatScope);
+    const account = "fixture-account";
+    const original = {
+      type: "oauth" as const,
+      access: fakeCodexAccess(account, "old"),
+      refresh: "fixture-refresh",
+      expires: Date.now() + 3_600_000,
+      accountId: account,
+    };
+    const next = {
+      ...original,
+      access: fakeCodexAccess(account, "new"),
+      refresh: "fixture-next-refresh",
+    };
+    const stored = (credential: typeof original) =>
+      serializeModelSecret({ kind: "oauth", credential });
+    state.secretsById.set("pinned-secret", stored(original));
+    const renew = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://auth.openai.com/oauth/token");
+      expect(String(init?.body)).toContain(original.refresh);
+      expect(currentDbContext()).toMatchObject({ kind: "tenant", userId: pinnedOwner });
+      return Response.json({
+        access_token: next.access,
+        refresh_token: next.refresh,
+        expires_in: 3600,
+      });
+    });
+    if (scenario === "account switched after refresh") {
+      state.persist.mockImplementationOnce(async () => {
+        state.secretsById.set(
+          "pinned-secret",
+          stored({ ...next, accountId: "other", access: fakeCodexAccess("other", "new") }),
+        );
+      });
+    }
+    vi.stubGlobal("fetch", renew);
+    const { resolved, modelId } = await resolveSharedSeatRunModel(state.deps, recipient, {
+      connectionId: pinnedId,
+      modelId: "gpt-5.3-codex",
+    });
+    const target = resolveRuntimeModel({
+      provider,
+      id: modelId,
+      ...resolvedModelRunFields(resolved),
+    });
+    const wire: { auth: string | null; account: string | null; payload: Buffer }[] = [];
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      expect(request.url).toBe("https://chatgpt.com/backend-api/codex/responses");
+      wire.push({
+        auth: request.headers.get("authorization"),
+        account: request.headers.get("chatgpt-account-id"),
+        payload: Buffer.from(await request.arrayBuffer()),
+      });
+      if (scenario === "accepted stream error") {
+        return new Response(
+          'data: {"type":"response.failed","response":{"error":{"code":"token_expired"}}}\n\n',
+          { headers: { "content-type": "text/event-stream" } },
+        );
+      }
+      if (scenario === "transient 429" && wire.length === 1)
+        return new Response("rate limited", { status: 429, headers: { "retry-after-ms": "0" } });
+      if (wire.length === 2 && success) return fakeCodexAnswer();
+      if (scenario === "consent revoked") state.approvals.delete(seatScope);
+      if (
+        scenario === "account switched under lock" ||
+        scenario === "concurrent refresh under lock"
+      ) {
+        const latest =
+          scenario === "account switched under lock"
+            ? { ...next, accountId: "other", access: fakeCodexAccess("other", "new") }
+            : { ...next, expires: 0 };
+        state.lockedRead.mockResolvedValueOnce({ ciphertext: stored(latest) });
+      }
+      return Response.json(
+        {
+          error: {
+            code: scenario === "generic 401" ? "invalid_token" : "token_expired",
+            message: "Your authentication token has expired. Please try refreshing it.",
+          },
+        },
+        { status: 401 },
+      );
+    });
+    const events = await runAsTenant(recipient, async () => {
+      const stream = reliableModelStream(
+        target.models,
+        target.model!,
+        { messages: [{ role: "user", content: "Hello", timestamp: 0 }] },
+        {
+          fetch,
+          maxRetries: 1,
+        },
+        undefined,
+        () => target.credentials?.accessToken,
+        undefined,
+        undefined,
+        target.credentials?.recoverExpiredAccess,
+      );
+      const types = [];
+      for await (const event of stream) types.push(event.type);
+      const result = await stream.result();
+      if (success)
+        expect(result.content).toContainEqual(
+          expect.objectContaining({ type: "text", text: "Recovered" }),
+        );
+      else expect(result.stopReason).toBe("error");
+      return types;
+    });
+    expect(events.filter((type) => type === "start")).toHaveLength(
+      success || scenario === "accepted stream error" ? 1 : 0,
+    );
+    expect(fetch).toHaveBeenCalledTimes(sends);
+    expect(renew).toHaveBeenCalledTimes(renewals);
+    expect(state.persist).toHaveBeenCalledTimes(renewals);
+    expect(wire[0]).toMatchObject({ auth: `Bearer ${original.access}`, account });
+    if (sends === 2)
+      expect(wire[1]).toEqual({
+        auth: `Bearer ${renewals || scenario === "concurrent refresh under lock" ? next.access : original.access}`,
+        account,
+        payload: wire[0]?.payload,
+      });
   },
 );
