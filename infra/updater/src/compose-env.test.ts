@@ -107,6 +107,7 @@ const DENIED = {
 /** Reads a source scan cannot see: names held in constants or read by third-party SDKs. */
 const INDIRECT = {
   shared: [
+    "FEATURE_SHARED_CODEX_EXPIRY_RECOVERY", // read by name through the feature registry
     // core/secrets-guard.ts resolves these by name.
     "SANDBOX_SUPERVISOR_TOKEN",
     "MEETING_SIGNING_KEY",
