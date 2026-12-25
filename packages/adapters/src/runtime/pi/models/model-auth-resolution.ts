@@ -283,6 +283,7 @@ export type ResolveModelOpts = {
   persist?: (next: string) => Promise<void>;
   retire?: RetireModelCredential;
   now?: number;
+  rejectedAccess?: string;
   oauth?: Pick<OAuthAuth, "refresh" | "toAuth">;
   signal?: AbortSignal;
 };
@@ -310,8 +311,14 @@ export async function resolveModelAuth(
   const now = opts?.now ?? Date.now();
   let credential = parsed.credential;
   const kept = keptModelSettings(parsed);
-  if (credential.expires - now < MIN_OAUTH_VALIDITY_MS) {
+  // Recovery adopts a newer stored bearer rather than rotating it a second time.
+  if (
+    opts?.rejectedAccess !== undefined
+      ? credential.access === opts.rejectedAccess
+      : credential.expires - now < MIN_OAUTH_VALIDITY_MS
+  ) {
     try {
+      if (opts?.rejectedAccess !== undefined) opts.signal?.throwIfAborted();
       credential = await oauth.refresh(credential, opts?.signal ?? new AbortController().signal);
     } catch (error) {
       const marker = terminalOAuthRefreshErrorMarker(error);

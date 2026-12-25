@@ -51,3 +51,13 @@ export function assertFeatureEnabled(
   if (!serverFeatureEnabled(flag, env))
     throw new ClientError("BAD_REQUEST", FEATURE_OFF_MESSAGE[flag]);
 }
+
+/** Worker-only behavior; no recovery UI, API or tool surface. */
+export function sharedCodexExpiryRecoveryEnabled(env = process.env): boolean {
+  const raw = env.FEATURE_SHARED_CODEX_EXPIRY_RECOVERY?.trim().toLowerCase() ?? "";
+  return (
+    !["0", "false", "off", "no", "disabled"].includes(raw) &&
+    serverFeatureEnabled("space_provider_model_picker", env) &&
+    serverFeatureEnabled("space_member_providers", env)
+  );
+}

@@ -107,6 +107,8 @@ const DENIED = {
 /** Reads a source scan cannot see: names held in constants or read by third-party SDKs. */
 const INDIRECT = {
   shared: [
+    "FEATURE_SPACE_MEMBER_PROVIDERS", // read by name through the feature registry
+    "FEATURE_SPACE_PROVIDER_MODEL_PICKER", // read by name through the feature registry
     // core/secrets-guard.ts resolves these by name.
     "SANDBOX_SUPERVISOR_TOKEN",
     "MEETING_SIGNING_KEY",
@@ -131,7 +133,6 @@ const INDIRECT = {
     "no_proxy",
   ],
   api: [
-    "FEATURE_SPACE_PROVIDER_MODEL_PICKER", // read by name through the feature registry
     // core/secrets-guard.ts resolves these by name.
     "SCREEN_PROXY_SECRET",
   ],
@@ -263,6 +264,19 @@ describe("api and worker environment allowlists", () => {
     expect(worker).toContain("AWS_BEARER_TOKEN_BEDROCK");
     expect(worker).toContain("GRAPHILE_WORKER_CONCURRENCY");
     expect(api).not.toContain("GRAPHILE_WORKER_CONCURRENCY");
+  });
+
+  it("passes the Codex recovery switch and both prerequisite switches to API and worker in every stack", () => {
+    for (const files of [...STACKS, ["docker-compose.standalone.yml"]]) {
+      for (const service of ["api", "worker"]) {
+        const env = stackEnvironment(files, service);
+        expect(env).toMatchObject({
+          FEATURE_SHARED_CODEX_EXPIRY_RECOVERY: null,
+          FEATURE_SPACE_MEMBER_PROVIDERS: null,
+          FEATURE_SPACE_PROVIDER_MODEL_PICKER: null,
+        });
+      }
+    }
   });
 
   it("only excludes settings the code still reads", () => {
