@@ -1,4 +1,5 @@
 import { AI_CONSENT_REQUIRED, AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
+import { currentDbContext, runAsTenant } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { aiRecipient } from "../../models/ai-consent.js";
@@ -38,11 +39,17 @@ const alternateOwner = "alternate-owner";
 const endpoint = "https://pinned.example.test/v1";
 const alternateEndpoint = "https://alternate.example.test/v1";
 
-function fixture() {
+function fixture(connectionProvider = provider) {
   vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
   vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
   const connections = [
-    { id: pinnedId, userId: pinnedOwner, provider, label: "Pinned", secretId: "pinned-secret" },
+    {
+      id: pinnedId,
+      userId: pinnedOwner,
+      provider: connectionProvider,
+      label: "Pinned",
+      secretId: "pinned-secret",
+    },
     {
       id: alternateId,
       userId: alternateOwner,
@@ -108,6 +115,22 @@ function fixture() {
     const ciphertext = secretsById.get(where.id);
     return ciphertext ? { id: where.id, ciphertext } : null;
   });
+  const ownerScope = { kind: "tenant", userId: pinnedOwner, spaceId: recipient.spaceId };
+  const persist = vi.fn(async ({ data }: { data: { ciphertext: string } }) => {
+    expect(currentDbContext()).toEqual(ownerScope);
+    secretsById.set("pinned-secret", data.ciphertext);
+  });
+  const tx = {
+    $executeRaw: vi.fn(),
+    secret: {
+      findUnique: vi.fn(async () => {
+        const context = currentDbContext();
+        if (context?.kind !== "tenant" || context.userId !== pinnedOwner) return null;
+        return { ciphertext: secretsById.get("pinned-secret") };
+      }),
+      update: persist,
+    },
+  };
   const approvals = new Set<string>();
   const consent = vi.fn(async ({ where }: { where: { userId: string; recipientKey: string } }) =>
     approvals.has(`${where.userId}:${where.recipientKey}`)
@@ -120,13 +143,14 @@ function fixture() {
     billingEnabled: false,
     deploymentModelKey: "fixture-unrelated-deployment-key",
     prisma: {
+      $transaction: (fn: (client: typeof tx) => unknown) => fn(tx),
       spaceMember: { findMany: members },
       userModelCredential: { findFirst: credentialLookup },
       secret: { findFirst: secret },
       aiDataConsent: { findFirst: consent },
       aiDataDecline: { findFirst: decline },
     },
-    secretStore: { load },
+    secretStore: { load, put: async (plaintext: string) => ({ ciphertext: plaintext }) },
   } as unknown as ExecutorDeps;
   return {
     deps,
@@ -138,6 +162,8 @@ function fixture() {
     load,
     consent,
     approvals,
+    secretsById,
+    persist,
   };
 }
 
@@ -252,3 +278,60 @@ it("allows departure fallback only for an unavailable pinned seat, never consent
   ).toBe(false);
   expect(isDepartedSeatFallbackEligible(new Error(PINNED_PROVIDER_NOT_CONNECTED))).toBe(false);
 });
+
+it.each(["rotate", "consent revoked", "owner departed", "flag off", "account changed"])(
+  "runs a delayed shared Codex refresh under the credential owner: %s",
+  async (scenario) => {
+    const provider = "openai-codex";
+    const state = fixture(provider);
+    const destination = aiRecipient({ provider, use: "model" })!;
+    state.approvals.add(`${recipient.userId}:${destination.key}`);
+    const original = {
+      type: "oauth" as const,
+      access: "fixture-access",
+      refresh: "fixture-refresh",
+      expires: Date.now() + 3_600_000,
+      accountId: "fixture-account",
+    };
+    state.secretsById.set(
+      "pinned-secret",
+      serializeModelSecret({ kind: "oauth", credential: original }),
+    );
+    const { resolved } = await runAsTenant(recipient, () =>
+      resolveSharedSeatRunModel(state.deps, recipient, {
+        connectionId: pinnedId,
+        modelId: "gpt-6.2-sol",
+        recipientKey: destination.key,
+      }),
+    );
+    expect(resolved.oauth).toMatchObject(original);
+    const held = { ...original, expires: 0 };
+    state.secretsById.set(
+      "pinned-secret",
+      serializeModelSecret({
+        kind: "oauth",
+        credential: {
+          ...held,
+          accountId: scenario === "account changed" ? "different-fixture-account" : held.accountId,
+        },
+      }),
+    );
+    if (scenario === "consent revoked") state.approvals.clear();
+    if (scenario === "owner departed") state.activeOwners.delete(pinnedOwner);
+    if (scenario === "flag off") vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "false");
+    const rotated = { ...original, access: "fixture-next-access", refresh: "fixture-next-refresh" };
+    const rotate = vi.fn(async () => rotated);
+    const refresh = runAsTenant(recipient, () => resolved.refreshOAuth!(held, rotate));
+    if (scenario === "rotate") {
+      await expect(refresh).resolves.toMatchObject(rotated);
+      expect(rotate).toHaveBeenCalledTimes(1);
+      expect(state.persist).toHaveBeenCalledTimes(1);
+    } else {
+      await expect(refresh).rejects.toThrow(
+        scenario === "consent revoked" ? AI_CONSENT_REQUIRED : PINNED_PROVIDER_NOT_CONNECTED,
+      );
+      expect(rotate).not.toHaveBeenCalled();
+      expect(state.persist).not.toHaveBeenCalled();
+    }
+  },
+);
