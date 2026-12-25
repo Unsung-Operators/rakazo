@@ -18,7 +18,7 @@ import { resolveSharedSeatRunModel } from "./run-model.js";
 const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
 
 it.skipIf(!url)(
-  "rotates an exact shared Codex credential under PostgreSQL RLS and rejects revoked refreshes",
+  "rotates the exact shared Codex credential under RLS for scheduled and rejected-token refreshes",
   async () => {
     const { prisma, pool } = createDb(url!);
     const system = asSystem(prisma);
@@ -33,6 +33,8 @@ it.skipIf(!url)(
     }
     try {
       vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+      vi.stubEnv("FEATURE_SHARED_CODEX_EXPIRY_RECOVERY", "true");
       vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
       const role = await pool.query(
         "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user",
@@ -116,15 +118,36 @@ it.skipIf(!url)(
       await expect(refresh()).resolves.toMatchObject(rotated);
       expect(rotate).toHaveBeenCalledTimes(1);
       await expect(read()).resolves.toMatchObject({ kind: "oauth", credential: rotated });
+
+      // A provider-rejected token can still have an hour left on the local clock.
+      expect(resolved.recoverExpiredAccess).toBeTypeOf("function");
+      const recover = () =>
+        runAsTenant(borrower, () =>
+          resolved.refreshOAuth!(original, rotate, { rejectedAccess: original.access }),
+        );
+      rotate.mockClear();
+      await replace(original);
+      const recovered = await Promise.all([recover(), recover()]);
+      expect(recovered).toMatchObject([rotated, rotated]);
+      expect(rotate).toHaveBeenCalledTimes(1);
+      expect(rotate).toHaveBeenCalledWith(
+        expect.objectContaining(original),
+        expect.any(AbortSignal),
+      );
+      await expect(read()).resolves.toMatchObject({ kind: "oauth", credential: rotated });
+      expect(await runAsTenant(borrower, selectSecret)).toBeNull();
+
       rotate.mockClear();
       await replace(expired);
       await system.aiDataDecline.create({ data: consent });
       await expect(refresh()).rejects.toThrow(AI_CONSENT_REQUIRED);
+      await expect(recover()).rejects.toThrow(AI_CONSENT_REQUIRED);
       await expect(read()).resolves.toMatchObject({ credential: expired });
       await system.aiDataDecline.deleteMany({ where: consent });
       const replacement = { ...expired, accountId: "different-fixture-account" };
       await replace(replacement);
       await expect(refresh()).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
+      await expect(recover()).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
       expect(rotate).not.toHaveBeenCalled();
       await expect(read()).resolves.toMatchObject({ credential: replacement });
     } finally {
