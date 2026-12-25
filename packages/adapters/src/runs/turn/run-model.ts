@@ -7,8 +7,6 @@ import type {
   ModelCredentialRetireReason,
 } from "@rakazo/adapter-kit";
 import {
-  AI_CONSENT_REQUIRED,
-  AI_DISCLOSURE_VERSION,
   canonicalPiProviderId,
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -87,7 +85,6 @@ import {
 import { connectionModelSettings } from "../../models/model-settings.js";
 import {
   findSelectableSpaceMemberProviderSeat,
-  seatModelRecipient,
   sharedSeatOwnerDeparted,
 } from "../../models/space-member-provider-seats.js";
 import { codexLiveModel } from "../../runtime/pi/models/pi-codex-catalog.js";
@@ -95,11 +92,14 @@ import { LOCAL_PROVIDER_ID } from "../../runtime/pi/models/pi-local-provider.js"
 import {
   CHATGPT_OAUTH_PROVIDER,
   isRetiredModelCredentialError,
-  oauthCredentialAccountId,
   RetiredModelCredentialError,
 } from "../../runtime/pi/models/pi-oauth.js";
 import type { FleetPrepareDeps } from "../../tools/fleet-tools.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
+import {
+  authorizeSharedSeatSecret,
+  bindSharedSeatOAuthRefresh,
+} from "./shared-seat-oauth-refresh.js";
 
 export function runtimeFallbackModel(runtime: AgentRuntime) {
   return runtime.describe().capabilities.scripted ? { provider: "scripted", id: "scripted" } : null;
@@ -795,27 +795,14 @@ export async function resolveSharedSeatRunModel(
   const owner = { spaceId: recipient.spaceId, userId: seat.ownerId };
   let recipientKey: string | undefined;
   const authorizeStoredSecret = async (secret: StoredModelSecret) => {
-    const destination = seatModelRecipient(seat.provider, secret);
-    if (!destination || (pin.recipientKey && pin.recipientKey !== destination.key))
-      throw unavailable();
-    // Recheck live membership before consent, authentication, or catalog I/O.
-    const live = await findSelectableSpaceMemberProviderSeat(deps.prisma, recipient, seat.id);
-    if (live?.ownerId !== seat.ownerId || live.provider !== seat.provider) throw unavailable();
-    const where = {
-      userId: recipient.userId,
-      spaceId: recipient.spaceId,
-      version: AI_DISCLOSURE_VERSION,
-      recipientKey: destination.key,
-    };
-    const consentGranted = await runAsTenant(recipient, async () => {
-      const [consent, decline] = await Promise.all([
-        deps.prisma.aiDataConsent.findFirst({ where, select: { recipientKey: true } }),
-        deps.prisma.aiDataDecline.findFirst({ where, select: { recipientKey: true } }),
-      ]);
-      return Boolean(consent && !decline);
-    });
-    if (!consentGranted) throw new UnavailableModelForAuthError(AI_CONSENT_REQUIRED);
-    recipientKey = destination.key;
+    recipientKey = await authorizeSharedSeatSecret(
+      deps.prisma,
+      recipient,
+      seat,
+      pin.recipientKey,
+      secret,
+      unavailable,
+    );
   };
   const { credential, resolved } = await runAsTenant(owner, async () => {
     const credential = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
@@ -837,48 +824,16 @@ export async function resolveSharedSeatRunModel(
     return { credential, resolved };
   });
   if (!recipientKey) throw unavailable();
-  // Pi invokes these later, in the run requester's async context, not the owner's.
-  // Reauthorize the exact shared connection before entering its owner's write path.
-  const expectedRecipient = recipientKey;
-  if (resolved.oauth) {
-    const account = oauthCredentialAccountId({ ...resolved.oauth, type: "oauth" });
-    const validateRefreshSource = (secret: StoredModelSecret) => {
-      if (
-        seatModelRecipient(seat.provider, secret)?.key !== expectedRecipient ||
-        secret.kind !== "oauth" ||
-        secret.reconnectRequired ||
-        (seat.provider === CHATGPT_OAUTH_PROVIDER &&
-          (!account || oauthCredentialAccountId(secret.credential) !== account))
-      )
-        throw unavailable();
-    };
-    const refresh = refreshStoredModelCredential(
-      deps.prisma,
-      deps.secretStore,
-      owner,
-      credential,
-      seat.provider,
-      { validateRefreshSource },
-    );
-    resolved.refreshOAuth = (held, rotate) =>
-      runAsTenant(owner, async () => {
-        const current = await findModelCredentialById(deps.prisma, owner, seat.id, seat.provider);
-        if (current?.secretId !== credential.secretId || current.provider !== seat.provider)
-          throw unavailable();
-        const row = await deps.prisma.secret.findFirst({
-          where: { id: credential.secretId, userId: owner.userId, spaceId: null },
-        });
-        if (!row) throw unavailable();
-        const secret = parseModelSecret(await deps.secretStore.load(row.ciphertext, row.id));
-        validateRefreshSource(secret);
-        await authorizeStoredSecret(secret);
-        return refresh(held, rotate);
-      });
-    // The coordinated refresh owns persistence and retirement. Do not expose
-    // independent writers for the coworker's credential to the runtime.
-    resolved.persistOAuth = undefined;
-    resolved.retireOAuth = undefined;
-  }
+  bindSharedSeatOAuthRefresh({
+    deps,
+    owner,
+    seat,
+    credential,
+    resolved,
+    expectedRecipient: recipientKey,
+    authorizeStoredSecret,
+    unavailable,
+  });
   return { seat, credential, resolved, recipientKey, modelId };
 }
 
