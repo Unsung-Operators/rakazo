@@ -185,7 +185,9 @@ export async function resolveStoredModelAuth(
   credential: { id?: string; secretId: string },
   plaintext: string,
   provider: string,
-  opts: Pick<ResolveModelOpts, "oauth" | "signal" | "now"> = {},
+  opts: Pick<ResolveModelOpts, "oauth" | "signal" | "now"> & {
+    validateRefreshSource?: (stored: StoredModelSecret) => void;
+  } = {},
 ): ReturnType<typeof resolveModelAuth> {
   // One clock reading, so the locked and unlocked paths agree on whether a refresh is due.
   const now = opts.now ?? Date.now();
@@ -209,6 +211,7 @@ export async function resolveStoredModelAuth(
           // A disconnect removed the sign-in meanwhile: never spend its old token.
           if (!row) throw new Error("Connect that model provider again.");
           const stored = await secretStore.load(row.ciphertext, secretId);
+          opts.validateRefreshSource?.(parseModelSecret(stored));
           const timeout = AbortSignal.timeout(REFRESH_REQUEST_TIMEOUT_MS);
           const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
           let saved = false;
@@ -263,7 +266,9 @@ export function refreshStoredModelCredential(
   scope: { userId: string; spaceId: string },
   credential: { id: string; secretId: string },
   provider: string,
-  opts?: Pick<ResolveModelOpts, "oauth">,
+  opts?: Pick<ResolveModelOpts, "oauth"> & {
+    validateRefreshSource?: (stored: StoredModelSecret) => void;
+  },
 ) {
   return async (
     held: AgentModelOAuthCredential,
@@ -283,6 +288,7 @@ export function refreshStoredModelCredential(
         provider,
         toAuth
           ? {
+              validateRefreshSource: opts?.validateRefreshSource,
               oauth: {
                 refresh: async (stored) => {
                   const next = await refresh(
