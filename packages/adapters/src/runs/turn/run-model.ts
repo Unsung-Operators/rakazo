@@ -777,7 +777,8 @@ export async function resolveSharedSeatRunModel(
   },
   registerSecrets?: (values: string[]) => void,
 ) {
-  const unavailable = () => new UnavailableModelForAuthError(PINNED_PROVIDER_NOT_CONNECTED);
+  const unavailable = (message: string = PINNED_PROVIDER_NOT_CONNECTED) =>
+    new UnavailableModelForAuthError(message);
   const modelId = pin.modelId;
   if (!pin.connectionId || !modelId || (pin.requireRecipientKey && !pin.recipientKey))
     throw unavailable();

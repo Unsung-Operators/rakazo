@@ -5,7 +5,6 @@ import { findModelCredentialById, runAsTenant } from "@rakazo/db";
 import { refreshStoredModelCredential } from "../../models/model-credential-refresh.js";
 import type { StoredModelSecret } from "../../models/model-secret.js";
 import { parseModelSecret } from "../../models/model-secret.js";
-import { UnavailableModelForAuthError } from "../../models/model-selection.js";
 import {
   findSelectableSpaceMemberProviderSeat,
   seatModelRecipient,
@@ -27,7 +26,7 @@ export async function authorizeSharedSeatSecret(
   seat: Seat,
   pinnedRecipient: string | null | undefined,
   secret: StoredModelSecret,
-  unavailable: () => Error,
+  unavailable: (message?: string) => Error,
 ) {
   const destination = seatModelRecipient(seat.provider, secret);
   if (!destination || (pinnedRecipient && pinnedRecipient !== destination.key)) throw unavailable();
@@ -47,7 +46,7 @@ export async function authorizeSharedSeatSecret(
     ]);
     return Boolean(consent && !decline);
   });
-  if (!consentGranted) throw new UnavailableModelForAuthError(AI_CONSENT_REQUIRED);
+  if (!consentGranted) throw unavailable(AI_CONSENT_REQUIRED);
   return destination.key;
 }
 
