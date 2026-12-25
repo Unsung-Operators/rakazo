@@ -147,6 +147,7 @@ export function botModelState({
     pinnedRowKey,
     shownKey,
     defaultEntry,
+    defaultModelKey,
     choices,
     /** The model key to save for a pick: "" for the Space default's, so the bot keeps following it. */
     savedModelKey,
