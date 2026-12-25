@@ -160,7 +160,8 @@ it.skipIf(!databaseUrl)(
         choice:
           | { action: "select"; connectionId: string; modelId: string }
           | { action: "setThinking"; connectionId: string; modelId: string; thinkingLevel: string }
-          | { action: "clear" },
+          | { action: "clear" }
+          | { action: "followDefault"; provider: string; modelId: string; credentialId: null },
       ) => rpc(viewer, "bots/setProviderSeat", { botId, picker: true, ...choice });
       const catalog = await picker();
       expect(catalog.status).toBe(200);
@@ -230,6 +231,50 @@ it.skipIf(!databaseUrl)(
         defaultProvider: "amazon-bedrock",
         defaultModel: bedrockModel,
         hostCredentialProvider: "amazon-bedrock",
+      });
+      // A previous ordinary override must not come back when the user explicitly picks Bedrock.
+      const unrelated = {
+        modelProvider: "openai-codex",
+        modelId: selection.modelId,
+        modelCredentialId: ownSeat.id,
+        thinkingLevel: "high",
+      };
+      await db.bot.update({
+        where: { id: botId },
+        data: {
+          ...unrelated,
+          sharedModelCredentialId: ownSeat.id,
+          sharedModelId: selection.modelId,
+        },
+      });
+      const followBedrock = {
+        action: "followDefault" as const,
+        provider: "amazon-bedrock",
+        modelId: bedrockModel,
+        credentialId: null,
+      };
+      expect(
+        (await set({ ...followBedrock, modelId: "arbitrary-bedrock-model" })).status,
+      ).toBeGreaterThanOrEqual(400);
+      expect((await picker()).body).toMatchObject({ selectedConnectionId: ownSeat.id });
+      expect((await set({ action: "clear" })).status).toBe(200);
+      expect(await db.bot.findUniqueOrThrow({ where: { id: botId } })).toMatchObject(unrelated);
+      await db.bot.update({
+        where: { id: botId },
+        data: {
+          sharedModelCredentialId: ownSeat.id,
+          sharedModelId: selection.modelId,
+        },
+      });
+      expect((await set(followBedrock)).status).toBe(200);
+      expect(await db.bot.findUniqueOrThrow({ where: { id: botId } })).toMatchObject({
+        modelProvider: null,
+        modelId: null,
+        modelCredentialId: null,
+        thinkingLevel: null,
+        sharedModelCredentialId: null,
+        sharedModelId: null,
+        sharedModelThinkingLevel: null,
       });
       vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "false");
       expect((await list()).status).toBeGreaterThanOrEqual(400);

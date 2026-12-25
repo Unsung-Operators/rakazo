@@ -391,7 +391,7 @@ it("loads and distinguishes provider seats only in open settings", async () => {
   let selectedConnectionId: string | null = null;
   let selectedModelId: string | null = null;
   vi.mocked(rpc.bots.setProviderSeat).mockImplementation(async (input) => {
-    if (input.action === "clear") {
+    if (input.action === "clear" || input.action === "followDefault") {
       selectedConnectionId = null;
       selectedModelId = null;
     } else {
@@ -1214,5 +1214,44 @@ it("uses one Model control to select, reopen, switch, and clear a shared ChatGPT
     action: "clear",
   });
   expect(trigger().textContent).toContain(bedrockModel);
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+it("offers the host Bedrock default separately from restoring an unrelated account override", async () => {
+  const modelId = "global.anthropic.claude-haiku-5-5";
+  vi.mocked(rpc.me).mockResolvedValueOnce({
+    defaultProvider: "amazon-bedrock",
+    defaultModel: modelId,
+    defaultCredentialId: null,
+    hostCredentialProvider: "amazon-bedrock",
+    features: { space_member_providers: true, space_provider_model_picker: true },
+  } as never);
+  vi.mocked(rpc.bots.listProviderSeats).mockResolvedValue({
+    selectedConnectionId: "shared-seat-11111111",
+    selectedModelId: "gpt-test",
+    selectedSeatStatus: "unavailable",
+    seats: [],
+  });
+  vi.mocked(rpc.bots.setProviderSeat).mockResolvedValue({ ok: true });
+  await render("Billing", { modelProvider: "openai", modelId: "personal-fixture" });
+  await openSettings();
+  await act(flush);
+  const trigger = container.querySelector<HTMLButtonElement>('button[id$="-model"]')!;
+  await act(async () => trigger.click());
+  const items = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  const defaultRow = items.find((item) =>
+    item.getAttribute("aria-label")?.includes("Follow default:"),
+  );
+  expect(defaultRow?.getAttribute("aria-label")).toContain(modelId);
+  expect(items.some((item) => item.getAttribute("aria-label")?.includes("Restore"))).toBe(true);
+  await act(async () => defaultRow!.click());
+  expect(rpc.bots.setProviderSeat).toHaveBeenLastCalledWith({
+    botId: bot().id,
+    picker: true,
+    action: "followDefault",
+    provider: "amazon-bedrock",
+    modelId,
+    credentialId: null,
+  });
   expect(onSave).not.toHaveBeenCalled();
 });
