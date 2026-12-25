@@ -55,6 +55,7 @@ async function runRoutine(
   toolCalls: Array<{ name: string; args: Record<string, unknown> }>,
   options: {
     takeover?: boolean;
+    useHostDeployment?: boolean;
     sharedSeat?: { thinkingLevel: "high" | "low" | null };
     takeoverReleased?: boolean;
     scope?: "dedicated" | "team";
@@ -390,11 +391,19 @@ async function runRoutine(
     }),
   };
   const executorInput = executorDeps({
-    prisma: fakePrisma({ ...prisma, ...seatPrisma }),
+    prisma: fakePrisma({
+      ...prisma,
+      ...seatPrisma,
+      ...(options.useHostDeployment
+        ? { deploymentSettings: { findUnique: async () => null } }
+        : {}),
+    }),
     ...(sharedSeat
       ? { billingEnabled: false, secretStore: { load: async (ciphertext: string) => ciphertext } }
       : {}),
-    deploymentModelKey: "fake-deployment-key",
+    ...(options.useHostDeployment
+      ? { deploymentModelConfigured: true, billingEnabled: false, deploymentModelKey: undefined }
+      : { deploymentModelKey: "fake-deployment-key" }),
     runtime: fakeRuntime(runtimeRun),
     sandbox: options.noSandbox ? new NoneSandboxProvider() : sandbox,
     memoryProviders: {
@@ -522,6 +531,39 @@ describe("shared-seat Thinking at executor dispatch", () => {
       }
     },
   );
+});
+
+it("dispatches a fresh run to host Bedrock once the bot's shared seat is cleared", async () => {
+  const modelId = "global.anthropic.claude-haiku-5-5";
+  vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+  vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+  vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
+  vi.stubEnv("MODEL_CREDIT_OFFERINGS", undefined);
+  vi.stubEnv("PI_DEFAULT_PROVIDER", "amazon-bedrock");
+  vi.stubEnv("PI_DEFAULT_MODEL", modelId);
+  vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
+  const publish = vi.spyOn(runMessages, "publishMessage").mockResolvedValue(null);
+  try {
+    const shared = await runRoutine([], {
+      takeover: true,
+      sharedSeat: { thinkingLevel: null },
+      useHostDeployment: true,
+    });
+    expect(shared.runtimeRun.mock.calls[0]?.[0].model).toMatchObject({
+      provider: "openai-compatible",
+      connectionId: "shared-thinking-seat",
+    });
+    // A fresh queued run sees the cleared bot; a previously pinned run must not switch.
+    const restored = await runRoutine([], { takeover: true, useHostDeployment: true });
+    expect(restored.runtimeRun).toHaveBeenCalledOnce();
+    const model = restored.runtimeRun.mock.calls[0]?.[0].model;
+    expect(model).toMatchObject({ provider: "amazon-bedrock", id: modelId });
+    expect(model?.connectionId).toBeUndefined();
+    expect(model?.apiKey).toBeUndefined(); // Bedrock uses the server's AWS credential chain.
+  } finally {
+    publish.mockRestore();
+    vi.unstubAllEnvs();
+  }
 });
 
 describe("run computer provisioning", () => {

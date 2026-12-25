@@ -1132,7 +1132,11 @@ describe("BotSettings cached data", () => {
 });
 
 it("uses one Model control to select, reopen, switch, and clear a shared ChatGPT model", async () => {
+  const bedrockModel = "global.anthropic.claude-haiku-5-5";
   vi.mocked(rpc.me).mockResolvedValueOnce({
+    defaultProvider: "amazon-bedrock",
+    defaultModel: bedrockModel,
+    defaultCredentialId: null,
     features: { space_member_providers: true, space_provider_model_picker: true },
   } as never);
   let selectedConnectionId: string | null = null;
@@ -1165,7 +1169,7 @@ it("uses one Model control to select, reopen, switch, and clear a shared ChatGPT
   const choose = async (name: string) => {
     await act(async () => trigger().click());
     const items = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
-    if (name !== "Use original model settings") {
+    if (name !== "Restore") {
       const models = items.filter((node) => node.textContent === "GPT fixture");
       expect(models).toHaveLength(2);
       expect(models[0]?.closest("[data-model-group]")).not.toBe(
@@ -1203,10 +1207,12 @@ it("uses one Model control to select, reopen, switch, and clear a shared ChatGPT
   await openSettings();
   await act(flush);
   expect(trigger().textContent).toContain("JD’s ChatGPT");
-  await choose("Use original model settings");
+  await choose("Restore");
   expect(rpc.bots.setProviderSeat).toHaveBeenLastCalledWith({
     botId: bot().id,
     picker: true,
     action: "clear",
   });
+  expect(trigger().textContent).toContain(bedrockModel);
+  expect(onSave).not.toHaveBeenCalled();
 });

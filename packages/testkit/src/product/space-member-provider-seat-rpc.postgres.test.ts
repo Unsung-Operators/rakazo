@@ -19,6 +19,11 @@ it.skipIf(!databaseUrl)(
     const { createApp } = await import("@rakazo/api/app");
     vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
+    const bedrockModel = "global.anthropic.claude-haiku-5-5";
+    vi.stubEnv("PI_DEFAULT_PROVIDER", "amazon-bedrock");
+    vi.stubEnv("PI_DEFAULT_MODEL", bedrockModel);
+    vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
+    vi.stubEnv("MODEL_CREDIT_OFFERINGS", undefined);
     const handles = await createApp({
       databaseUrl: databaseUrl!,
       dataDir,
@@ -56,7 +61,14 @@ it.skipIf(!databaseUrl)(
       const viewer = await signUp("Viewer");
       const owner = await signUp("Coworker");
       const outside = await signUp("Outsider");
-      const { userId, spaceId } = (await rpc(viewer, "me")).body as {
+      const me = await rpc(viewer, "me");
+      expect(me.body).toMatchObject({
+        defaultProvider: "amazon-bedrock",
+        defaultModel: bedrockModel,
+        defaultCredentialId: null,
+        hostCredentialProvider: "amazon-bedrock",
+      });
+      const { userId, spaceId } = me.body as {
         userId: string;
         spaceId: string;
       };
@@ -208,6 +220,17 @@ it.skipIf(!databaseUrl)(
       expect((await set(selection)).status).toBeGreaterThanOrEqual(400);
       expect((await set({ action: "clear" })).status).toBe(200);
       expect((await picker()).body).toMatchObject({ selectedConnectionId: null });
+      expect(
+        await db.bot.findUniqueOrThrow({
+          where: { id: botId },
+          select: { modelProvider: true, modelId: true, modelCredentialId: true },
+        }),
+      ).toEqual({ modelProvider: null, modelId: null, modelCredentialId: null });
+      expect((await rpc(viewer, "me")).body).toMatchObject({
+        defaultProvider: "amazon-bedrock",
+        defaultModel: bedrockModel,
+        hostCredentialProvider: "amazon-bedrock",
+      });
       vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "false");
       expect((await list()).status).toBeGreaterThanOrEqual(400);
     } finally {

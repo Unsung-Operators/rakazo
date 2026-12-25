@@ -113,11 +113,19 @@ export function SharedProviderModelPicker({
   const account = model.choices
     .filter((choice) => !accountChoiceIsShared(choice.key))
     .map((choice) => ({ ...choice, key: `account:${choice.key}` }));
-  // Clearing a seat never writes an account model or changes the previous account settings.
-  const choices = [
-    ...(active ? [{ key: original, label: t`Use original model settings` }] : account),
-    ...shared,
-  ];
+  // Restore the exact original settings without writing a personal model override. In
+  // particular, a deployment model may be runnable without a personal credential.
+  const originalModel = model.choices.find((choice) => choice.key === model.value);
+  const restoreLabel = originalModel
+    ? t`Restore ${originalModel.label}`
+    : t`Use original model settings`;
+  const originalChoice = {
+    ...originalModel,
+    key: original,
+    label: restoreLabel,
+    title: restoreLabel,
+  };
+  const choices = [...(active ? [originalChoice] : account), ...shared];
   const value = active ? (sharedChoice?.key ?? "") : `account:${model.value}`;
   return (
     <>
