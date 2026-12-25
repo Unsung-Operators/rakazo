@@ -15,18 +15,6 @@ import { EncryptedSecretStore } from "../../secrets/secrets.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { resolveSharedSeatRunModel } from "./run-model.js";
 
-const rotateProviderCredential = vi.hoisted(() => vi.fn());
-vi.mock(import("../../runtime/pi/models/pi-oauth.js"), async (importOriginal) => {
-  const original = await importOriginal();
-  return {
-    ...original,
-    loadProviderOAuth: (provider: string) => {
-      const oauth = original.loadProviderOAuth(provider);
-      return oauth && { ...oauth, refresh: rotateProviderCredential };
-    },
-  };
-});
-
 const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
 
 it.skipIf(!url)(
@@ -135,21 +123,34 @@ it.skipIf(!url)(
       expect(resolved.recoverExpiredAccess).toBeTypeOf("function");
       const recover = () =>
         runAsTenant(borrower, () => resolved.recoverExpiredAccess!(original.access));
-      rotateProviderCredential.mockResolvedValue(rotated);
+      const claims = { "https://api.openai.com/auth": { chatgpt_account_id: original.accountId } };
+      const renewed = {
+        ...rotated,
+        access: `fake.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.renewed`,
+        expires: expect.any(Number),
+      };
+      const renew = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        expect(String(input)).toBe("https://auth.openai.com/oauth/token");
+        expect(init?.method).toBe("POST");
+        expect(String(init?.body)).toContain(`refresh_token=${original.refresh}`);
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+        return Response.json({
+          access_token: renewed.access,
+          refresh_token: renewed.refresh,
+          expires_in: 3600,
+        });
+      });
+      vi.stubGlobal("fetch", renew);
       await replace(original);
       const recovered = await Promise.all([recover(), recover()]);
-      expect(recovered).toMatchObject([rotated, rotated]);
+      expect(recovered).toMatchObject([renewed, renewed]);
       expect(rotate).toHaveBeenCalledTimes(1);
-      expect(rotateProviderCredential).toHaveBeenCalledTimes(1);
-      expect(rotateProviderCredential).toHaveBeenCalledWith(
-        expect.objectContaining(original),
-        expect.any(AbortSignal),
-      );
-      await expect(read()).resolves.toMatchObject({ kind: "oauth", credential: rotated });
+      expect(renew).toHaveBeenCalledTimes(1);
+      await expect(read()).resolves.toMatchObject({ kind: "oauth", credential: renewed });
       expect(await runAsTenant(borrower, selectSecret)).toBeNull();
 
       rotate.mockClear();
-      rotateProviderCredential.mockClear();
+      renew.mockClear();
       await replace(expired);
       await system.aiDataDecline.create({ data: consent });
       await expect(refresh()).rejects.toThrow(AI_CONSENT_REQUIRED);
@@ -161,10 +162,10 @@ it.skipIf(!url)(
       await expect(refresh()).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
       await expect(recover()).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
       expect(rotate).not.toHaveBeenCalled();
-      expect(rotateProviderCredential).not.toHaveBeenCalled();
+      expect(renew).not.toHaveBeenCalled();
       await expect(read()).resolves.toMatchObject({ credential: replacement });
     } finally {
-      rotateProviderCredential.mockReset();
+      vi.unstubAllGlobals();
       vi.unstubAllEnvs();
       try {
         for (const identity of identities) {
