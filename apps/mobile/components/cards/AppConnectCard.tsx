@@ -1,5 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { useAppConnectAccount } from "@rakazo/chat-ui/hooks";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
   appConnectedInput,
@@ -25,7 +26,8 @@ import { openExternalUrl } from "../../lib/platform/open-url";
 import { refreshRpcQueries, rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
-import { ConnectorIcon } from "../integrations/connector-icon";
+import { McpOAuthClientSetup } from "../integrations/mcp-oauth-client-setup";
+import { PluginIcon } from "../integrations/plugin-icon";
 import { NativeActionButton } from "../native/native-action-button";
 import { ThreadCard } from "./ThreadCard";
 
@@ -99,6 +101,24 @@ export function AppConnectCard({
     userCode: string;
     verificationUri: string;
   } | null>(null);
+  const accountServers = useScreenQuery(rpcQuery("mcp/servers/list"), {
+    enabled: Boolean(block.accountServerId),
+  });
+  const {
+    appCard,
+    accountName,
+    setAccountName,
+    accountId,
+    accountTitle,
+    adding,
+    canEdit,
+    showAccountActions,
+    missingName,
+    toggleAccount,
+    oauthSetupServer,
+    setOauthSetupServer,
+    accountRequest,
+  } = useAppConnectAccount(block, endpoint, threadId, messageId, accountServers, botId);
   const [copiedCode, setCopiedCode] = useState(false);
   const [slowWaiting, setSlowWaiting] = useState(false);
   const connectionAttempt = useRef<AbortController | null>(null);
@@ -110,7 +130,14 @@ export function AppConnectCard({
   useEffect(() => () => connectionAttempt.current?.abort(), []);
 
   const connect = useSave({
-    save: async ({ endpoint, credential }: { endpoint: string; credential: string }, send) => {
+    save: async (
+      {
+        endpoint,
+        credential,
+        editClient,
+      }: { endpoint: string; credential: string; editClient?: boolean },
+      send,
+    ) => {
       if (!threadId) return false;
       connectionAttempt.current?.abort();
       const controller = new AbortController();
@@ -120,6 +147,7 @@ export function AppConnectCard({
         // The sidebar shows connected apps; it reads them again now rather than on its next visit,
         // keeping what it shows until the new answer arrives.
         void refreshRpcQueries("connections/list");
+        if (appCard) return true;
         await send("onboarding/appConnected", appConnectedInput(botId, threadId, block, messageId));
         return !controller.signal.aborted;
       };
@@ -164,21 +192,23 @@ export function AppConnectCard({
             return false;
           }
           if (presetAuthMode === "oauth") {
+            const { onServer, ...request } = accountRequest(!!editClient, controller.signal);
             const started = await send("mcp/servers/connect", {
               name: preset.name,
               endpoint,
               client: "mobile",
               botId,
+              ...request,
             });
+            onServer(started);
+            if (started.setupRequired) return false;
+            const result = await finishMcpSignIn(send, started.signIn, controller.signal);
             if (controller.signal.aborted) return false;
-            const result = await finishMcpSignIn(send, started.signIn);
-            if (controller.signal.aborted) return false;
-            if (result === "connected" || result === "already_connected") {
+            if (result === "connected" || result === "already_connected")
               return await completeCard();
-            }
-            if (result === "authorization_not_requested") {
+            if (result === "authorization_not_requested")
               throw new Error(t`This server did not request browser authorization.`);
-            }
+
             return false;
           }
           await send(
@@ -227,6 +257,20 @@ export function AppConnectCard({
     },
   });
 
+  const finishOAuthSetup = useSave({
+    save: async (_: undefined, send) => {
+      if (!threadId) return;
+      setOauthSetupServer(null);
+      setLocalStatus("connected");
+      void refreshRpcQueries("connections/list");
+      if (appCard) return;
+      await bestEffort(
+        "notify connected app",
+        send("onboarding/appConnected", appConnectedInput(botId, threadId, block, messageId)),
+      );
+    },
+  });
+
   const busy = connect.pending && !slowWaiting;
   const view = appConnectPresentation({ ...block, status }, busy);
 
@@ -243,27 +287,43 @@ export function AppConnectCard({
       accessibilityLabel={t`${ph({ name: block.name })} connection`}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <ConnectorIcon name={block.name} logo={block.logo} size={40} />
+        <PluginIcon name={block.name} logo={block.logo} site={preset?.site} size={40} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             accessibilityActions={accessibilityActions}
             onAccessibilityAction={onAccessibilityAction}
             style={{ color: tokens.foreground, ...typeScale.cardTitle }}
           >
-            {view.title}
+            {accountTitle ?? view.title}
           </Text>
           <Text style={{ color: tokens.mutedForeground, ...typeScale.secondary }} numberOfLines={1}>
             {block.organizationConnectionId ? t`Organization` : view.description}
           </Text>
         </View>
-        {view.showAuthorize && !needsForm && !readOnly && threadId && canAuthorize ? (
+        {view.showAuthorize &&
+        !needsForm &&
+        !oauthSetupServer &&
+        !readOnly &&
+        threadId &&
+        canAuthorize ? (
           <NativeActionButton
-            label={block.organizationConnectionId && !busy ? t`Reconnect` : view.actionLabel}
+            label={
+              adding && !busy
+                ? t`Add account`
+                : block.organizationConnectionId && !busy
+                  ? t`Reconnect`
+                  : view.actionLabel
+            }
             accessibilityLabel={
-              block.organizationConnectionId ? t`Reconnect` : t`Connect ${ph({ name: block.name })}`
+              adding
+                ? t`Add account`
+                : block.organizationConnectionId
+                  ? t`Reconnect`
+                  : t`Connect ${ph({ name: block.name })}`
             }
             fill={false}
             busy={busy}
+            disabled={busy || missingName}
             style={{ alignSelf: "center" }}
             onPress={authorize}
           />
@@ -279,6 +339,40 @@ export function AppConnectCard({
           >{t`Needs sign-in`}</Text>
         ) : null}
       </View>
+      {view.showAuthorize && showAccountActions && !readOnly && threadId ? (
+        <View style={styles.tokenForm}>
+          {canEdit ? (
+            <NativeActionButton
+              fill={false}
+              prominence="secondary"
+              disabled={busy}
+              label={t`Edit OAuth client`}
+              onPress={() => connect.run({ endpoint, credential: "", editClient: true })}
+            />
+          ) : null}
+          {adding ? (
+            <TextInput
+              accessibilityLabel={t`Account name`}
+              placeholder={t`Account name`}
+              maxLength={60}
+              value={accountName ?? ""}
+              editable={!busy}
+              onChangeText={setAccountName}
+              placeholderTextColor={native.tertiaryLabel}
+              style={[styles.tokenInput, { borderColor: tokens.border, color: tokens.foreground }]}
+            />
+          ) : null}
+          {!accountId ? (
+            <NativeActionButton
+              fill={false}
+              prominence="secondary"
+              disabled={busy}
+              label={accountName === null ? t`Add another` : t`Cancel`}
+              onPress={toggleAccount}
+            />
+          ) : null}
+        </View>
+      ) : null}
       {view.showAuthorize && devicePrompt ? (
         <View style={[styles.deviceRow, { backgroundColor: native.fillPressed }]}>
           <Text selectable style={[styles.deviceCode, { color: tokens.foreground }]}>
@@ -306,7 +400,22 @@ export function AppConnectCard({
           </View>
         </View>
       ) : null}
-      {view.showAuthorize && needsForm && !readOnly && threadId && canAuthorize ? (
+      {view.showAuthorize && oauthSetupServer && !readOnly && threadId && canAuthorize ? (
+        <McpOAuthClientSetup
+          server={oauthSetupServer}
+          botId={botId}
+          card={appCard}
+          stale={[["rpc", "mcp/servers/list"]]}
+          onDone={() => finishOAuthSetup.run(undefined)}
+          onCancel={() => setOauthSetupServer(null)}
+        />
+      ) : null}
+      {view.showAuthorize &&
+      needsForm &&
+      !oauthSetupServer &&
+      !readOnly &&
+      threadId &&
+      canAuthorize ? (
         <View style={styles.tokenForm}>
           {needsUrl ? (
             <TextInput

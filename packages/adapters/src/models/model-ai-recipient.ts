@@ -8,6 +8,7 @@ import {
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredential, findModelCredentialById } from "@rakazo/db";
 import { aiRecipient } from "./ai-consent.js";
+import { readModelCredential } from "./model-credential-read.js";
 import {
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   selectedOrganizationModelConnection,
@@ -50,7 +51,9 @@ export async function modelAiRecipient(
       model.id,
     );
     if (!row) return null;
-    baseUrl = await readBaseUrl(() => deps.secretStore.load(row.ciphertext, row.secretId));
+    baseUrl = await readBaseUrl(() =>
+      readModelCredential(deps.secretStore, row.ciphertext, row.secretId, "selection"),
+    );
   }
   if (model.credential) {
     const { secretId } = model.credential;
@@ -59,7 +62,9 @@ export async function modelAiRecipient(
       select: { ciphertext: true },
     });
     if (secret)
-      baseUrl = await readBaseUrl(() => deps.secretStore.load(secret.ciphertext, secretId));
+      baseUrl = await readBaseUrl(() =>
+        readModelCredential(deps.secretStore, secret.ciphertext, secretId, "selection"),
+      );
   }
   if (model.requireCustomEndpoint && model.provider === "openai-compatible" && !baseUrl) {
     return null;

@@ -14,7 +14,7 @@ import {
   mcpServerHealthDto,
   mcpStdioRefusal,
   recordMcpServerHealth,
-  removeMcpServerInTransaction,
+  removeMcpServersInTransaction,
 } from "@rakazo/adapters";
 import type { Actor, McpServer, McpServerConfigInput, SpaceAvailability } from "@rakazo/contracts";
 import {
@@ -23,7 +23,7 @@ import {
   McpServerSchema,
   mcpOAuthEnvReferences,
 } from "@rakazo/contracts";
-import { ClientError, mcpAppLogo } from "@rakazo/core";
+import { ClientError, mcpAppLogo, mcpPresetLogo } from "@rakazo/core";
 import type { McpServer as McpServerRow, Prisma } from "@rakazo/db";
 import {
   assertNameFreeWhereAvailable,
@@ -35,7 +35,7 @@ import {
   spaceAvailability,
   ToolNotAllowedError,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { isAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
@@ -106,7 +106,7 @@ export function mcpServerDto(
     description: row.description,
     transport: normalizeMcpTransport(row.transport),
     endpoint: row.endpoint,
-    logo: mcpAppLogo(row.endpoint),
+    logo: mcpAppLogo(row.endpoint) ?? mcpPresetLogo(row.endpoint) ?? null,
     command: row.command,
     hasArgs: row.hasArgs || legacyMcpArgs(row.args).length > 0,
     envKeys,
@@ -411,18 +411,39 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
       status: "unknown" | "installing",
       message: string | null,
     ): Promise<McpServerRow> => {
-      await recordMcpServerHealth(deps.prisma, row.id, { status, message }, row.revision);
+      const observedAt = new Date();
+      const written = await recordMcpServerHealth(
+        deps.prisma,
+        row.id,
+        { status, message, observedAt },
+        row.revision,
+      );
+      if (!written) {
+        const current = await bestEffort(
+          "read current MCP health after a missed update",
+          deps.prisma.mcpServer.findFirst({
+            where: { id: row.id, revision: row.revision },
+            select: {
+              healthStatus: true,
+              healthMessage: true,
+              healthToolCount: true,
+              healthCheckedAt: true,
+            },
+          }),
+        );
+        return current ? { ...row, ...current } : row;
+      }
       return {
         ...row,
         healthStatus: status,
         healthMessage: message,
         healthToolCount: null,
-        healthCheckedAt: new Date(),
+        healthCheckedAt: observedAt,
       };
     };
     if (await mcpAwaitsOAuth(row, actor, oauth)) return shown("unknown", MCP_OAUTH_PENDING_MESSAGE);
     const display = row.transport === "stdio" ? await shown("installing", null) : row;
-    void probeMcpServer(row, actor, { oauth });
+    void probeMcpServer(display, actor, { oauth });
     return display;
   };
   const prepareMcpServer = async (actor: Actor, input: McpServerConfigInput) => {
@@ -528,7 +549,7 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
     mcpAwaitsOAuth,
     probeMcpServer,
     beginMcpProbe,
-    removeMcpServerInTransaction,
+    removeMcpServersInTransaction,
     prepareMcpServer,
     insertMcpServer,
     announceMcpServer,
