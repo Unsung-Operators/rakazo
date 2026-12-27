@@ -4,6 +4,7 @@ import { CallReturnBar } from "../../../components/call/CallCard";
 import { AttachmentPlaybackPausedContext } from "../../../lib/pages/attachment-playback-context";
 import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
+import type { PointAsk } from "../point-ask/use-point-ask";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
 import {
@@ -28,6 +29,7 @@ export function ChatColumn({
   onOpenSubThread,
   children,
   composer,
+  pointAsk,
 }: {
   /** The phone drawer is open over the chat. */
   drawerOpen: boolean;
@@ -44,9 +46,21 @@ export function ChatColumn({
   onOpenSubThread?: (threadId: string | undefined) => void;
   children: ReactNode;
   composer: ReactNode;
+  pointAsk?: PointAsk | null;
 }) {
   const chatColumnRef = useRef<HTMLDivElement>(null);
   const [dropZone, setDropZone] = useState<HTMLElement | null>(null);
+  if (pointAsk)
+    return pointAsk.Column ? (
+      <pointAsk.Column
+        pointAsk={pointAsk}
+        pinTarget={pinTarget}
+        onJump={onJumpToMessage}
+        composer={composer}
+      >
+        {children}
+      </pointAsk.Column>
+    ) : null;
   return (
     // Keep the composer's z-index inside the chat so phone overlays like the side panel cover it.
     <SubThreadsProvider target={pinTarget} openId={openSubThreadId} onOpenChange={onOpenSubThread}>

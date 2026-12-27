@@ -27,7 +27,7 @@ import {
 import type { SavedDeploymentModel } from "./deployment-model.js";
 import { adminDeploymentModel } from "./deployment-model.js";
 import { modelProviderDefinition } from "./model-provider-registry.js";
-import type { ModelChoice, ModelCredential } from "./model-selection.js";
+import type { ConnectedModelResolution, ModelChoice, ModelCredential } from "./model-selection.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 
 export const ORGANIZATION_MODEL_CONNECTION_PREFIX = "organization:";
@@ -236,6 +236,7 @@ export async function resolveMemberMainModel(
   scope: { userId: string; spaceId: string },
   /** The account's own model rather than what this Space applies. */
   requested?: SettingsScope,
+  displayModelIds?: ConnectedModelResolution["displayModelIds"],
 ): Promise<MemberMainModel | null> {
   // An organization connection is chosen per Space.
   const organization =
@@ -251,7 +252,7 @@ export async function resolveMemberMainModel(
         scope,
         primary.provider,
         primary.modelId,
-        { credentialId: primary.credentialId },
+        { credentialId: primary.credentialId, displayModelIds },
       );
   return { ...primary, credential };
 }
