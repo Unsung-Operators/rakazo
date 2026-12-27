@@ -48,8 +48,8 @@ import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
 import { ClosedThreadsHost } from "./closed-threads-dialog";
 import { BotThreads, botRowThreadOpen, ThreadChevron } from "./sidebar-threads";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
-import type { useSidebarView } from "./use-sidebar-view";
 import { sidebarThreadSpaces, useSidebarThreads } from "./use-sidebar-threads";
+import type { useSidebarView } from "./use-sidebar-view";
 
 export function SidebarRoster({
   inbox,

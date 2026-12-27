@@ -332,7 +332,10 @@ export function useThreadSync({
     const subThread = "botId" in target ? target.subThreadId : undefined;
     const threadKey = cachedThreadKey(target);
     const snap = await ((joinPrefetch ? takeInflightThread(threadKey, signal) : undefined) ??
-      rpc.threads.get("botId" in target ? targetInput(target) : target, signal ? { signal } : undefined));
+      rpc.threads.get(
+        "botId" in target ? targetInput(target) : target,
+        signal ? { signal } : undefined,
+      ));
     markOnce("rk:renderer:thread-response");
     if (
       (group ? activeGroupId : activeBotId).current !== id ||

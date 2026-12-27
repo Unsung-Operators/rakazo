@@ -148,7 +148,9 @@ export function ModelRow({
         />
       </div>
       {locked === undefined ? (
-        <ModelThinkingRow {...{ ids, thinkingOptions, thinkingLevel, onThinkingLevelChange, disabled }} />
+        <ModelThinkingRow
+          {...{ ids, thinkingOptions, thinkingLevel, onThinkingLevelChange, disabled }}
+        />
       ) : null}
     </>
   );
