@@ -491,6 +491,14 @@ export function botsRoutes(ctx: RouterContext) {
             voiceId: input.voiceId,
             autoSpeak: input.autoSpeak,
             ...modelPatch,
+            // An explicit model choice replaces a shared connection; leaving it would keep winning.
+            ...(modelPatch
+              ? {
+                  sharedModelCredentialId: null,
+                  sharedModelId: null,
+                  sharedModelThinkingLevel: null,
+                }
+              : {}),
             thinkingLevel,
             ...(input.teamChatAmbientEnabled !== undefined
               ? { teamChatAmbientEnabled: input.teamChatAmbientEnabled }
