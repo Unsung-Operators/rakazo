@@ -109,6 +109,7 @@ const INDIRECT = {
   shared: [
     "FEATURE_SPACE_MEMBER_PROVIDERS", // read by name through the feature registry
     "FEATURE_SPACE_PROVIDER_MODEL_PICKER", // read by name through the feature registry
+    "FEATURE_SPACE_PROVIDER_SHARED_THINKING", // read by name through the feature registry
     // core/secrets-guard.ts resolves these by name.
     "SANDBOX_SUPERVISOR_TOKEN",
     "MEETING_SIGNING_KEY",
@@ -266,7 +267,7 @@ describe("api and worker environment allowlists", () => {
     expect(api).not.toContain("GRAPHILE_WORKER_CONCURRENCY");
   });
 
-  it("passes the Codex recovery switch and both prerequisite switches to API and worker in every stack", () => {
+  it("passes the Codex recovery, shared Thinking and prerequisite switches to API and worker in every stack", () => {
     for (const files of [...STACKS, ["docker-compose.standalone.yml"]]) {
       for (const service of ["api", "worker"]) {
         const env = stackEnvironment(files, service);
@@ -274,6 +275,7 @@ describe("api and worker environment allowlists", () => {
           FEATURE_SHARED_CODEX_EXPIRY_RECOVERY: null,
           FEATURE_SPACE_MEMBER_PROVIDERS: null,
           FEATURE_SPACE_PROVIDER_MODEL_PICKER: null,
+          FEATURE_SPACE_PROVIDER_SHARED_THINKING: null,
         });
       }
     }
