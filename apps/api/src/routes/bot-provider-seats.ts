@@ -1,6 +1,8 @@
 import {
   assertFeatureEnabled,
   findSelectableSpaceMemberProviderSeat,
+  modelProviderAllowed,
+  modelProviderAllowlist,
   selectableSpaceMemberProviderSeats,
   serverFeatureEnabled,
   sharedSeatOwnerDeparted,
@@ -12,6 +14,7 @@ import { ThinkingLevelSchema } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { assertCanChangeBot, IsolationError, readSpacePolicy, runAsTenant } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
+import { meDto } from "./shared.js";
 
 export function botProviderSeatRoutes({ authed, deps, botModelValidation }: RouterContext) {
   return {
@@ -114,7 +117,23 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
         sharedModelId: null as string | null,
         sharedModelThinkingLevel: null as string | null,
       };
-      if (input.action !== "clear") {
+      const followDefault = input.action === "followDefault";
+      if (followDefault) {
+        if ((await readSpacePolicy(deps.prisma, actor.spaceId)).model) {
+          throw new ClientError("BAD_REQUEST", "This space locks the model for all bots.");
+        }
+        const current = await meDto(deps, actor);
+        if (
+          current.needsModel ||
+          !modelProviderAllowed(modelProviderAllowlist(), "amazon-bedrock") ||
+          current.hostCredentialProvider !== "amazon-bedrock" ||
+          current.defaultProvider !== input.provider ||
+          current.defaultModel !== input.modelId ||
+          current.defaultCredentialId !== input.credentialId
+        ) {
+          throw new ClientError("BAD_REQUEST", "The default model changed. Reopen bot settings.");
+        }
+      } else if (input.action !== "clear") {
         if ((await readSpacePolicy(deps.prisma, actor.spaceId)).model) {
           throw new ClientError("BAD_REQUEST", "This space locks the model for all bots.");
         }
@@ -181,7 +200,15 @@ export function botProviderSeatRoutes({ authed, deps, botModelValidation }: Rout
               }
             : {}),
         },
-        data,
+        data: followDefault
+          ? {
+              ...data,
+              modelProvider: null,
+              modelId: null,
+              modelCredentialId: null,
+              thinkingLevel: null,
+            }
+          : data,
       });
       if (count !== 1) throw new IsolationError();
       return { ok: true as const };

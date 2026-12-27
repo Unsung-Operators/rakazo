@@ -18,10 +18,12 @@ const CONNECTION_LOOKUP_TIMEOUT_MS = 8_000;
 export function SharedProviderModelPicker({
   botId,
   viewerId,
+  followDefault,
   ...model
 }: ComponentProps<typeof ModelRow> & {
   botId: string;
   viewerId?: string;
+  followDefault?: { key: string; provider: string; modelId: string; credentialId: string | null };
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
@@ -42,24 +44,25 @@ export function SharedProviderModelPicker({
   const data = unavailable ? undefined : lookup.data;
   const save = useSave({
     save: (
-      choice: {
-        connectionId: string;
-        modelId: string;
-        thinkingLevel?: ThinkingLevel | null;
-      } | null,
+      choice:
+        | { connectionId: string; modelId: string; thinkingLevel?: ThinkingLevel | null }
+        | { provider: string; modelId: string; credentialId: string | null }
+        | null,
       client,
     ) =>
       client.bots.setProviderSeat(
         choice === null
           ? { ...input, action: "clear" }
-          : choice.thinkingLevel === undefined
-            ? {
-                ...input,
-                action: "select",
-                connectionId: choice.connectionId,
-                modelId: choice.modelId,
-              }
-            : { ...input, action: "setThinking", ...choice, thinkingLevel: choice.thinkingLevel },
+          : "provider" in choice
+            ? { ...input, action: "followDefault", ...choice }
+            : choice.thinkingLevel === undefined
+              ? {
+                  ...input,
+                  action: "select",
+                  connectionId: choice.connectionId,
+                  modelId: choice.modelId,
+                }
+              : { ...input, action: "setThinking", ...choice, thinkingLevel: choice.thinkingLevel },
       ),
     stale: [options.queryKey, queries.bots.list.key()],
     failed: t`Could not change the provider connection`,
@@ -113,11 +116,26 @@ export function SharedProviderModelPicker({
   const account = model.choices
     .filter((choice) => !accountChoiceIsShared(choice.key))
     .map((choice) => ({ ...choice, key: `account:${choice.key}` }));
-  // Clearing a seat never writes an account model or changes the previous account settings.
-  const choices = [
-    ...(active ? [{ key: original, label: t`Use original model settings` }] : account),
-    ...shared,
-  ];
+  // Restore the exact original settings without writing a personal model override. In
+  // particular, a deployment model may be runnable without a personal credential.
+  const originalModel = model.choices.find((choice) => choice.key === model.value);
+  const restoreLabel = originalModel
+    ? t`Restore ${originalModel.label}`
+    : t`Use original model settings`;
+  const originalChoice = {
+    ...originalModel,
+    key: original,
+    label: restoreLabel,
+    title: restoreLabel,
+  };
+  const defaultChoice =
+    followDefault && model.choices.find((choice) => choice.key === followDefault.key);
+  const restoreChoices = [originalChoice];
+  if (defaultChoice && defaultChoice.key !== model.value) {
+    const label = t`Follow default: ${defaultChoice.label}`;
+    restoreChoices.push({ ...defaultChoice, key: "followDefault", label, title: label });
+  }
+  const choices = [...(active ? restoreChoices : account), ...shared];
   const value = active ? (sharedChoice?.key ?? "") : `account:${model.value}`;
   return (
     <>
@@ -141,6 +159,10 @@ export function SharedProviderModelPicker({
           onChange={(key) => {
             if (!editable) return;
             if (key === original && active) return void save.run(null);
+            if (key === "followDefault" && active && defaultChoice && followDefault) {
+              const { provider, modelId, credentialId } = followDefault;
+              return void save.run({ provider, modelId, credentialId });
+            }
             const choice = shared.find((entry) => entry.key === key);
             if (choice)
               return void save.run({ connectionId: choice.connectionId, modelId: choice.modelId });

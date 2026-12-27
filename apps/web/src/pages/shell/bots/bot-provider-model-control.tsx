@@ -12,6 +12,7 @@ export function BotProviderModelControl({
   enableLegacy,
   enableUnified,
   canChooseSeat,
+  followDefault,
   ...model
 }: ComponentProps<typeof ModelRow> & {
   botId: string;
@@ -20,11 +21,19 @@ export function BotProviderModelControl({
   enableLegacy: boolean;
   enableUnified: boolean;
   canChooseSeat: boolean;
+  followDefault?: ComponentProps<typeof SharedProviderModelPicker>["followDefault"];
 }) {
   const { t } = useLingui();
   const [sharedSeatActive, reportSharedSeat] = useState<boolean>();
   if (open && enableLegacy && enableUnified && !model.locked && canChooseSeat) {
-    return <SharedProviderModelPicker {...model} botId={botId} viewerId={viewerId} />;
+    return (
+      <SharedProviderModelPicker
+        {...model}
+        botId={botId}
+        viewerId={viewerId}
+        followDefault={followDefault}
+      />
+    );
   }
   return (
     <>

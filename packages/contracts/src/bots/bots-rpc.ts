@@ -115,6 +115,13 @@ export const botsRpc = {
               }),
               z.object({ action: z.literal("clear") }),
               z.object({
+                action: z.literal("followDefault"),
+                picker: z.literal(true),
+                provider: z.string().min(1),
+                modelId: z.string().min(1).max(512),
+                credentialId: Id.nullable(),
+              }),
+              z.object({
                 action: z.literal("setThinking"),
                 picker: z.literal(true),
                 connectionId: Id,

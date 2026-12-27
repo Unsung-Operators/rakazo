@@ -309,6 +309,7 @@ export function BotSettings({
   const {
     selectedModel,
     shownKey,
+    defaultModelKey,
     choices: modelChoices,
     thinkingLevels: thinkingOptions,
     defaultThinkingLevel,
@@ -746,6 +747,19 @@ export function BotSettings({
                 enableUnified={me?.features?.space_provider_model_picker === true}
                 canChooseSeat={
                   bot.conversationMode !== "private" || bot.canChangeConversationMode === true
+                }
+                followDefault={
+                  me?.hostCredentialProvider === "amazon-bedrock" &&
+                  !me.needsModel &&
+                  me.defaultProvider === "amazon-bedrock" &&
+                  me.defaultModel
+                    ? {
+                        key: defaultModelKey,
+                        provider: me.defaultProvider,
+                        modelId: me.defaultModel,
+                        credentialId: me.defaultCredentialId ?? null,
+                      }
+                    : undefined
                 }
                 choices={modelChoices}
                 value={shownKey}
