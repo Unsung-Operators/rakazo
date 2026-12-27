@@ -8,6 +8,7 @@ import type {
 import type { AgentModelOAuthCredential, AgentRunRequest } from "@rakazo/adapter-kit";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import { withAbort } from "@rakazo/core";
+import { oauthCredentialAccountId } from "./model-auth-resolution.js";
 import type { RetireModelCredential } from "./pi-oauth.js";
 import {
   isRetiredModelCredentialError,
@@ -40,6 +41,9 @@ export class PiRuntimeCredentialStore implements CredentialStore {
     private readonly refreshOAuth?: NonNullable<
       NonNullable<AgentRunRequest["model"]["oauth"]>["refresh"]
     >,
+    private readonly recoverOAuth?: NonNullable<
+      AgentRunRequest["model"]["oauth"]
+    >["recoverExpiredAccess"],
   ) {
     this.credential = credential;
     this.providerId = canonicalPiProviderId(providerId);
@@ -52,6 +56,31 @@ export class PiRuntimeCredentialStore implements CredentialStore {
    */
   get accessToken(): string | undefined {
     return this.credential?.type === "oauth" ? this.credential.access : undefined;
+  }
+
+  get recoverExpiredAccess():
+    | ((rejected: string, account: string, signal?: AbortSignal) => Promise<string>)
+    | undefined {
+    const recover = this.recoverOAuth;
+    if (!recover) return undefined;
+    return (rejected, account, signal) => {
+      const operation = this.chain.then(async () => {
+        signal?.throwIfAborted();
+        try {
+          const current = this.credential;
+          if (current?.type !== "oauth" || oauthCredentialAccountId(current) !== account)
+            throw new Error(OAUTH_ACCOUNT_CHANGED_ERROR);
+          if (current.access !== rejected) throw new Error(OAUTH_RECONNECT_REQUIRED_ERROR);
+          const next = await recover(rejected, signal);
+          this.credential = toOAuthCredential(next);
+          return next.access;
+        } catch (error) {
+          if (isRetiredModelCredentialError(error)) this.credential = undefined;
+          throw error;
+        }
+      });
+      return this.queueResult(operation);
+    };
   }
 
   async read(providerId: string, options?: AuthOperationOptions): Promise<Credential | undefined> {
@@ -139,6 +168,11 @@ export class PiRuntimeCredentialStore implements CredentialStore {
       }
       return this.credential;
     });
+    return this.queueResult(operation);
+  }
+
+  private queueResult<T>(operation: Promise<T>): Promise<T> {
+    // Later operations can proceed, while this caller still receives any failure.
     this.chain = operation.catch(() => undefined);
     return operation;
   }

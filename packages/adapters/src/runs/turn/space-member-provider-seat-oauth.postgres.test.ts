@@ -18,7 +18,7 @@ import { resolveSharedSeatRunModel } from "./run-model.js";
 const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
 
 it.skipIf(!url)(
-  "rotates an exact shared Codex credential under PostgreSQL RLS and rejects revoked refreshes",
+  "rotates the exact shared Codex credential under RLS for scheduled and rejected-token refreshes",
   async () => {
     const { prisma, pool } = createDb(url!);
     const system = asSystem(prisma);
@@ -33,6 +33,8 @@ it.skipIf(!url)(
     }
     try {
       vi.stubEnv("FEATURE_SPACE_MEMBER_PROVIDERS", "true");
+      vi.stubEnv("FEATURE_SPACE_PROVIDER_MODEL_PICKER", "true");
+      vi.stubEnv("FEATURE_SHARED_CODEX_EXPIRY_RECOVERY", "true");
       vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "");
       const role = await pool.query(
         "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user",
@@ -116,18 +118,54 @@ it.skipIf(!url)(
       await expect(refresh()).resolves.toMatchObject(rotated);
       expect(rotate).toHaveBeenCalledTimes(1);
       await expect(read()).resolves.toMatchObject({ kind: "oauth", credential: rotated });
+
+      // A provider-rejected token can still have an hour left on the local clock.
+      expect(resolved.recoverExpiredAccess).toBeTypeOf("function");
+      const recover = () =>
+        runAsTenant(borrower, () => resolved.recoverExpiredAccess!(original.access));
+      const claims = { "https://api.openai.com/auth": { chatgpt_account_id: original.accountId } };
+      const renewed = {
+        ...rotated,
+        access: `fake.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.renewed`,
+        expires: expect.any(Number),
+      };
+      const renew = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        expect(String(input)).toBe("https://auth.openai.com/oauth/token");
+        expect(init?.method).toBe("POST");
+        expect(String(init?.body)).toContain(`refresh_token=${original.refresh}`);
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+        return Response.json({
+          access_token: renewed.access,
+          refresh_token: renewed.refresh,
+          expires_in: 3600,
+        });
+      });
+      vi.stubGlobal("fetch", renew);
+      await replace(original);
+      const recovered = await Promise.all([recover(), recover()]);
+      expect(recovered).toMatchObject([renewed, renewed]);
+      expect(rotate).toHaveBeenCalledTimes(1);
+      expect(renew).toHaveBeenCalledTimes(1);
+      await expect(read()).resolves.toMatchObject({ kind: "oauth", credential: renewed });
+      expect(await runAsTenant(borrower, selectSecret)).toBeNull();
+
       rotate.mockClear();
+      renew.mockClear();
       await replace(expired);
       await system.aiDataDecline.create({ data: consent });
       await expect(refresh()).rejects.toThrow(AI_CONSENT_REQUIRED);
+      await expect(recover()).rejects.toThrow(AI_CONSENT_REQUIRED);
       await expect(read()).resolves.toMatchObject({ credential: expired });
       await system.aiDataDecline.deleteMany({ where: consent });
       const replacement = { ...expired, accountId: "different-fixture-account" };
       await replace(replacement);
       await expect(refresh()).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
+      await expect(recover()).rejects.toThrow(PINNED_PROVIDER_NOT_CONNECTED);
       expect(rotate).not.toHaveBeenCalled();
+      expect(renew).not.toHaveBeenCalled();
       await expect(read()).resolves.toMatchObject({ credential: replacement });
     } finally {
+      vi.unstubAllGlobals();
       vi.unstubAllEnvs();
       try {
         for (const identity of identities) {

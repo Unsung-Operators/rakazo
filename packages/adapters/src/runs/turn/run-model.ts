@@ -445,6 +445,7 @@ async function resolveModelKeyMaterial(
   maxImagesPerPrompt?: number;
   oauth?: AgentModelOAuthCredential;
   persistOAuth?: (credential: AgentModelOAuthCredential) => Promise<void>;
+  recoverExpiredAccess?: NonNullable<AgentRunRequest["model"]["oauth"]>["recoverExpiredAccess"];
   refreshOAuth?: NonNullable<NonNullable<AgentRunRequest["model"]["oauth"]>["refresh"]>;
   retireOAuth?: (
     reason: ModelCredentialRetireReason,
@@ -634,6 +635,7 @@ export function resolvedModelRunFields(
           credential: resolved.oauth,
           persist: resolved.persistOAuth,
           refresh: resolved.refreshOAuth,
+          recoverExpiredAccess: resolved.recoverExpiredAccess,
           retire: resolved.retireOAuth,
         }
       : undefined,
@@ -832,6 +834,7 @@ export async function resolveSharedSeatRunModel(
     credential,
     resolved,
     expectedRecipient: recipientKey,
+    registerSecrets,
     authorizeStoredSecret,
     unavailable,
   });

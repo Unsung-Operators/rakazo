@@ -158,6 +158,11 @@ export interface AgentRunModel {
         signal: AbortSignal,
       ) => Promise<AgentModelOAuthCredential | undefined>,
     ) => Promise<AgentModelOAuthCredential>;
+    /** Same-seat renewal after the trusted model endpoint rejects this exact bearer. */
+    recoverExpiredAccess?: (
+      rejected: string,
+      signal?: AbortSignal,
+    ) => Promise<AgentModelOAuthCredential>;
     /** Drop the stored credential after a terminal provider rejection. */
     retire?: (
       reason: ModelCredentialRetireReason,
